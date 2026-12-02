@@ -7,8 +7,9 @@
 | Unitarias de dominio | pytest | Duraciones, importes, redondeo, medianoche, límites de período, zonas horarias | `backend/tests/unit/` |
 | Integración API + BD | pytest + `TestClient` + PostgreSQL real (`horbit_test`) | Cada endpoint, reglas de negocio, restricciones de BD, aislamiento entre usuarios, seguridad | `backend/tests/integration/` |
 | PDF | pytest + `pypdf` (extracción de texto) | Contenido, totales, paginación, muchos registros | `backend/tests/integration/test_reports_pdf.py` |
-| Unitarias frontend | Vitest | Formato `es-CO`, conversión de zona horaria, utilidades de calendario | `frontend/src/**/*.test.ts` |
-| E2E | Playwright (`@playwright/test`) contra backend + frontend reales | Flujos prioritarios 1–8 de la misión | `frontend/e2e/` |
+| Unitarias frontend | Vitest + Testing Library | Formato `es-CO`, entrada de dinero, conversión de zona horaria, períodos, utilidades de calendario, intervalos que cruzan la medianoche, cronómetro, formulario de acceso | `frontend/src/**/*.test.ts(x)` |
+| E2E | Playwright (`@playwright/test`) contra el frontend compilado (`astro preview`, :4322) y un backend propio (:8001) | Los ocho criterios E2E: AC-AUTH-15, AC-COMP-10, AC-TASK-10, AC-TIME-12, AC-CAL-08, AC-REP-07, AC-PDF-06, AC-SET-05 | `frontend/e2e/*.spec.ts` |
+| Accesibilidad | Playwright + `@axe-core/playwright` (WCAG 2.2 A/AA) | Landing, acceso y cada pantalla de la app con datos reales, más el diálogo de nueva actividad | `frontend/e2e/a11y.spec.ts` |
 | Validación ciega | Subagente independiente | Comprobación directa de los criterios de aceptación | `docs/quality/validation-report.md` |
 
 ## Reglas
@@ -37,5 +38,6 @@
 ```bash
 cd backend && uv run pytest                 # unitarias + integración
 cd frontend && npm run test                 # vitest
-cd frontend && npm run test:e2e             # playwright (levanta backend y frontend)
+cd frontend && npm run e2e                  # playwright: compila, sirve en :4322 y levanta un backend en :8001
+                                            # (necesita PostgreSQL en marcha; cada prueba crea su propio usuario)
 ```

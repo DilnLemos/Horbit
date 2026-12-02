@@ -167,7 +167,7 @@ npx vitest run
 
 # E2E con Playwright contra la app real (necesita PostgreSQL en marcha).
 # Compila el frontend, lo sirve en :4322 y levanta un backend propio en :8001.
-npx playwright test
+npm run e2e
 ```
 
 La suite E2E cubre los criterios de aceptación de extremo a extremo (acceso con redirección, empresas,
