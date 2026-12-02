@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.core import clock
 from app.core.db import SessionLocal
@@ -206,3 +207,32 @@ def test_login_rate_limited_after_10_failures(client: TestClient) -> None:  # AC
         f"{API}/auth/login", json={"email": "laura@horbit.co", "password": PASSWORD}
     )
     assert blocked.status_code == 429 and error_code(blocked) == "rate_limited"
+
+
+def test_forwarded_for_cannot_pick_the_rate_limited_ip(client: TestClient) -> None:  # H-01
+    """Despliegue documentado: uvicorn --forwarded-allow-ips=<IP del proxy>.
+
+    Inventar `X-Forwarded-For` no cambia la IP con la que se cuenta el límite, ni a través del
+    proxy (que añade la IP real al final) ni conectando directamente.
+    """
+    register(client, "laura@horbit.co", "Laura")
+    deployed = ProxyHeadersMiddleware(app, trusted_hosts="10.0.0.2")
+    bad = {"email": "laura@horbit.co", "password": "adivinanza-1"}
+    clients = {
+        "proxy": (TestClient(deployed, client=("10.0.0.2", 443)), "{fake}, 203.0.113.7"),
+        "directo": (TestClient(deployed, client=("203.0.113.8", 5000)), "{fake}"),
+    }
+    for name, (attacker, header) in clients.items():
+        for i in range(10):
+            res = attacker.post(
+                f"{API}/auth/login",
+                json=bad,
+                headers={"X-Forwarded-For": header.format(fake=f"198.51.100.{i}")},
+            )
+            assert res.status_code == 401, name
+        spoofed = attacker.post(
+            f"{API}/auth/login",
+            json=bad,
+            headers={"X-Forwarded-For": header.format(fake="198.51.100.99")},
+        )
+        assert spoofed.status_code == 429, name

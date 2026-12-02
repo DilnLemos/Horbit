@@ -3,16 +3,27 @@
 from datetime import UTC, datetime, timedelta
 
 from app.core.errors import field_error
+from app.domain.periods import DATE_BOUNDS_MESSAGE, MAX_DATE, MIN_DATE
 
 MAX_ENTRY_DURATION = timedelta(hours=24)
 FUTURE_TOLERANCE = timedelta(minutes=5)
 
 
 def normalize_instant(value: datetime) -> datetime:
-    """Convierte a UTC y trunca al segundo. Rechaza fechas sin zona horaria."""
+    """Convierte a UTC y trunca al segundo.
+
+    Rechaza fechas sin zona horaria y fuera de 2000–2100, los mismos límites que las consultas
+    por período: un instante del año 1 con desplazamiento no cabe en UTC (OverflowError).
+    """
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("La fecha y hora debe incluir la zona horaria.")
-    return value.astimezone(UTC).replace(microsecond=0)
+    try:
+        utc = value.astimezone(UTC)
+    except OverflowError:
+        raise ValueError(DATE_BOUNDS_MESSAGE) from None
+    if not MIN_DATE <= utc.date() <= MAX_DATE:
+        raise ValueError(DATE_BOUNDS_MESSAGE)
+    return utc.replace(microsecond=0)
 
 
 def duration_seconds(started_at: datetime, ended_at: datetime) -> int:

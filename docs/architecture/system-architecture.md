@@ -89,4 +89,4 @@ docs/
 
 ## Despliegue de referencia
 
-Proxy inverso (Caddy/nginx) en un único dominio: `/` → `frontend/dist`, `/api` → uvicorn. Variables de entorno según `backend/.env.example`. `COOKIE_SECURE=true` obligatorio con HTTPS.
+Proxy inverso (Caddy/nginx) en un único dominio: `/` → `frontend/dist`, `/api` → uvicorn. Variables de entorno según `backend/.env.example`. `COOKIE_SECURE=true` obligatorio con HTTPS. Uvicorn con `--forwarded-allow-ips=<IP del proxy>` y el proxy añadiendo o reescribiendo `X-Forwarded-For`: de ahí sale la IP con la que cuentan los límites de intentos (nunca `'*'`).

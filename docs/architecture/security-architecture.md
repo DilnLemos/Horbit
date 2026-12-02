@@ -10,7 +10,7 @@
 | CSRF | `SameSite=Lax`, verificación de `Origin` en POST/PUT/PATCH/DELETE, cuerpos solo JSON (un formulario cruzado no puede enviar `application/json` sin *preflight*) |
 | IDOR / acceso a datos ajenos | Cada consulta filtra por `user_id` de la sesión; `get_owned_or_404`; referencias cruzadas (p. ej. `task_id` en un registro) también se verifican contra el usuario |
 | Enumeración de cuentas | "Olvidé mi contraseña" responde siempre igual; login con mensaje genérico; tiempo similar (hash ficticio si el usuario no existe) |
-| Fuerza bruta | Límite en memoria por ventana de 15 min: login 10 fallos por pareja correo+IP (un atacante en otra IP no bloquea al titular) y 50 por IP; olvido 5 por IP/correo; reset 10 por IP; cambio de contraseña 10 fallos por usuario. Producción con varios procesos → usar almacén compartido (documentado) |
+| Fuerza bruta | Límite en memoria por ventana de 15 min: login 10 fallos por pareja correo+IP (un atacante en otra IP no bloquea al titular) y 50 por IP; olvido 5 por IP/correo; reset 10 por IP; cambio de contraseña 10 fallos por usuario. La IP es la que resuelve uvicorn: `X-Forwarded-For` solo se acepta de los proxies de `--forwarded-allow-ips`. Producción con varios procesos → usar almacén compartido (documentado) |
 | Inyección SQL | Solo SQLAlchemy con parámetros enlazados |
 | Validación de entrada | Pydantic con longitudes máximas, enums, rangos numéricos, zona IANA válida; `extra="forbid"` en cuerpos; textos con carácter NUL → 422; fechas de consulta entre 2000 y 2100; `offset` ≤ 100 000 |
 | Manipulación de identificadores | UUID no secuenciales + verificación de propiedad (404) |

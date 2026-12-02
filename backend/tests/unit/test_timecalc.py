@@ -1,6 +1,6 @@
 """Reglas de tiempo: precisión, medianoche y validaciones (AC-TIME-01…03)."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -20,6 +20,22 @@ def test_normalize_converts_to_utc_and_truncates_to_second() -> None:
 def test_normalize_rejects_naive_datetimes() -> None:
     with pytest.raises(ValueError):
         timecalc.normalize_instant(datetime(2026, 3, 5, 9, 0))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        # Año 1 con +14:00: pasar a UTC desborda (era un 500, hallazgo H-02 del validador).
+        datetime(1, 1, 1, 0, 0, tzinfo=timezone(timedelta(hours=14))),
+        datetime(9999, 12, 31, 23, 0, tzinfo=timezone(timedelta(hours=-14))),
+        datetime(1, 1, 1, 0, 0, tzinfo=UTC),
+        datetime(1999, 12, 31, 23, 59, 59, tzinfo=UTC),
+        datetime(2101, 1, 1, 0, 0, tzinfo=UTC),
+    ],
+)
+def test_normalize_rejects_instants_outside_2000_2100(value: datetime) -> None:
+    with pytest.raises(ValueError, match="entre el año 2000 y el 2100"):
+        timecalc.normalize_instant(value)
 
 
 def test_duration_across_midnight() -> None:

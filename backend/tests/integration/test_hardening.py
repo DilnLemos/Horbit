@@ -167,6 +167,35 @@ def test_huge_offset_and_out_of_range_dates_are_rejected(user_client: TestClient
     assert res.status_code == 422
 
 
+def test_instants_outside_2000_2100_are_rejected_with_422(user_client: TestClient) -> None:
+    # Hallazgo H-02 del validador: el año 1 con +14:00 daba 500 y con Z se guardaba.
+    company = create_company(user_client)
+    task = create_task(user_client, company["id"])
+    bad = [
+        ("0001-01-01T00:00:00+14:00", "0001-01-01T01:00:00+14:00"),
+        ("0001-01-01T00:00:00Z", "0001-01-01T01:00:00Z"),
+    ]
+    for started, ended in bad:
+        res = user_client.post(
+            f"{API}/time-entries",
+            json={"task_id": task["id"], "started_at": started, "ended_at": ended},
+        )
+        assert res.status_code == 422, res.text
+        assert res.json()["error"]["details"][0]["message"] == (
+            "Usa fechas entre el año 2000 y el 2100."
+        )
+    res = user_client.post(
+        f"{API}/planned-events",
+        json={
+            "title": "Bloque",
+            "starts_at": "9999-12-31T22:00:00-14:00",
+            "ends_at": "9999-12-31T23:00:00-14:00",
+        },
+    )
+    assert res.status_code == 422, res.text
+    assert user_client.get(f"{API}/time-entries").json()["items"] == []
+
+
 def test_invalid_email_message_is_in_spanish(client: TestClient) -> None:
     response = client.post(
         f"{API}/auth/register",

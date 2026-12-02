@@ -77,12 +77,13 @@ def month_bounds(day: date) -> tuple[date, date]:
 
 MIN_DATE = date(2000, 1, 1)
 MAX_DATE = date(2100, 12, 31)
+DATE_BOUNDS_MESSAGE = "Usa fechas entre el año 2000 y el 2100."
 
 
 def validate_date_bounds(*days: date) -> None:
     for value in days:
         if not MIN_DATE <= value <= MAX_DATE:
-            raise field_error("to", "Usa fechas entre el año 2000 y el 2100.")
+            raise field_error("to", DATE_BOUNDS_MESSAGE)
 
 
 def validated_range(start_date: date, end_date: date, max_days: int) -> None:

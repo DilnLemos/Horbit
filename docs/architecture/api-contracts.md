@@ -4,7 +4,7 @@ Base: `/api/v1`. JSON UTF-8. Autenticación por cookie `horbit_session` (ver `se
 
 ## Convenciones
 
-- **Dinero**: string decimal (`"85000.00"`). Nunca `number`.
+- **Dinero**: string decimal, nunca `number`. Las **tarifas** llevan siempre dos decimales (`"85000.00"`). Los **importes** (de registro, de actividad, totales) van redondeados a la unidad de la moneda y se expresan con sus decimales: COP sin decimales (`"75000"`, `"0"`), USD y EUR con dos (`"12.50"`) (ADR-006).
 - **Duraciones**: enteros en segundos (`duration_seconds`).
 - **Instantes**: ISO 8601 con zona (`2026-03-05T14:00:00-05:00` en la entrada; `…Z` en la salida). El servidor trunca a segundos.
 - **Fechas de calendario**: `YYYY-MM-DD`, interpretadas en la zona del usuario. Rangos `from`/`to` **inclusivos**.
@@ -31,7 +31,7 @@ Base: `/api/v1`. JSON UTF-8. Autenticación por cookie `horbit_session` (ver `se
 ## Tipos
 
 ```ts
-type Money = string;            // "85000.00"
+type Money = string;            // tarifa "85000.00"; importe COP "75000", USD/EUR "12.50"
 type Currency = 'COP' | 'USD' | 'EUR';
 type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'delivered' | 'cancelled';
 
