@@ -1,0 +1,180 @@
+"""Registro, sesiones y recuperación de contraseña (auth.spec.md)."""
+
+import logging
+from datetime import timedelta
+
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core import clock, mailer, security
+from app.core.config import get_settings
+from app.core.errors import Conflict, Unauthorized, field_error
+from app.core.rate_limit import (
+    login_failures,
+    password_reset_attempts,
+    password_reset_requests,
+    registrations,
+)
+from app.modules.auth.models import AuthSession, PasswordResetToken
+from app.modules.auth.schemas import ChangePasswordIn, LoginIn, RegisterIn, ResetPasswordIn
+from app.modules.users.models import DEFAULT_PREFERENCES, DEFAULT_TIMEZONE, User
+
+logger = logging.getLogger("horbit.auth")
+
+SESSION_TOUCH_INTERVAL = timedelta(hours=1)
+
+
+def _find_user_by_email(db: Session, email: str) -> User | None:
+    return db.scalar(select(User).where(func.lower(User.email) == email.lower()))
+
+
+def create_session(db: Session, user: User, user_agent: str | None) -> str:
+    """Crea una sesión y devuelve el token en claro (solo viaja en la cookie)."""
+    token = security.new_token()
+    now = clock.now()
+    db.add(
+        AuthSession(
+            user_id=user.id,
+            token_hash=security.hash_token(token),
+            expires_at=now + timedelta(days=get_settings().session_ttl_days),
+            last_seen_at=now,
+            user_agent=(user_agent or "")[:255] or None,
+        )
+    )
+    return token
+
+
+def register(db: Session, data: RegisterIn, ip: str, user_agent: str | None) -> tuple[User, str]:
+    registrations.hit_and_check(f"ip:{ip}")
+    if _find_user_by_email(db, data.email) is not None:
+        raise Conflict("Ya existe una cuenta con este correo.", code="email_taken")
+    user = User(
+        email=data.email,
+        password_hash=security.hash_password(data.password),
+        full_name=data.full_name,
+        timezone=DEFAULT_TIMEZONE,
+        preferences=dict(DEFAULT_PREFERENCES),
+    )
+    db.add(user)
+    try:
+        db.flush()
+    except IntegrityError as exc:  # carrera: dos registros simultáneos con el mismo correo
+        db.rollback()
+        raise Conflict("Ya existe una cuenta con este correo.", code="email_taken") from exc
+    token = create_session(db, user, user_agent)
+    db.commit()
+    return user, token
+
+
+def login(db: Session, data: LoginIn, ip: str, user_agent: str | None) -> tuple[User, str]:
+    keys = (f"ip:{ip}", f"email:{data.email}")
+    login_failures.check(*keys)
+    user = _find_user_by_email(db, data.email)
+    if not security.verify_password(user.password_hash if user else None, data.password):
+        login_failures.hit(*keys)
+        raise Unauthorized("Correo o contraseña incorrectos.", code="invalid_credentials")
+    assert user is not None
+    login_failures.clear(f"email:{data.email}")
+    if security.needs_rehash(user.password_hash):
+        user.password_hash = security.hash_password(data.password)
+    token = create_session(db, user, user_agent)
+    db.commit()
+    return user, token
+
+
+def resolve_session(db: Session, token: str) -> AuthSession | None:
+    session = db.scalar(
+        select(AuthSession).where(AuthSession.token_hash == security.hash_token(token))
+    )
+    now = clock.now()
+    if session is None or session.expires_at <= now:
+        return None
+    if now - session.last_seen_at >= SESSION_TOUCH_INTERVAL:
+        session.last_seen_at = now
+        db.commit()
+    return session
+
+
+def logout(db: Session, token: str) -> None:
+    db.execute(delete(AuthSession).where(AuthSession.token_hash == security.hash_token(token)))
+    db.commit()
+
+
+def request_password_reset(db: Session, email: str, ip: str) -> tuple[str, str] | None:
+    """Crea un token de restablecimiento. Devuelve (correo, enlace) solo si la cuenta existe."""
+    password_reset_requests.hit_and_check(f"ip:{ip}", f"email:{email}")
+    user = _find_user_by_email(db, email)
+    if user is None:
+        return None
+    settings = get_settings()
+    db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id == user.id))
+    token = security.new_token()
+    db.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=security.hash_token(token),
+            expires_at=clock.now() + timedelta(minutes=settings.password_reset_ttl_minutes),
+        )
+    )
+    db.commit()
+    link = f"{settings.frontend_url.rstrip('/')}/reset-password?token={token}"
+    return user.email, link
+
+
+def send_password_reset_email(to: str, link: str) -> None:
+    minutes = get_settings().password_reset_ttl_minutes
+    mailer.send_email(
+        to,
+        "Restablece tu contraseña de Horbit",
+        "Hola,\n\n"
+        "Recibimos una solicitud para restablecer la contraseña de tu cuenta de Horbit.\n"
+        f"Abre este enlace para elegir una nueva (válido durante {minutes} minutos):\n\n"
+        f"{link}\n\n"
+        "Si no fuiste tú, ignora este correo: tu contraseña no cambiará.\n\n"
+        "— Horbit · Every hour has value.",
+    )
+
+
+def reset_password(db: Session, data: ResetPasswordIn, ip: str) -> None:
+    password_reset_attempts.hit_and_check(f"ip:{ip}")
+    now = clock.now()
+    record = db.scalar(
+        select(PasswordResetToken).where(
+            PasswordResetToken.token_hash == security.hash_token(data.token)
+        )
+    )
+    if record is None or record.used_at is not None or record.expires_at <= now:
+        raise field_error(
+            "token",
+            "El enlace no es válido o ya expiró. Solicita uno nuevo.",
+            code="invalid_reset_token",
+        )
+    user = db.get(User, record.user_id)
+    assert user is not None
+    user.password_hash = security.hash_password(data.password)
+    record.used_at = now
+    db.execute(
+        delete(PasswordResetToken).where(
+            PasswordResetToken.user_id == user.id, PasswordResetToken.id != record.id
+        )
+    )
+    db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
+    db.commit()
+
+
+def change_password(db: Session, user: User, data: ChangePasswordIn, current_token: str) -> None:
+    if not security.verify_password(user.password_hash, data.current_password):
+        raise field_error(
+            "current_password",
+            "La contraseña actual no es correcta.",
+            code="invalid_current_password",
+        )
+    user.password_hash = security.hash_password(data.new_password)
+    db.execute(
+        delete(AuthSession).where(
+            AuthSession.user_id == user.id,
+            AuthSession.token_hash != security.hash_token(current_token),
+        )
+    )
+    db.commit()

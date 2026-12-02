@@ -1,0 +1,93 @@
+"""Infraestructura de pruebas: PostgreSQL real (`horbit_test`) recreado con Alembic (ADR-012)."""
+
+import os
+from collections.abc import Callable, Iterator
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL",
+    "postgresql+psycopg://horbit:horbit_dev_password@localhost:5433/horbit_test",
+)
+# Debe fijarse antes de importar la aplicación (el motor se crea al importar app.core.db).
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["ENVIRONMENT"] = "test"
+os.environ["SMTP_HOST"] = ""
+os.environ["ALLOWED_ORIGINS"] = "http://localhost:4321"
+
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine, text  # noqa: E402
+
+from app.core import clock, rate_limit  # noqa: E402
+from app.core.db import engine  # noqa: E402
+from app.main import app  # noqa: E402
+from tests.helpers import register  # noqa: E402
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _database() -> Iterator[None]:
+    admin = create_engine(TEST_DATABASE_URL)
+    with admin.begin() as conn:
+        conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
+        conn.execute(text("CREATE SCHEMA public"))
+    admin.dispose()
+    command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "head")
+    yield
+    engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def _clean_state() -> Iterator[None]:
+    yield
+    with engine.begin() as conn:
+        conn.execute(text("TRUNCATE users CASCADE"))
+    for limiter in rate_limit.ALL_LIMITERS:
+        limiter.reset()
+
+
+@pytest.fixture
+def client() -> TestClient:
+    return TestClient(app)
+
+
+@pytest.fixture
+def user_client() -> TestClient:
+    """Cliente con sesión iniciada de la usuaria principal (Laura)."""
+    c = TestClient(app)
+    register(c, "laura@horbit.co", "Laura Gómez")
+    return c
+
+
+@pytest.fixture
+def other_client() -> TestClient:
+    """Cliente de un segundo usuario, para pruebas de aislamiento."""
+    c = TestClient(app)
+    register(c, "mateo@horbit.co", "Mateo Ruiz")
+    return c
+
+
+@pytest.fixture
+def freeze_now(monkeypatch: pytest.MonkeyPatch) -> Callable[[datetime], None]:
+    """Fija el reloj de la aplicación en un instante dado."""
+
+    def _freeze(instant: datetime) -> None:
+        monkeypatch.setattr(clock, "now", lambda: instant)
+
+    return _freeze
+
+
+@pytest.fixture
+def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
+    sent: list[dict[str, str]] = []
+    from app.core import mailer
+
+    monkeypatch.setattr(
+        mailer, "send_email", lambda to, subject, body: sent.append({"to": to, "subject": subject, "body": body})
+    )
+    return sent

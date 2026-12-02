@@ -1,0 +1,370 @@
+"""PDF de soporte de cuenta de cobro (pdf-export.spec.md, ADR-011).
+
+Se genera a partir del mismo `ReportOut` que ve el usuario en pantalla: los totales impresos
+son exactamente los del reporte.
+"""
+
+import math
+from io import BytesIO
+from typing import Any
+from xml.sax.saxutils import escape
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_RIGHT
+from reportlab.lib.pagesizes import LETTER
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfgen import canvas
+from reportlab.platypus import (
+    KeepTogether,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+
+from app.domain import periods
+from app.modules.reports import formatting as fmt
+from app.modules.reports.schemas import ReportOut
+
+# Paleta de impresión derivada del sistema de diseño (docs/design/design-system.md).
+INK = colors.HexColor("#0E1325")
+MUTED = colors.HexColor("#5A6178")
+ACCENT = colors.HexColor("#4C5BD4")
+ACCENT_SOFT = colors.HexColor("#EEF0FB")
+RULE = colors.HexColor("#DCE0EC")
+ZEBRA = colors.HexColor("#F7F8FC")
+
+PAGE_W, PAGE_H = LETTER
+MARGIN_X = 18 * mm
+TOP = 30 * mm
+BOTTOM = 26 * mm
+CONTENT_W = PAGE_W - 2 * MARGIN_X
+FRAME_PADDING = 6
+
+DISCLAIMER = (
+    "Este documento es un soporte de actividades. No es una factura electrónica "
+    "ni un documento tributario oficial."
+)
+
+_styles = {
+    "title": ParagraphStyle(
+        "title", fontName="Helvetica-Bold", fontSize=17, leading=21, textColor=INK
+    ),
+    "meta": ParagraphStyle("meta", fontName="Helvetica", fontSize=9, leading=13, textColor=MUTED),
+    "h2": ParagraphStyle(
+        "h2", fontName="Helvetica-Bold", fontSize=11, leading=14, textColor=INK, spaceAfter=6
+    ),
+    "label": ParagraphStyle(
+        "label", fontName="Helvetica-Bold", fontSize=7.5, leading=10, textColor=ACCENT
+    ),
+    "body": ParagraphStyle("body", fontName="Helvetica", fontSize=9, leading=12, textColor=INK),
+    "cell": ParagraphStyle("cell", fontName="Helvetica", fontSize=8, leading=10, textColor=INK),
+    "cell_small": ParagraphStyle(
+        "cell_small", fontName="Helvetica", fontSize=7, leading=9, textColor=MUTED
+    ),
+    "cell_right": ParagraphStyle(
+        "cell_right", fontName="Helvetica", fontSize=8, leading=10, textColor=INK, alignment=TA_RIGHT
+    ),
+    "note": ParagraphStyle("note", fontName="Helvetica", fontSize=7.5, leading=10, textColor=MUTED),
+    "total_label": ParagraphStyle(
+        "total_label", fontName="Helvetica", fontSize=9, leading=12, textColor=MUTED
+    ),
+    "total_value": ParagraphStyle(
+        "total_value", fontName="Helvetica-Bold", fontSize=9, leading=12, alignment=TA_RIGHT
+    ),
+    "grand_value": ParagraphStyle(
+        "grand_value",
+        fontName="Helvetica-Bold",
+        fontSize=14,
+        leading=18,
+        alignment=TA_RIGHT,
+        textColor=ACCENT,
+    ),
+}
+
+
+def _p(text: str, style: str) -> Paragraph:
+    return Paragraph(text, _styles[style])
+
+
+def draw_logo(c: canvas.Canvas, x: float, y: float, size: float = 22) -> None:
+    """Logotipo de Horbit: planeta con anillo orbital inclinado y un satélite."""
+    r = size * 0.32
+    cx, cy = x + size / 2, y + size / 2
+    c.saveState()
+    c.setFillColor(ACCENT)
+    c.circle(cx, cy, r, stroke=0, fill=1)
+    c.translate(cx, cy)
+    c.rotate(-22)
+    c.setStrokeColor(INK)
+    c.setLineWidth(1.1)
+    rx, ry = size * 0.52, size * 0.17
+    c.ellipse(-rx, -ry, rx, ry, stroke=1, fill=0)
+    angle = math.radians(35)
+    c.setFillColor(INK)
+    c.circle(rx * math.cos(angle), ry * math.sin(angle), size * 0.07, stroke=0, fill=1)
+    c.restoreState()
+    c.setFillColor(INK)
+    c.setFont("Helvetica-Bold", size * 0.72)
+    c.drawString(x + size + 6, y + size * 0.26, "Horbit")
+
+
+def _canvas_class(footer_left: str) -> type[canvas.Canvas]:
+    class NumberedCanvas(canvas.Canvas):
+        """Dibuja el pie con "Página X de Y" cuando ya se conoce el total de páginas."""
+
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__(*args, **kwargs)
+            self._pages: list[dict[str, Any]] = []
+
+        def showPage(self) -> None:  # noqa: N802 (API de ReportLab)
+            self._pages.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self) -> None:
+            total = len(self._pages)
+            for state in self._pages:
+                self.__dict__.update(state)
+                self._footer(total)
+                super().showPage()
+            super().save()
+
+        def _footer(self, total: int) -> None:
+            self.saveState()
+            self.setStrokeColor(RULE)
+            self.setLineWidth(0.6)
+            self.line(MARGIN_X, 17 * mm, PAGE_W - MARGIN_X, 17 * mm)
+            self.setFont("Helvetica", 7)
+            self.setFillColor(MUTED)
+            self.drawString(MARGIN_X, 12.5 * mm, DISCLAIMER)
+            self.drawString(MARGIN_X, 8.5 * mm, footer_left)
+            self.drawRightString(
+                PAGE_W - MARGIN_X, 8.5 * mm, f"Página {self.getPageNumber()} de {total}"
+            )
+            self.restoreState()
+
+    return NumberedCanvas
+
+
+def _header(c: canvas.Canvas, _doc: Any, subtitle: str) -> None:
+    c.saveState()
+    draw_logo(c, MARGIN_X, PAGE_H - 19 * mm, size=20)
+    c.setFont("Helvetica", 8)
+    c.setFillColor(MUTED)
+    c.drawRightString(PAGE_W - MARGIN_X, PAGE_H - 13 * mm, "Every hour has value.")
+    c.drawRightString(PAGE_W - MARGIN_X, PAGE_H - 17 * mm, subtitle)
+    c.setStrokeColor(RULE)
+    c.setLineWidth(0.6)
+    c.line(MARGIN_X, PAGE_H - 23 * mm, PAGE_W - MARGIN_X, PAGE_H - 23 * mm)
+    c.restoreState()
+
+
+def _table_style(numeric_from: int, rows: int, header_rows: int = 1) -> TableStyle:
+    commands: list[tuple[Any, ...]] = [
+        ("BACKGROUND", (0, 0), (-1, header_rows - 1), ACCENT_SOFT),
+        ("FONTNAME", (0, 0), (-1, header_rows - 1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("TEXTCOLOR", (0, 0), (-1, -1), INK),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("ALIGN", (numeric_from, 0), (-1, -1), "RIGHT"),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("LINEBELOW", (0, header_rows - 1), (-1, -1), 0.4, RULE),
+    ]
+    for row in range(header_rows, rows):
+        if (row - header_rows) % 2 == 1:
+            commands.append(("BACKGROUND", (0, row), (-1, row), ZEBRA))
+    return TableStyle(commands)
+
+
+def _info_block(label: str, lines: list[str]) -> list[Paragraph]:
+    return [_p(label.upper(), "label"), *(_p(escape(line), "body") for line in lines if line)]
+
+
+def render_report_pdf(report: ReportOut) -> bytes:
+    zone = periods.get_zone(report.timezone)
+    currency = report.currency
+    tf = report.time_format
+    period_text = f"{fmt.day(report.period.from_)} – {fmt.day(report.period.to)}"
+    generated = report.generated_at.astimezone(zone)
+    generated_text = f"{fmt.day(generated.date())} {fmt.clock_time(report.generated_at, zone, tf)}"
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=LETTER,
+        # El marco de ReportLab añade 6 pt de relleno: así el contenido arranca en MARGIN_X.
+        leftMargin=MARGIN_X - FRAME_PADDING,
+        rightMargin=MARGIN_X - FRAME_PADDING,
+        topMargin=TOP,
+        bottomMargin=BOTTOM,
+        title=f"Cuenta de cobro — {report.company.name}",
+        author=report.professional.full_name,
+        subject=f"Soporte de actividades {period_text}",
+        creator="Horbit",
+    )
+
+    story: list[Any] = [
+        _p("Cuenta de cobro — Soporte de actividades", "title"),
+        Spacer(1, 3),
+        _p(
+            f"Período: <b>{period_text}</b> &nbsp;·&nbsp; Generado: {generated_text} "
+            f"&nbsp;·&nbsp; Moneda: {currency}",
+            "meta",
+        ),
+        Spacer(1, 10),
+    ]
+
+    pro = report.professional
+    company = report.company
+    info = Table(
+        [
+            [
+                _info_block(
+                    "Profesional",
+                    [
+                        pro.full_name,
+                        f"Documento: {pro.document_id}" if pro.document_id else "",
+                        pro.email,
+                    ],
+                ),
+                _info_block(
+                    "Empresa",
+                    [
+                        company.name,
+                        f"NIT / Identificación: {company.tax_id}" if company.tax_id else "",
+                        company.email or "",
+                    ],
+                ),
+            ]
+        ],
+        colWidths=[CONTENT_W / 2, CONTENT_W / 2],
+    )
+    info.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("BOX", (0, 0), (0, 0), 0.6, RULE),
+                ("BOX", (1, 0), (1, 0), 0.6, RULE),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ]
+        )
+    )
+    story += [info, Spacer(1, 14), _p("Detalle de actividades", "h2")]
+
+    if not report.entries:
+        story.append(_p("Sin actividades en el período seleccionado.", "body"))
+    else:
+        header = ["#", "Fecha", "Actividad", "Inicio", "Fin", "Duración", "Tarifa/h", "Importe"]
+        data: list[list[Any]] = [header]
+        for i, e in enumerate(report.entries, start=1):
+            description = (e.task_description or "").strip()
+            if len(description) > 160:
+                description = description[:157].rstrip() + "…"
+            activity = [_p(f"<b>{escape(e.task_title)}</b>", "cell")]
+            if description:
+                activity.append(_p(escape(description), "cell_small"))
+            end_text = fmt.clock_time(e.ended_at, zone, tf)
+            extra_days = (e.ended_at.astimezone(zone).date() - e.date).days
+            if extra_days > 0:
+                end_text += f" (+{extra_days} d)"
+            data.append(
+                [
+                    str(i),
+                    fmt.day(e.date),
+                    activity,
+                    fmt.clock_time(e.started_at, zone, tf),
+                    end_text,
+                    fmt.duration(e.duration_seconds),
+                    fmt.money(e.hourly_rate, currency),
+                    fmt.money(e.amount, currency),
+                ]
+            )
+        widths = [18, 52, 168, 46, 54, 46, 60, 66]
+        scale = CONTENT_W / sum(widths)
+        detail = Table(data, colWidths=[w * scale for w in widths], repeatRows=1, splitByRow=True)
+        detail.setStyle(_table_style(numeric_from=5, rows=len(data)))
+        story.append(detail)
+
+    if report.tasks:
+        story += [Spacer(1, 16), _p("Resumen por actividad", "h2")]
+        summary: list[list[Any]] = [["Actividad", "Registros", "Duración", "Tarifa(s)/h", "Importe"]]
+        for t in report.tasks:
+            rates = ", ".join(fmt.money(r, currency) for r in t.rates)
+            summary.append(
+                [
+                    _p(escape(t.title), "cell"),
+                    str(t.entries_count),
+                    fmt.duration(t.duration_seconds),
+                    _p(rates, "cell_right"),
+                    fmt.money(t.amount, currency),
+                ]
+            )
+        widths = [220, 54, 60, 110, 66]
+        scale = CONTENT_W / sum(widths)
+        table = Table(summary, colWidths=[w * scale for w in widths], repeatRows=1)
+        table.setStyle(_table_style(numeric_from=1, rows=len(summary)))
+        story.append(table)
+
+    totals = report.totals
+    totals_table = Table(
+        [
+            [_p("Total de actividades", "total_label"), _p(str(totals.tasks_count), "total_value")],
+            [_p("Total de registros", "total_label"), _p(str(totals.entries_count), "total_value")],
+            [
+                _p("Total de horas", "total_label"),
+                _p(
+                    f"{fmt.duration(totals.duration_seconds)} "
+                    f"({fmt.hours_decimal(totals.duration_seconds)})",
+                    "total_value",
+                ),
+            ],
+            [
+                _p(f"<b>Total a cobrar ({currency})</b>", "body"),
+                _p(fmt.money(totals.amount, currency), "grand_value"),
+            ],
+        ],
+        colWidths=[CONTENT_W * 0.28, CONTENT_W * 0.27],
+        hAlign="RIGHT",
+    )
+    totals_table.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LINEABOVE", (0, 3), (-1, 3), 1, INK),
+                ("TOPPADDING", (0, 3), (-1, 3), 8),
+                ("BACKGROUND", (0, 3), (-1, 3), ACCENT_SOFT),
+                ("BOTTOMPADDING", (0, 3), (-1, 3), 8),
+            ]
+        )
+    )
+    story += [
+        Spacer(1, 16),
+        KeepTogether(
+            [
+                totals_table,
+                Spacer(1, 10),
+                _p(
+                    "Importe de cada registro = tarifa por hora × tiempo trabajado, redondeado a "
+                    "la unidad de la moneda. El total es la suma de los importes de cada registro. "
+                    "Solo se incluyen registros reales y facturables de actividades no canceladas.",
+                    "note",
+                ),
+            ]
+        ),
+    ]
+
+    subtitle = f"Cuenta de cobro · {company.name}"
+    doc.build(
+        story,
+        onFirstPage=lambda c, d: _header(c, d, subtitle),
+        onLaterPages=lambda c, d: _header(c, d, subtitle),
+        canvasmaker=_canvas_class(f"Generado con Horbit · {generated_text}"),
+    )
+    return buffer.getvalue()
