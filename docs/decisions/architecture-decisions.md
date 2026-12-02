@@ -121,3 +121,12 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 ## ADR-013 — Equipo multiagente
 
 **Decisión.** El proceso principal asume Product Manager, Arquitecto, UX/UI, Backend, Frontend e Integración (un solo autor coherente para el código). Los roles cuya independencia es su valor —**Code Reviewer**, **Security Auditor** y **Blind Validator**— se ejecutan como subagentes reales de Claude Code, sin acceso a las conclusiones del autor, y pueden rechazar trabajo. Ver `docs/team/agents.md`.
+
+---
+
+## ADR-014 — Identidad visual «efemérides nocturna», solo tema oscuro
+
+**Contexto.** El brief deja el tema claro u oscuro a elección del equipo. Pide una identidad ligada al espacio, las órbitas y la precisión, con calidad de SaaS real y sin copiar productos conocidos.
+**Decisión.** Un único tema oscuro en tinta azul (`#0B1020`), con latón (`#D9A441`) reservado a lo vivo y al dinero, y los colores de empresa como series de datos. La tipografía es una sola familia, Archivo variable (peso y ancho), con cifras tabulares. El movimiento característico es la «franja de efemérides» (semana × horas), y la geometría de órbita se repite en el logotipo, el cronómetro y la portada. Detalle en `docs/design/design-system.md`; wireframes en Figma.
+**Por qué un solo tema.** El producto se usa durante horas junto a herramientas oscuras. Un segundo tema duplica las pruebas de contraste y las capturas sin resolver ninguna necesidad documentada del usuario.
+**Consecuencias.** No hay selector de tema en Configuración. Si se añade en el futuro, los tokens ya están centralizados en `@theme`.
