@@ -147,8 +147,15 @@ de contraseña llegan a Mailpit: `http://localhost:8025`.
 
 `npm run build` genera `frontend/dist/`, un sitio estático. Sírvelo con cualquier servidor web y reenvía
 `/api/` al backend en **el mismo origen** (la cookie de sesión y la verificación de `Origin` lo
-requieren). Backend en producción: `COOKIE_SECURE=true`, `ALLOWED_ORIGINS` con el dominio público,
-`FRONTEND_URL` y SMTP reales, y `uvicorn app.main:app --workers N` detrás del proxy.
+requieren). Para rutas inexistentes, sirve `404.html` con estado 404 (nginx: `error_page 404 /404.html;`). Backend en producción: `COOKIE_SECURE=true`, `ALLOWED_ORIGINS` con el dominio público,
+`FRONTEND_URL` y SMTP reales, y `uvicorn app.main:app --workers N --forwarded-allow-ips=<IP del proxy>`
+detrás del proxy.
+
+Los límites de intentos cuentan por la IP del cliente. Uvicorn la toma de `X-Forwarded-For` solo cuando la
+conexión llega desde una IP de `--forwarded-allow-ips` (por defecto `127.0.0.1,::1`), y entonces usa el
+último salto que no es de confianza. Por eso el proxy debe añadir o reescribir esa cabecera (nginx:
+`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`; Caddy lo hace por defecto) y nunca debe
+usarse `--forwarded-allow-ips='*'`: cualquier cliente podría elegir la IP contra la que se le cuenta.
 
 ## Pruebas
 
