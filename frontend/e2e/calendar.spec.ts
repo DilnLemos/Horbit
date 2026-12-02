@@ -14,8 +14,8 @@ test('AC-CAL-08: navegar entre semanas y meses y ver planificado y trabajado dif
   });
 
   await page.goto('/app/calendar?view=week&date=2026-11-18');
-  const planned = page.getByRole('button', { name: /^Planificado: Revisión con el cliente/ });
-  const worked = page.getByRole('button', { name: /^Trabajado: Catálogo de producto/ });
+  const planned = page.getByRole('button', { name: /^Planificado:.*Revisión con el cliente/ });
+  const worked = page.getByRole('button', { name: /^Trabajado:.*Catálogo de producto/ });
   await expect(planned).toBeVisible();
   await expect(worked).toBeVisible();
 

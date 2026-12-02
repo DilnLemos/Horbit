@@ -15,10 +15,11 @@ export function parseMoneyInput(text: string): string | null {
   return s;
 }
 
-/** Valor de la API → texto editable ("50000.00" → "50000", "50000.50" → "50000,50"). */
+/** Valor de la API → texto editable, como se escribe en Colombia ("50000.00" → "50.000", "50000.5" → "50.000,50"). */
 export function moneyToInput(value: string | null | undefined): string {
   if (!value) return '';
   const [int, frac = ''] = value.split('.');
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const cents = frac.padEnd(2, '0').slice(0, 2);
-  return cents === '00' ? int : `${int},${cents}`;
+  return cents === '00' ? grouped : `${grouped},${cents}`;
 }

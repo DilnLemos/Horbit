@@ -26,6 +26,11 @@ export function formatMoney(amount: string, currency: Currency): string {
 }
 
 /** Resumen legible: "2 h 30 min", "45 min", "menos de 1 min". */
+/** «1 actividad», «3 actividades». */
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
 export function formatDuration(seconds: number): string {
   if (seconds <= 0) return '0 min';
   if (seconds < 60) return 'menos de 1 min';

@@ -49,7 +49,7 @@ export function TaskDetail({ taskId, onClose }: { taskId: string; onClose: () =>
         title="¿Eliminar la actividad?"
         message={
           t && t.entries_count > 0
-            ? `También se eliminarán sus ${t.entries_count} registros de tiempo (${formatDuration(t.tracked_seconds)}). Esta acción no se puede deshacer.`
+            ? `${t.entries_count === 1 ? 'También se eliminará su registro de tiempo' : `También se eliminarán sus ${t.entries_count} registros de tiempo`} (${formatDuration(t.tracked_seconds)}). Esta acción no se puede deshacer.`
             : 'Esta acción no se puede deshacer.'
         }
         confirmLabel="Eliminar"

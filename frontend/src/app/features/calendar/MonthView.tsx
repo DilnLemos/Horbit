@@ -1,5 +1,5 @@
 import type { PlannedEvent, TimeEntry } from '../../api/types';
-import { formatTime, formatWeekdayShort } from '../../lib/format';
+import { formatTime, formatWeekdayShort, plural } from '../../lib/format';
 import { segmentsForDay } from '../../lib/timeline';
 import { daysBetween, type DateStr } from '../../lib/zoned';
 import { usePrefs } from '../../session';
@@ -55,7 +55,7 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
               <button
                 type="button"
                 onClick={() => onOpenDay(day)}
-                aria-label={`Ver el día ${Number(day.slice(8))}${items.length ? `, ${items.length} elementos` : ''}`}
+                aria-label={`Ver el día ${Number(day.slice(8))}${items.length ? `, ${plural(items.length, 'elemento', 'elementos')}` : ''}`}
                 className={`grid size-7 place-items-center rounded-full text-[0.8125rem] font-semibold tnum transition-colors duration-120 hover:bg-raised ${
                   isToday ? 'bg-brass text-on-brass hover:bg-brass-light' : outside ? 'text-ink-3' : 'text-ink'
                 }`}
@@ -74,9 +74,9 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
                           borderColor: item.event.company?.color ?? '#8C95B0',
                           background: withAlpha(item.event.company?.color ?? '#8C95B0', 0.1),
                         }}
-                        aria-label={`Planificado: ${item.event.title}, ${formatTime(item.event.starts_at, tz, timeFormat)}`}
                       >
-                        <span className="hidden text-ink-2 tnum sm:inline">
+                        <span className="sr-only">Planificado: </span>
+                        <span className="text-ink-2 tnum max-sm:sr-only">
                           {formatTime(item.event.starts_at, tz, timeFormat)}{' '}
                         </span>
                         {item.event.title}
@@ -89,9 +89,9 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
                         onClick={() => onOpenEntry(item.entry)}
                         className="block w-full truncate rounded-[4px] px-1.5 py-0.5 text-left text-[0.75rem] font-medium text-ground hover:brightness-110"
                         style={{ background: item.entry.company.color }}
-                        aria-label={`Trabajado: ${item.entry.task.title}, ${formatTime(item.entry.started_at, tz, timeFormat)}`}
                       >
-                        <span className="hidden opacity-75 tnum sm:inline">
+                        <span className="sr-only">Trabajado: </span>
+                        <span className="opacity-75 tnum max-sm:sr-only">
                           {formatTime(item.entry.started_at, tz, timeFormat)}{' '}
                         </span>
                         {item.entry.task.title}

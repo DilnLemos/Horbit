@@ -216,6 +216,7 @@ const passwordSchema = z
 type PasswordValues = z.infer<typeof passwordSchema>;
 
 function PasswordForm() {
+  const user = useUser();
   const change = useChangePassword();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
@@ -242,6 +243,8 @@ function PasswordForm() {
   return (
     <Section title="Contraseña" description="Cambiarla cierra tus otras sesiones.">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
+        {/* Para que los gestores de contraseñas sepan de qué cuenta es la nueva contraseña. */}
+        <input type="email" name="username" autoComplete="username" value={user.email} readOnly hidden />
         <Field label="Contraseña actual" error={e.current_password?.message} className="sm:col-span-2">
           {(a) => <Input {...a} type="password" autoComplete="current-password" {...register('current_password')} />}
         </Field>

@@ -11,7 +11,7 @@ import {
   type CompanyStatusFilter,
 } from '../../api/hooks';
 import type { Company } from '../../api/types';
-import { formatDuration, formatMoney } from '../../lib/format';
+import { formatDuration, formatMoney, plural } from '../../lib/format';
 import { useDocumentTitle } from '../../lib/forms';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog, Dialog } from '../../ui/Dialog';
@@ -139,7 +139,8 @@ function CompanyCard({ company, onOpen }: { company: Company; onOpen: () => void
       </dl>
       <p className="mt-3 text-[0.8125rem] text-ink-3">
         <Link to={`/app/activities?company=${company.id}`} className="hover:text-ink hover:underline">
-          {company.stats.open_tasks_count} abiertas de {company.stats.tasks_count} actividades
+          {company.stats.open_tasks_count} {company.stats.open_tasks_count === 1 ? 'abierta' : 'abiertas'} de{' '}
+          {plural(company.stats.tasks_count, 'actividad', 'actividades')}
         </Link>
       </p>
     </article>
@@ -226,8 +227,12 @@ function CompanyDetail({ id, onClose }: { id: string; onClose: () => void }) {
           title="¿Eliminar la empresa?"
           message={
             <p>
-              Se eliminarán sus {c.stats.tasks_count} actividades y todas sus horas registradas. Si solo quieres
-              ocultarla, archívala.
+              {c.stats.tasks_count === 0
+                ? 'No tiene actividades registradas.'
+                : c.stats.tasks_count === 1
+                  ? 'Se eliminará su actividad y todas sus horas registradas.'
+                  : `Se eliminarán sus ${c.stats.tasks_count} actividades y todas sus horas registradas.`}{' '}
+              Si solo quieres ocultarla, archívala.
             </p>
           }
           typeToConfirm={c.name}

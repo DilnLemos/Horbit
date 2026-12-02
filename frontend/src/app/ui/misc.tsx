@@ -116,7 +116,7 @@ interface SegmentedProps<T extends string> {
 /** Control segmentado accesible (grupo de botones con aria-pressed). */
 export function Segmented<T extends string>({ label, value, options, onChange }: SegmentedProps<T>) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-lg border border-line bg-surface p-[3px]">
+    <div role="group" aria-label={label} className="inline-flex w-fit rounded-lg border border-line bg-surface p-[3px]">
       {options.map((o) => (
         <button
           key={o.value}

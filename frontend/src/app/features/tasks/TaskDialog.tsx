@@ -77,7 +77,7 @@ export function TaskDialog({
   const { register, handleSubmit, setError, control, formState } = form;
   const values = useWatch({ control });
   const company = companies.data?.find((c) => c.id === values.company_id);
-  const rateChanged = !!task && moneyToInput(task.hourly_rate) !== (values.rate ?? '').trim();
+  const rateChanged = !!task && parseMoneyInput(values.rate ?? '') !== parseMoneyInput(moneyToInput(task.hourly_rate));
 
   function onSubmit(v: Values) {
     setFormError(null);

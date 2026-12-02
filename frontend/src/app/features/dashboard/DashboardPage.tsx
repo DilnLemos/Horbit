@@ -12,7 +12,6 @@ import {
   formatMoney,
   formatTimeRange,
   formatWeekdayShort,
-  STATUS_LABELS,
 } from '../../lib/format';
 import { useDocumentTitle } from '../../lib/forms';
 import { presetRange } from '../../lib/periods';
@@ -356,10 +355,12 @@ function StatusCounts({ data }: { data: Dashboard }) {
           <Link
             to={`/app/activities?status=${status}`}
             className="flex items-center justify-between py-2.5 hover:bg-surface/60"
-            aria-label={`${STATUS_LABELS[status]}: ${data.tasks_by_status[status]}`}
           >
             <StatusPill status={status} />
-            <span className="font-semibold tnum">{data.tasks_by_status[status]}</span>
+            <span className="font-semibold tnum">
+              {data.tasks_by_status[status]}
+              <span className="sr-only"> {data.tasks_by_status[status] === 1 ? 'actividad' : 'actividades'}</span>
+            </span>
           </Link>
         </li>
       ))}

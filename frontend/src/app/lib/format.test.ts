@@ -7,6 +7,7 @@ import {
   formatMoney,
   formatTime,
   formatTimer,
+  plural,
 } from './format';
 
 describe('formatMoney', () => {
@@ -64,5 +65,13 @@ describe('fechas y horas', () => {
     const instant = '2026-03-05T19:05:00Z';
     expect(formatTime(instant, 'America/Bogota', '24h')).toBe('14:05');
     expect(formatTime(instant, 'America/Bogota', '12h')).toMatch(/^2:05 p\.\s?m\.$/);
+  });
+});
+
+describe('plural', () => {
+  it('usa el singular solo para 1', () => {
+    expect(plural(1, 'actividad', 'actividades')).toBe('1 actividad');
+    expect(plural(0, 'actividad', 'actividades')).toBe('0 actividades');
+    expect(plural(3, 'actividad', 'actividades')).toBe('3 actividades');
   });
 });

@@ -127,7 +127,6 @@ export function TimeGrid({ days, today, entries, planned, onOpenPlanned, onOpenE
                           key={`p-${s.item.id}`}
                           type="button"
                           onClick={() => onOpenPlanned(s.item)}
-                          aria-label={`Planificado: ${s.item.title}, ${formatTimeRange(s.item.starts_at, s.item.ends_at, tz, timeFormat)}${s.item.converted_entry_id ? ', ya registrado' : ''}`}
                           className="absolute flex flex-col items-stretch justify-start overflow-hidden rounded-md border border-dashed px-1.5 py-1 text-left text-[0.75rem] leading-tight text-ink transition-[filter] duration-120 hover:brightness-125"
                           style={{
                             top: (s.startMin / 60) * HOUR_PX + 1,
@@ -139,12 +138,13 @@ export function TimeGrid({ days, today, entries, planned, onOpenPlanned, onOpenE
                             opacity: s.item.converted_entry_id ? 0.65 : 1,
                           }}
                         >
-                          <span className="block truncate font-medium">{s.item.title}</span>
-                          {height > 34 && (
-                            <span className="block truncate text-ink-2 tnum">
-                              {formatTimeRange(s.item.starts_at, s.item.ends_at, tz, timeFormat)}
-                            </span>
-                          )}
+                          {/* El nombre accesible es el texto visible con contexto oculto alrededor (WCAG 2.5.3). */}
+                          <span className="sr-only">Planificado: </span>
+                          <span className="block truncate font-medium">{s.item.title}</span>{' '}
+                          <span className={height > 34 ? 'block truncate text-ink-2 tnum' : 'sr-only'}>
+                            {formatTimeRange(s.item.starts_at, s.item.ends_at, tz, timeFormat)}
+                          </span>
+                          {s.item.converted_entry_id && <span className="sr-only">, ya registrado</span>}
                         </button>
                       );
                     })}
@@ -156,7 +156,6 @@ export function TimeGrid({ days, today, entries, planned, onOpenPlanned, onOpenE
                           key={`w-${s.item.id}`}
                           type="button"
                           onClick={() => onOpenEntry(s.item)}
-                          aria-label={`Trabajado: ${s.item.task.title}, ${s.item.company.name}, ${formatTimeRange(s.item.started_at, s.item.ended_at, tz, timeFormat)}${s.item.duration_seconds ? `, ${formatDuration(s.item.duration_seconds)}` : ''}`}
                           className={`absolute flex flex-col items-stretch justify-start overflow-hidden rounded-[5px] px-1.5 py-1 text-left text-[0.75rem] leading-tight font-medium text-ground shadow-[0_1px_0_rgb(0_0_0/0.25)] transition-[filter] duration-120 hover:brightness-110 ${running ? 'outline-2 outline-offset-1 outline-brass' : ''}`}
                           style={{
                             top: (s.startMin / 60) * HOUR_PX + 1,
@@ -166,12 +165,15 @@ export function TimeGrid({ days, today, entries, planned, onOpenPlanned, onOpenE
                             background: s.item.company.color,
                           }}
                         >
-                          {height > 18 && <span className="block truncate">{s.item.task.title}</span>}
-                          {height > 34 && (
-                            <span className="block truncate opacity-75 tnum">
-                              {formatTimeRange(s.item.started_at, s.item.ended_at, tz, timeFormat)}
-                            </span>
-                          )}
+                          <span className="sr-only">Trabajado: </span>
+                          <span className={height > 18 ? 'block truncate' : 'sr-only'}>{s.item.task.title}</span>{' '}
+                          <span className={height > 34 ? 'block truncate opacity-75 tnum' : 'sr-only'}>
+                            {formatTimeRange(s.item.started_at, s.item.ended_at, tz, timeFormat)}
+                          </span>
+                          <span className="sr-only">
+                            , {s.item.company.name}
+                            {s.item.duration_seconds ? `, ${formatDuration(s.item.duration_seconds)}` : ''}
+                          </span>
                         </button>
                       );
                     })}
