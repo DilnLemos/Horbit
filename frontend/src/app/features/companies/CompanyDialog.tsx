@@ -30,15 +30,7 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-export function CompanyDialog({
-  company,
-  onClose,
-  onSaved,
-}: {
-  company?: Company;
-  onClose: () => void;
-  onSaved?: (c: Company) => void;
-}) {
+export function CompanyDialog({ company, onClose }: { company?: Company; onClose: () => void }) {
   const user = useUser();
   const save = useSaveCompany();
   const toast = useToast();
@@ -70,9 +62,8 @@ export function CompanyDialog({
     save.mutate(
       { id: company?.id, body },
       {
-        onSuccess: (saved) => {
+        onSuccess: () => {
           toast(company ? 'Empresa actualizada.' : 'Empresa creada.');
-          onSaved?.(saved);
           onClose();
         },
         onError: (error) => setFormError(applyApiErrors(error, setError, { default_hourly_rate: 'rate' })),

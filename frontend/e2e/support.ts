@@ -1,0 +1,73 @@
+import { randomUUID } from 'node:crypto';
+import { expect, type APIRequestContext } from '@playwright/test';
+
+/**
+ * Preparación de datos por la API real. Cada prueba crea su propio usuario, así que las pruebas
+ * son independientes y pueden correr en paralelo sobre la misma base de datos.
+ *
+ * Con `page.request` la cookie de sesión queda en el contexto del navegador: la página ya entra
+ * con la sesión iniciada. Con el fixture `request` (contexto aparte) el navegador sigue sin sesión.
+ */
+export const PASSWORD = 'horbit-e2e-2026';
+
+export interface TestUser {
+  email: string;
+  fullName: string;
+}
+
+async function post<T>(api: APIRequestContext, path: string, data: unknown): Promise<T> {
+  const response = await api.post(`/api/v1${path}`, { data });
+  expect(response.ok(), `${path} → ${response.status()} ${await response.text()}`).toBeTruthy();
+  return (await response.json()) as T;
+}
+
+export async function registerUser(api: APIRequestContext, fullName = 'Ana Prueba'): Promise<TestUser> {
+  const email = `e2e-${randomUUID()}@example.com`;
+  await post(api, '/auth/register', { email, password: PASSWORD, full_name: fullName });
+  return { email, fullName };
+}
+
+export async function createCompany(
+  api: APIRequestContext,
+  data: { name?: string; rate?: string; currency?: 'COP' | 'USD' | 'EUR' } = {},
+): Promise<{ id: string; name: string }> {
+  return post(api, '/companies', {
+    name: data.name ?? `Empresa ${randomUUID().slice(0, 8)}`,
+    default_hourly_rate: data.rate ?? '90000',
+    currency: data.currency ?? 'COP',
+  });
+}
+
+export async function createTask(
+  api: APIRequestContext,
+  companyId: string,
+  title = `Actividad ${randomUUID().slice(0, 8)}`,
+): Promise<{ id: string; title: string }> {
+  return post(api, '/tasks', { company_id: companyId, title, status: 'in_progress' });
+}
+
+export async function createEntry(
+  api: APIRequestContext,
+  taskId: string,
+  startedAt: string,
+  endedAt: string,
+): Promise<{ id: string }> {
+  return post(api, '/time-entries', { task_id: taskId, started_at: startedAt, ended_at: endedAt });
+}
+
+export async function createPlanned(
+  api: APIRequestContext,
+  data: { title: string; startsAt: string; endsAt: string; companyId?: string },
+): Promise<{ id: string }> {
+  return post(api, '/planned-events', {
+    title: data.title,
+    starts_at: data.startsAt,
+    ends_at: data.endsAt,
+    company_id: data.companyId ?? null,
+  });
+}
+
+/** Hora de pared en Bogotá (UTC-5 todo el año) como instante ISO. */
+export function bogota(date: string, time: string): string {
+  return `${date}T${time}:00-05:00`;
+}

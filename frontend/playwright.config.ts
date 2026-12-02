@@ -1,0 +1,44 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * E2E contra la app real: el frontend compilado (astro preview, con proxy de /api) y un backend
+ * FastAPI propio en otro puerto, que solo acepta el origen de la vista previa (protección CSRF por
+ * origen). Necesita PostgreSQL en marcha (docker compose up -d db) con las migraciones aplicadas.
+ */
+const PORT = Number(process.env.E2E_PORT ?? 4322);
+const API_PORT = Number(process.env.E2E_API_PORT ?? 8001);
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+const API = `http://127.0.0.1:${API_PORT}`;
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: ORIGIN,
+    locale: 'es-CO',
+    timezoneId: 'America/Bogota',
+    trace: 'retain-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
+  webServer: [
+    {
+      command: `uv run --directory ../backend uvicorn app.main:app --host 127.0.0.1 --port ${API_PORT}`,
+      url: `${API}/api/health`,
+      env: { ALLOWED_ORIGINS: ORIGIN },
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      // --ignore-lock: en primer plano aunque Astro detecte un agente (si no, se va a segundo plano y
+      // Playwright lo da por terminado).
+      command: `npm run build && npx astro preview --ignore-lock --host 127.0.0.1 --port ${PORT}`,
+      url: `${ORIGIN}/login`,
+      env: { API_PROXY_TARGET: API },
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+  ],
+});

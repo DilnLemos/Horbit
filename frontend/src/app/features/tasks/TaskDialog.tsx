@@ -49,6 +49,7 @@ export function TaskDialog({
   task?: Task;
   defaultCompanyId?: string;
   onClose: () => void;
+  /** Tras guardar, en lugar de onClose: el llamador cierra el diálogo y decide qué mostrar. */
   onSaved?: (task: Task) => void;
 }) {
   const { tz } = usePrefs();
@@ -98,8 +99,10 @@ export function TaskDialog({
       {
         onSuccess: (saved) => {
           toast(task ? 'Actividad actualizada.' : 'Actividad creada.');
-          onSaved?.(saved);
-          onClose();
+          // Quien pasa onSaved decide qué sigue (p. ej. abrir el detalle). Cerrar aparte sería una
+          // segunda navegación sobre la URL anterior que deshace la primera.
+          if (onSaved) onSaved(saved);
+          else onClose();
         },
         onError: (error) =>
           setFormError(
