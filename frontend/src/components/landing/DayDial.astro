@@ -1,0 +1,171 @@
+---
+/**
+ * El día como órbita: 24 horas en un dial. Las horas trabajadas son arcos sólidos en el color de
+ * cada empresa; lo planificado, un arco discontinuo; el satélite de latón da una vuelta por minuto
+ * mientras el cronómetro del centro cuenta. Decorativo: el texto equivalente va en aria-label.
+ */
+const C = 260;
+const R = 196;
+
+function polar(hour: number, r: number): [number, number] {
+  const a = ((hour / 24) * 360 - 90) * (Math.PI / 180);
+  return [C + r * Math.cos(a), C + r * Math.sin(a)];
+}
+
+function arc(from: number, to: number, r = R): string {
+  const [x1, y1] = polar(from, r);
+  const [x2, y2] = polar(to, r);
+  const large = to - from > 12 ? 1 : 0;
+  return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+}
+
+const worked = [
+  { from: 8, to: 11, color: '#7C9CFF' },
+  { from: 11.5, to: 13.25, color: '#F6AD55' },
+  { from: 14.5, to: 16.75, color: '#4FD1C5' },
+];
+const running = { from: 17, to: 18.2 };
+const planned = { from: 18.75, to: 20.5 };
+
+const ticks = Array.from({ length: 24 }, (_, h) => {
+  const major = h % 6 === 0;
+  const [x1, y1] = polar(h, major ? 220 : 224);
+  const [x2, y2] = polar(h, 232);
+  return { x1, y1, x2, y2, major };
+});
+const labels = [0, 6, 12, 18].map((h) => {
+  const [x, y] = polar(h, 250);
+  return { h, x, y };
+});
+---
+
+<div class="day-dial relative mx-auto aspect-square w-full max-w-[520px]" data-dial>
+  <svg
+    viewBox="0 0 520 520"
+    class="size-full"
+    role="img"
+    aria-label="Dial de un día de trabajo: tres bloques trabajados para distintas empresas, un cronómetro en marcha y un bloque planificado para la noche."
+  >
+    <g fill="none" stroke="#222B45">
+      <circle cx={C} cy={C} r="250"></circle>
+      <circle cx={C} cy={C} r={R}></circle>
+      <circle cx={C} cy={C} r="150"></circle>
+    </g>
+    <g stroke-linecap="round">
+      {
+        ticks.map((t) => (
+          <line
+            x1={t.x1}
+            y1={t.y1}
+            x2={t.x2}
+            y2={t.y2}
+            stroke={t.major ? '#8C95B0' : '#334063'}
+            stroke-width={t.major ? 2 : 1.25}
+          />
+        ))
+      }
+    </g>
+    <g font-size="13" font-weight="600" fill="#8C95B0" text-anchor="middle" dominant-baseline="central">
+      {
+        labels.map((l) => (
+          <text x={l.x} y={l.y} class="tnum">
+            {String(l.h).padStart(2, '0')}
+          </text>
+        ))
+      }
+    </g>
+    <path
+      class="dial-plan"
+      d={arc(planned.from, planned.to)}
+      fill="none"
+      stroke="#AEB6CC"
+      stroke-width="2"
+      stroke-dasharray="6 6"></path>
+    {
+      worked.map((w, i) => (
+        <path
+          class="dial-arc"
+          style={`--i:${i}`}
+          d={arc(w.from, w.to)}
+          pathLength="1"
+          fill="none"
+          stroke={w.color}
+          stroke-width="16"
+          stroke-linecap="butt"
+        />
+      ))
+    }
+    <path
+      class="dial-arc dial-running"
+      style="--i:3"
+      d={arc(running.from, running.to)}
+      pathLength="1"
+      fill="none"
+      stroke="#D9A441"
+      stroke-width="16"
+      stroke-linecap="butt"></path>
+  </svg>
+
+  <!-- El satélite gira en una capa HTML propia: rotación compuesta, sin repintar el SVG. -->
+  <div class="dial-orbit pointer-events-none absolute inset-0" aria-hidden="true">
+    <span class="absolute top-[1.923%] left-1/2 size-[2.7%] -translate-1/2 rounded-full bg-brass"></span>
+  </div>
+
+  <div class="absolute inset-0 grid place-items-center" aria-hidden="true">
+    <div class="flex w-[46%] flex-col items-center gap-2 text-center">
+      <span class="flex items-center gap-2 text-[0.6875rem] font-semibold tracking-[0.09em] text-brass-light uppercase">
+        <span class="dial-live size-1.5 rounded-full bg-brass"></span>En marcha
+      </span>
+      <span class="tnum text-[clamp(2rem,5.2vw,3.25rem)] leading-none font-semibold tracking-[-0.02em] text-brass-light" data-dial-clock>01:12:47</span>
+      <span class="max-w-full truncate text-[0.9375rem] font-medium text-ink">Rediseño de la tienda</span>
+      <span class="flex items-center gap-1.5 text-[0.8125rem] text-ink-2">
+        <span class="size-2 rounded-full bg-[#7C9CFF]"></span>Café Andino
+      </span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .dial-arc {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: dial-draw 900ms var(--ease-out-expo) both;
+    animation-delay: calc(350ms + var(--i) * 120ms);
+  }
+  .dial-plan {
+    animation: dial-fade 600ms var(--ease-out-expo) 900ms both;
+  }
+  .dial-orbit {
+    animation: dial-orbit 60s linear infinite;
+  }
+  .dial-live {
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  :global([data-paused]) .dial-orbit,
+  :global([data-paused]) .dial-live {
+    animation-play-state: paused;
+  }
+  @keyframes dial-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes dial-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dial-orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dial-arc,
+    .dial-plan,
+    .dial-orbit,
+    .dial-live {
+      animation: none;
+    }
+  }
+</style>

@@ -1,0 +1,122 @@
+---
+/**
+ * La app tal como es: barra lateral con el cronómetro, KPI y la franja de efemérides de la semana.
+ * HTML estático con los mismos tokens que la app (no es una captura). Las barras trabajadas se
+ * dibujan una vez al entrar la sección en pantalla (ver landing.ts).
+ */
+const BLUE = '#7C9CFF';
+const TEAL = '#4FD1C5';
+const AMBER = '#F6AD55';
+
+type Block = [number, number, string];
+const days: { label: string; today?: boolean; worked: Block[]; planned: Block[] }[] = [
+  { label: 'jue 26', worked: [[8.5, 12, BLUE], [14, 16.5, TEAL]], planned: [] },
+  { label: 'vie 27', worked: [[9, 11.25, AMBER], [13, 18, BLUE]], planned: [] },
+  { label: 'sáb 28', worked: [[8, 10.5, TEAL], [11, 13, TEAL], [15, 16, BLUE]], planned: [] },
+  { label: 'dom 29', worked: [[9, 12.5, BLUE], [14, 16.75, AMBER], [22, 24, BLUE]], planned: [] },
+  { label: 'lun 30', worked: [[0, 1.5, BLUE], [10, 13, TEAL], [14.5, 18.25, TEAL]], planned: [] },
+  { label: 'mar 1', worked: [[8, 11, BLUE], [12, 14, AMBER], [16, 17, BLUE]], planned: [[14, 16, BLUE]] },
+  { label: 'mié 2', today: true, worked: [[7.5, 9.75, BLUE]], planned: [[10, 11.5, BLUE], [14, 17, AMBER]] },
+];
+const pct = (h: number) => `${(h / 24) * 100}%`;
+const nav = ['Dashboard', 'Actividades', 'Calendario', 'Empresas', 'Reportes', 'Configuración'];
+---
+
+<div
+  class="product-frame overflow-hidden rounded-2xl border border-line-strong bg-ground shadow-[0_40px_80px_-32px_rgb(2_5_15/0.8)]"
+  role="img"
+  aria-label="Vista del dashboard de Horbit: cronómetro en marcha, 16 horas y media esta semana, ingresos del mes de 742.500 pesos y la franja de los últimos siete días con bloques trabajados y planificados."
+>
+  <div class="grid grid-cols-1 lg:grid-cols-[200px_1fr]" aria-hidden="true">
+    <aside class="hidden flex-col gap-5 border-r border-line bg-rail p-4 lg:flex">
+      <span class="flex items-center gap-2 px-1 font-bold tracking-[-0.02em]">
+        <svg class="size-6" viewBox="0 0 32 32" fill="none"
+          ><circle cx="16" cy="16" r="6.5" fill="#E9ECF5"></circle><ellipse
+            cx="16"
+            cy="16"
+            rx="14"
+            ry="5.2"
+            transform="rotate(-24 16 16)"
+            stroke="#D9A441"
+            stroke-width="1.6"></ellipse><circle cx="28.2" cy="10.6" r="2.2" fill="#D9A441"></circle></svg
+        >
+        horbit
+      </span>
+      <div class="rounded-lg border border-brass/45 bg-brass-deep/60 p-3">
+        <p class="text-[0.625rem] font-semibold tracking-[0.09em] text-brass-light uppercase">En marcha</p>
+        <p class="tnum mt-1 text-[1.25rem] leading-none font-semibold text-brass-light">01:12:47</p>
+        <p class="mt-2 truncate text-[0.75rem] text-ink">Rediseño de la tienda</p>
+        <p class="mt-2 rounded-md bg-brass py-1 text-center text-[0.6875rem] font-semibold text-on-brass">Detener y guardar</p>
+      </div>
+      <ul class="flex flex-col gap-0.5 text-[0.8125rem]">
+        {
+          nav.map((item, i) => (
+            <li class={`rounded-md px-2 py-1.5 ${i === 0 ? 'bg-raised font-semibold text-ink' : 'text-ink-2'}`}>{item}</li>
+          ))
+        }
+      </ul>
+    </aside>
+
+    <div class="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
+      <div class="flex items-baseline justify-between gap-3">
+        <p class="text-lg font-semibold">Dashboard</p>
+        <p class="text-[0.75rem] text-ink-3">Miércoles 2 de diciembre</p>
+      </div>
+      <dl class="grid grid-cols-2 border-y border-line sm:grid-cols-4">
+        <div class="py-3 pr-3"><dt class="text-[0.625rem] font-semibold tracking-[0.09em] text-ink-3 uppercase">Hoy</dt><dd class="tnum mt-1 text-[1.25rem] font-semibold">2 h 15 min</dd></div>
+        <div class="border-l border-line py-3 pl-3"><dt class="text-[0.625rem] font-semibold tracking-[0.09em] text-ink-3 uppercase">Semana</dt><dd class="tnum mt-1 text-[1.25rem] font-semibold">16 h 30 min</dd></div>
+        <div class="border-line py-3 pr-3 max-sm:border-t sm:border-l sm:pl-3"><dt class="text-[0.625rem] font-semibold tracking-[0.09em] text-ink-3 uppercase">Mes</dt><dd class="tnum mt-1 text-[1.25rem] font-semibold">8 h 15 min</dd></div>
+        <div class="border-l border-line py-3 pl-3 max-sm:border-t"><dt class="text-[0.625rem] font-semibold tracking-[0.09em] text-brass uppercase">Ingresos</dt><dd class="tnum mt-1 text-[1.25rem] font-semibold text-brass-light">$ 742.500</dd></div>
+      </dl>
+
+      <div class="rounded-xl border border-line p-4">
+        <div class="mb-3 grid grid-cols-[3.25rem_1fr] gap-x-3">
+          <span></span>
+          <div class="tnum relative h-3 text-[0.625rem] text-ink-3">
+            <span class="absolute left-0">00</span><span class="absolute left-1/4 -translate-x-1/2">06</span><span
+              class="absolute left-1/2 -translate-x-1/2">12</span
+            ><span class="absolute left-3/4 -translate-x-1/2">18</span><span class="absolute right-0">24</span>
+          </div>
+        </div>
+        <ol class="flex flex-col gap-1.5">
+          {
+            days
+              .slice()
+              .reverse()
+              .map((d) => (
+                <li class="grid grid-cols-[3.25rem_1fr] items-center gap-x-3">
+                  <span class={`tnum text-[0.75rem] ${d.today ? 'font-semibold text-ink' : 'text-ink-3'}`}>{d.label}</span>
+                  <div class={`eph-row relative h-6 overflow-hidden rounded ${d.today ? 'bg-raised' : 'bg-surface'}`}>
+                    {d.planned.map(([a, b, c]) => (
+                      <span
+                        class="absolute inset-y-[3px] rounded-[3px] border border-dashed"
+                        style={`left:${pct(a)};width:${pct(b - a)};border-color:${c}`}
+                      />
+                    ))}
+                    {d.worked.map(([a, b, c]) => (
+                      <span
+                        class="eph-bar absolute inset-y-[6px] origin-left rounded-[3px]"
+                        style={`left:${pct(a)};width:${pct(b - a)};background:${c}`}
+                      />
+                    ))}
+                  </div>
+                </li>
+              ))
+          }
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .eph-row {
+    background-image: repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent calc(100% / 24 - 1px),
+      rgb(51 64 99 / 0.55) calc(100% / 24 - 1px),
+      rgb(51 64 99 / 0.55) calc(100% / 24)
+    );
+  }
+</style>
