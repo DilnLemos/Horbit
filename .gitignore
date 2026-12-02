@@ -1,0 +1,97 @@
+# ─────────────────────────────────────────────────────────────
+# Horbit — archivos que NO deben subirse al repositorio
+# ─────────────────────────────────────────────────────────────
+
+# ── Secretos y variables de entorno ──────────────────────────
+# Solo se versionan las plantillas *.example
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+credentials*.json
+
+# ── Node / frontend ──────────────────────────────────────────
+node_modules/
+.pnpm-store/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.eslintcache
+*.tsbuildinfo
+
+# Astro / Vite
+dist/
+.astro/
+.vite/
+
+# ── Python / backend ─────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyright/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# ── Pruebas y navegador ──────────────────────────────────────
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.playwright-mcp/
+
+# ── Artefactos generados en tiempo de ejecución ──────────────
+# PDFs exportados y archivos temporales de reportes
+*.pdf
+!docs/**/*.pdf
+tmp/
+.tmp/
+logs/
+*.log
+
+# ── Datos locales de bases de datos / Docker ─────────────────
+pgdata/
+postgres-data/
+*.sqlite
+*.sqlite3
+*.db
+
+# ── Claude Code / herramientas locales ───────────────────────
+# Configuración personal de cada desarrollador
+.claude/settings.local.json
+# Skills de terceros instalados por /setup-web (≈48 MB, reproducibles con /setup-web)
+.claude/skills/
+# Palacio de memoria local (MemPalace)
+.mempalace/
+hallways.json
+# Grafo local de graphify
+graphify-out/
+
+# ── Editores y sistema operativo ─────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
