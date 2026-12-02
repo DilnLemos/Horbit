@@ -14,6 +14,7 @@ from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     KeepTogether,
@@ -153,13 +154,22 @@ def _canvas_class(footer_left: str) -> type[canvas.Canvas]:
     return NumberedCanvas
 
 
+def _fit(text: str, font: str, size: float, max_width: float) -> str:
+    """Recorta el texto con «…» para que quepa en el ancho dado."""
+    if stringWidth(text, font, size) <= max_width:
+        return text
+    while text and stringWidth(text + "…", font, size) > max_width:
+        text = text[:-1]
+    return text.rstrip() + "…"
+
+
 def _header(c: canvas.Canvas, _doc: Any, subtitle: str) -> None:
     c.saveState()
     draw_logo(c, MARGIN_X, PAGE_H - 19 * mm, size=20)
     c.setFont("Helvetica", 8)
     c.setFillColor(MUTED)
     c.drawRightString(PAGE_W - MARGIN_X, PAGE_H - 13 * mm, "Every hour has value.")
-    c.drawRightString(PAGE_W - MARGIN_X, PAGE_H - 17 * mm, subtitle)
+    c.drawRightString(PAGE_W - MARGIN_X, PAGE_H - 17 * mm, _fit(subtitle, "Helvetica", 8, 110 * mm))
     c.setStrokeColor(RULE)
     c.setLineWidth(0.6)
     c.line(MARGIN_X, PAGE_H - 23 * mm, PAGE_W - MARGIN_X, PAGE_H - 23 * mm)
@@ -287,7 +297,7 @@ def render_report_pdf(report: ReportOut) -> bytes:
                     fmt.clock_time(e.started_at, zone, tf),
                     end_text,
                     fmt.duration(e.duration_seconds),
-                    fmt.money(e.hourly_rate, currency),
+                    fmt.rate(e.hourly_rate, currency),
                     fmt.money(e.amount, currency),
                 ]
             )
@@ -303,7 +313,7 @@ def render_report_pdf(report: ReportOut) -> bytes:
             ["Actividad", "Registros", "Duración", "Tarifa(s)/h", "Importe"]
         ]
         for t in report.tasks:
-            rates = ", ".join(fmt.money(r, currency) for r in t.rates)
+            rates = ", ".join(fmt.rate(r, currency) for r in t.rates)
             summary.append(
                 [
                     _p(escape(t.title), "cell"),

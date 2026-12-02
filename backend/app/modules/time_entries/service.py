@@ -107,8 +107,11 @@ def add_entry(
 ) -> TimeEntry:
     """Valida y agrega un registro terminado sin confirmar la transacción."""
     ensure_can_log_time(task)
-    timecalc.validate_interval(started_at, ended_at, clock.now())
+    now = clock.now()
+    timecalc.validate_interval(started_at, ended_at, now)
     _assert_no_overlap(db, user, started_at, ended_at)
+    if task.status == "pending":
+        transition(task, "in_progress", now)
     entry = TimeEntry(
         user_id=user.id,
         task=task,
@@ -145,6 +148,7 @@ def list_entries(
         .order_by(TimeEntry.started_at.desc())
         .limit(limit)
     )
+    periods.validate_date_bounds(*(d for d in (from_date, to_date) if d is not None))
     if from_date is not None and to_date is not None and to_date < from_date:
         raise field_error("to", "La fecha final debe ser igual o posterior a la inicial.")
     zone = periods.get_zone(user.timezone)
@@ -185,6 +189,13 @@ def update_entry(db: Session, user: User, entry_id: uuid.UUID, data: TimeEntryUp
     if data.task_id is not None and data.task_id != entry.task_id:
         task = get_owned_task(db, user, data.task_id)
         ensure_can_log_time(task)
+        if task.company.currency != entry.task.company.currency:
+            raise field_error(
+                "task_id",
+                "La actividad elegida factura en otra moneda; el registro conservaría su "
+                "tarifa con un valor distinto.",
+                code="currency_mismatch",
+            )
         entry.task = task
 
     started = data.started_at if data.started_at is not None else entry.started_at

@@ -40,7 +40,7 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
 
     origins = settings.allowed_origin_list
-    app.add_middleware(SecurityMiddleware, allowed_origins=origins)
+    app.add_middleware(SecurityMiddleware, allowed_origins=origins, hsts=settings.is_production)
     # CORS solo hace falta si el frontend se sirve desde otro origen (ADR-005).
     app.add_middleware(
         CORSMiddleware,

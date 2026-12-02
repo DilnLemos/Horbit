@@ -75,7 +75,18 @@ def month_bounds(day: date) -> tuple[date, date]:
     return first, next_month - timedelta(days=1)
 
 
+MIN_DATE = date(2000, 1, 1)
+MAX_DATE = date(2100, 12, 31)
+
+
+def validate_date_bounds(*days: date) -> None:
+    for value in days:
+        if not MIN_DATE <= value <= MAX_DATE:
+            raise field_error("to", "Usa fechas entre el año 2000 y el 2100.")
+
+
 def validated_range(start_date: date, end_date: date, max_days: int) -> None:
+    validate_date_bounds(start_date, end_date)
     if end_date < start_date:
         raise field_error("to", "La fecha final debe ser igual o posterior a la inicial.")
     if (end_date - start_date).days + 1 > max_days:

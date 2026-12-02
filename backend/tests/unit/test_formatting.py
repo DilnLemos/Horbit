@@ -31,3 +31,27 @@ def test_dates_and_times() -> None:
     assert fmt.clock_time(instant, BOGOTA, "12h") == "2:05 p. m."
     midnight = datetime(2026, 3, 5, 5, 0, tzinfo=UTC)  # 00:00 en Bogotá
     assert fmt.clock_time(midnight, BOGOTA, "12h") == "12:00 a. m."
+
+
+def test_money_rounds_half_up_like_the_calculation() -> None:
+    # Misma política que billing.entry_amount: 0,5 peso sube a 1 (half-even daría 0).
+    assert fmt.money(Decimal("0.5"), "COP") == "$ 1"
+    assert fmt.money(Decimal("2.5"), "COP") == "$ 3"
+
+
+def test_rate_keeps_cents_when_present() -> None:
+    assert fmt.rate(Decimal("50000.50"), "COP") == "$ 50.000,50"
+    assert fmt.rate(Decimal("50000.00"), "COP") == "$ 50.000"
+    assert fmt.rate(Decimal("40.00"), "USD") == "US$ 40,00"
+
+
+def test_pdf_header_text_is_truncated_to_fit() -> None:
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    from app.modules.reports.pdf import _fit
+
+    long = "Cuenta de cobro · " + "Empresa con un nombre larguísimo " * 6
+    fitted = _fit(long, "Helvetica", 8, 200)
+    assert fitted.endswith("…")
+    assert stringWidth(fitted, "Helvetica", 8) <= 200
+    assert _fit("Corto", "Helvetica", 8, 200) == "Corto"

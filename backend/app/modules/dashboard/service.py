@@ -96,7 +96,11 @@ def build_dashboard(
     )
     upcoming = db.scalars(
         select(PlannedEvent)
-        .where(PlannedEvent.user_id == user.id, PlannedEvent.ends_at > now)
+        .where(
+            PlannedEvent.user_id == user.id,
+            PlannedEvent.ends_at > now,
+            PlannedEvent.converted_entry_id.is_(None),
+        )
         .order_by(PlannedEvent.starts_at)
         .limit(UPCOMING_LIMIT)
     ).all()

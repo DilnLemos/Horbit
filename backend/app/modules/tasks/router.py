@@ -2,8 +2,10 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
+from pydantic import AfterValidator
 
 from app.core.db import DbSession
+from app.core.schemas import no_nul
 from app.modules.auth.deps import CurrentUser
 from app.modules.tasks import service
 from app.modules.tasks.models import TaskStatus
@@ -19,9 +21,9 @@ def list_tasks(
     db: DbSession,
     company_id: uuid.UUID | None = None,
     status_filter: Annotated[list[TaskStatus] | None, Query(alias="status")] = None,
-    q: Annotated[str | None, Query(max_length=200)] = None,
+    q: Annotated[str | None, Query(max_length=200), AfterValidator(no_nul)] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> TaskList:
     items, total = service.list_tasks(
         db,

@@ -24,8 +24,8 @@ Base: `/api/v1`. JSON UTF-8. Autenticación por cookie `horbit_session` (ver `se
 | 401 | `not_authenticated`, `invalid_credentials` |
 | 403 | `forbidden_origin` |
 | 404 | `not_found` |
-| 409 | `conflict`, `email_taken`, `company_name_taken`, `timer_already_running`, `time_overlap` |
-| 422 | `validation_error`, `invalid_time_range`, `entry_in_future`, `entry_too_long`, `task_cancelled`, `company_archived`, `confirmation_mismatch` |
+| 409 | `conflict`, `email_taken`, `company_name_taken`, `timer_already_running`, `time_overlap`, `timer_running`, `already_converted`, `currency_locked`, `currency_mismatch` |
+| 422 | `validation_error`, `invalid_time_range`, `entry_in_future`, `entry_too_long`, `task_cancelled`, `company_archived`, `confirmation_mismatch`, `invalid_current_password`, `currency_mismatch`, `task_required` |
 | 429 | `rate_limited` |
 
 ## Tipos
@@ -88,7 +88,7 @@ interface PlannedEvent {
 | GET | `/auth/me` | — | `200 User` · `401` |
 | POST | `/auth/password/forgot` | `{email}` | `202 {message}` (siempre igual) · `429` |
 | POST | `/auth/password/reset` | `{token, password}` | `204` · `422 validation_error` si el token es inválido/expirado |
-| POST | `/auth/password/change` | `{current_password, new_password}` | `204` · `401 invalid_credentials` |
+| POST | `/auth/password/change` | `{current_password, new_password}` | `204` · `422 invalid_current_password` (no es 401: la sesión sigue siendo válida) · `429` tras 10 fallos en 15 min |
 
 Contraseña: 8–128 caracteres. Nombre: 1–120. Correo válido, normalizado a minúsculas.
 
@@ -103,7 +103,7 @@ Contraseña: 8–128 caracteres. Nombre: 1–120. Correo válido, normalizado a 
 | GET | `/companies` | `?status=active\|archived\|all` (def. `active`) | `200 {items: Company[]}` |
 | POST | `/companies` | `{name, tax_id?, email?, description?, default_hourly_rate?, currency?, color?}` | `201 Company` (tarifa y moneda por defecto del usuario; color automático) |
 | GET | `/companies/{id}` | — | `200 Company` |
-| PATCH | `/companies/{id}` | mismos campos, opcionales | `200 Company` |
+| PATCH | `/companies/{id}` | mismos campos, opcionales | `200 Company` · `409 currency_locked` si cambia la moneda y la empresa ya tiene registros |
 | POST | `/companies/{id}/archive` | — | `200 Company` |
 | POST | `/companies/{id}/restore` | — | `200 Company` |
 | DELETE | `/companies/{id}` | `?confirm=<nombre exacto>` | `204` · `422 confirmation_mismatch` |
@@ -114,7 +114,7 @@ Contraseña: 8–128 caracteres. Nombre: 1–120. Correo válido, normalizado a 
 | GET | `/tasks` | `?company_id&status=a&status=b&q&limit=100&offset=0` | `200 {items: Task[], total}` (orden: `updated_at` desc) |
 | POST | `/tasks` | `{company_id, title, description?, status?, hourly_rate?, due_date?, initial_entry?: {started_at, ended_at, notes?, billable?}}` | `201 Task` (atómico) |
 | GET | `/tasks/{id}` | — | `200 Task` |
-| PATCH | `/tasks/{id}` | `{title?, description?, status?, hourly_rate?, due_date?, company_id?, apply_rate_to_entries?}` | `200 Task` |
+| PATCH | `/tasks/{id}` | `{title?, description?, status?, hourly_rate?, due_date?, company_id?, apply_rate_to_entries?}` | `200 Task` · `409 currency_mismatch` si se mueve a una empresa con otra moneda teniendo registros |
 | DELETE | `/tasks/{id}` | — | `204` (borra sus registros) |
 
 `apply_rate_to_entries=true` junto con `hourly_rate` re-tarifica explícitamente los registros terminados de la tarea; sin él, los registros existentes conservan su tarifa.
@@ -124,7 +124,7 @@ Contraseña: 8–128 caracteres. Nombre: 1–120. Correo válido, normalizado a 
 |---|---|---|---|
 | GET | `/time-entries` | `?from&to&company_id&task_id&limit=500` | `200 {items: TimeEntry[]}` (orden: `started_at` desc) |
 | POST | `/time-entries` | `{task_id, started_at, ended_at, notes?, billable?, hourly_rate?}` | `201 TimeEntry` |
-| PATCH | `/time-entries/{id}` | `{task_id?, started_at?, ended_at?, notes?, billable?, hourly_rate?}` | `200 TimeEntry` |
+| PATCH | `/time-entries/{id}` | `{task_id?, started_at?, ended_at?, notes?, billable?, hourly_rate?}` | `200 TimeEntry` · `422 currency_mismatch` si la nueva actividad factura en otra moneda |
 | DELETE | `/time-entries/{id}` | — | `204` |
 | POST | `/time-entries/quote` | `{task_id, started_at, ended_at, hourly_rate?}` | `200 {duration_seconds, hourly_rate, amount, currency}` |
 

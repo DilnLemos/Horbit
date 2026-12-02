@@ -54,9 +54,20 @@ class RateLimiter:
 
 FIFTEEN_MINUTES = 15 * 60
 
+# Fallos de inicio de sesión por pareja correo+IP: un atacante en otra IP no bloquea al titular.
 login_failures = RateLimiter(max_hits=10, window_seconds=FIFTEEN_MINUTES)
+# Fallos por IP contra cualquier cuenta (relleno de credenciales desde un mismo origen).
+login_ip_failures = RateLimiter(max_hits=50, window_seconds=FIFTEEN_MINUTES)
 password_reset_requests = RateLimiter(max_hits=5, window_seconds=FIFTEEN_MINUTES)
 password_reset_attempts = RateLimiter(max_hits=10, window_seconds=FIFTEEN_MINUTES)
+password_change_failures = RateLimiter(max_hits=10, window_seconds=FIFTEEN_MINUTES)
 registrations = RateLimiter(max_hits=20, window_seconds=60 * 60)
 
-ALL_LIMITERS = (login_failures, password_reset_requests, password_reset_attempts, registrations)
+ALL_LIMITERS = (
+    login_failures,
+    login_ip_failures,
+    password_reset_requests,
+    password_reset_attempts,
+    password_change_failures,
+    registrations,
+)

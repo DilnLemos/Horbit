@@ -25,3 +25,4 @@
 | AC-COMP-08 | Cambiar la tarifa de la empresa no cambia el importe de registros existentes |
 | AC-COMP-09 | `stats` del listado refleja tareas, abiertas, segundos e importe del mes actual |
 | AC-COMP-10 | (E2E) Crear una empresa desde la UI y verla en la lista tras recargar |
+| AC-COMP-11 | Cambiar la moneda de una empresa con registros → 409 `currency_locked` (los importes se derivan de la moneda; cambiarla reexpresaría el histórico). Sin registros sí se permite |

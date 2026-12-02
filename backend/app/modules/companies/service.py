@@ -20,6 +20,7 @@ from app.modules.companies.schemas import (
     CompanyUpdate,
 )
 from app.modules.tasks.models import OPEN_STATUSES, Task
+from app.modules.time_entries.models import TimeEntry
 from app.modules.time_entries.queries import billable_entries
 from app.modules.users.models import User
 
@@ -94,6 +95,18 @@ def create_company(db: Session, user: User, data: CompanyCreate) -> CompanyOut:
     return serialize(db, user, company)
 
 
+def has_time_entries(db: Session, company_id: uuid.UUID) -> bool:
+    return (
+        db.scalar(
+            select(TimeEntry.id)
+            .join(Task, TimeEntry.task_id == Task.id)
+            .where(Task.company_id == company_id)
+            .limit(1)
+        )
+        is not None
+    )
+
+
 def update_company(
     db: Session, user: User, company_id: uuid.UUID, data: CompanyUpdate
 ) -> CompanyOut:
@@ -102,6 +115,18 @@ def update_company(
     new_name = changes.get("name")
     if new_name is not None and _name_taken(db, user, new_name, company.id):
         raise Conflict(NAME_TAKEN, code="company_name_taken")
+    new_currency = changes.get("currency")
+    if (
+        new_currency is not None
+        and new_currency != company.currency
+        and has_time_entries(db, company.id)
+    ):
+        # Los importes se derivan de la tarifa congelada y la moneda de la empresa: cambiarla
+        # reexpresaría todo el histórico (el historial no cambia solo).
+        raise Conflict(
+            "No puedes cambiar la moneda: esta empresa ya tiene horas registradas.",
+            code="currency_locked",
+        )
     for field, value in changes.items():
         if value is None and field in {"name", "default_hourly_rate", "currency", "color"}:
             continue

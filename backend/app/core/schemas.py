@@ -1,9 +1,18 @@
 """Tipos y bases comunes de los esquemas Pydantic de la API."""
 
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, PlainSerializer
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    model_validator,
+)
+from pydantic_core import PydanticCustomError
 
 from app.domain import timecalc
 from app.domain.billing import MAX_RATE
@@ -15,6 +24,34 @@ class RequestModel(BaseModel):
     """Cuerpos de entrada: sin campos desconocidos y con espacios recortados."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reject_nul(cls, data: Any) -> Any:
+        # PostgreSQL no admite el carácter NUL en textos: se rechaza como 422 en vez de un 500.
+        if _contains_nul(data):
+            raise PydanticCustomError("nul_character", NUL_MESSAGE)
+        return data
+
+
+NUL_MESSAGE = "El texto contiene caracteres no permitidos."
+
+
+def _contains_nul(value: Any) -> bool:
+    if isinstance(value, str):
+        return "\x00" in value
+    if isinstance(value, dict):
+        return any(_contains_nul(v) for v in value.values())
+    if isinstance(value, list | tuple):
+        return any(_contains_nul(v) for v in value)
+    return False
+
+
+def no_nul(value: str | None) -> str | None:
+    """Validador para textos que llegan por query string."""
+    if value is not None and "\x00" in value:
+        raise PydanticCustomError("nul_character", NUL_MESSAGE)
+    return value
 
 
 class ResponseModel(BaseModel):

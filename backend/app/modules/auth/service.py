@@ -12,6 +12,8 @@ from app.core.config import get_settings
 from app.core.errors import Conflict, Unauthorized, field_error
 from app.core.rate_limit import (
     login_failures,
+    login_ip_failures,
+    password_change_failures,
     password_reset_attempts,
     password_reset_requests,
     registrations,
@@ -68,16 +70,25 @@ def register(db: Session, data: RegisterIn, ip: str, user_agent: str | None) -> 
 
 
 def login(db: Session, data: LoginIn, ip: str, user_agent: str | None) -> tuple[User, str]:
-    keys = (f"ip:{ip}", f"email:{data.email}")
-    login_failures.check(*keys)
+    pair = f"{data.email.lower()}|{ip}"
+    ip_key = f"ip:{ip}"
+    login_failures.check(pair)
+    login_ip_failures.check(ip_key)
     user = _find_user_by_email(db, data.email)
     if not security.verify_password(user.password_hash if user else None, data.password):
-        login_failures.hit(*keys)
+        login_failures.hit(pair)
+        login_ip_failures.hit(ip_key)
         raise Unauthorized("Correo o contraseña incorrectos.", code="invalid_credentials")
     assert user is not None
-    login_failures.clear(f"email:{data.email}")
+    login_failures.clear(pair)
     if security.needs_rehash(user.password_hash):
         user.password_hash = security.hash_password(data.password)
+    # Limpieza oportunista: las sesiones caducadas del usuario no sirven para nada.
+    db.execute(
+        delete(AuthSession).where(
+            AuthSession.user_id == user.id, AuthSession.expires_at <= clock.now()
+        )
+    )
     token = create_session(db, user, user_agent)
     db.commit()
     return user, token
@@ -139,10 +150,11 @@ def send_password_reset_email(to: str, link: str) -> None:
 def reset_password(db: Session, data: ResetPasswordIn, ip: str) -> None:
     password_reset_attempts.hit_and_check(f"ip:{ip}")
     now = clock.now()
+    # FOR UPDATE serializa peticiones simultáneas con el mismo token: solo una lo consume.
     record = db.scalar(
-        select(PasswordResetToken).where(
-            PasswordResetToken.token_hash == security.hash_token(data.token)
-        )
+        select(PasswordResetToken)
+        .where(PasswordResetToken.token_hash == security.hash_token(data.token))
+        .with_for_update()
     )
     if record is None or record.used_at is not None or record.expires_at <= now:
         raise field_error(
@@ -164,12 +176,16 @@ def reset_password(db: Session, data: ResetPasswordIn, ip: str) -> None:
 
 
 def change_password(db: Session, user: User, data: ChangePasswordIn, current_token: str) -> None:
+    key = f"user:{user.id}"
+    password_change_failures.check(key)
     if not security.verify_password(user.password_hash, data.current_password):
+        password_change_failures.hit(key)
         raise field_error(
             "current_password",
             "La contraseña actual no es correcta.",
             code="invalid_current_password",
         )
+    password_change_failures.clear(key)
     user.password_hash = security.hash_password(data.new_password)
     db.execute(
         delete(AuthSession).where(

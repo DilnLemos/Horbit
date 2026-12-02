@@ -10,20 +10,22 @@
 | CSRF | `SameSite=Lax`, verificación de `Origin` en POST/PUT/PATCH/DELETE, cuerpos solo JSON (un formulario cruzado no puede enviar `application/json` sin *preflight*) |
 | IDOR / acceso a datos ajenos | Cada consulta filtra por `user_id` de la sesión; `get_owned_or_404`; referencias cruzadas (p. ej. `task_id` en un registro) también se verifican contra el usuario |
 | Enumeración de cuentas | "Olvidé mi contraseña" responde siempre igual; login con mensaje genérico; tiempo similar (hash ficticio si el usuario no existe) |
-| Fuerza bruta | Límite en memoria: 10 intentos / 15 min por IP y por correo en login, forgot y reset. Producción con varios procesos → usar almacén compartido (documentado) |
+| Fuerza bruta | Límite en memoria por ventana de 15 min: login 10 fallos por pareja correo+IP (un atacante en otra IP no bloquea al titular) y 50 por IP; olvido 5 por IP/correo; reset 10 por IP; cambio de contraseña 10 fallos por usuario. Producción con varios procesos → usar almacén compartido (documentado) |
 | Inyección SQL | Solo SQLAlchemy con parámetros enlazados |
-| Validación de entrada | Pydantic con longitudes máximas, enums, rangos numéricos, zona IANA válida; `extra="forbid"` en cuerpos |
+| Validación de entrada | Pydantic con longitudes máximas, enums, rangos numéricos, zona IANA válida; `extra="forbid"` en cuerpos; textos con carácter NUL → 422; fechas de consulta entre 2000 y 2100; `offset` ≤ 100 000 |
 | Manipulación de identificadores | UUID no secuenciales + verificación de propiedad (404) |
 | Operaciones destructivas | Borrar empresa exige `?confirm=<nombre>`; la UI pide confirmación en toda eliminación |
 | Exposición de errores | Manejador global: errores internos → `500 {"code":"internal_error"}` sin traza; la traza solo en el log |
 | Secretos | Solo variables de entorno (`.env` ignorado por git, `.env.example` sin valores reales) |
-| Cabeceras | `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY` en la API |
-| Restablecimiento de contraseña | Token de 256 bits, hash en BD, un solo uso, 60 min, invalida tokens anteriores y todas las sesiones |
+| Cabeceras | `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`, `Cache-Control: no-store` en la API; `Strict-Transport-Security` en producción |
+| Restablecimiento de contraseña | Token de 256 bits, hash en BD, un solo uso (fila bloqueada con `FOR UPDATE`, también ante peticiones simultáneas), 60 min, invalida tokens anteriores y todas las sesiones |
+| Configuración por defecto | Sin variables, `ENVIRONMENT=production` y `COOKIE_SECURE=true`: un despliegue mal configurado falla del lado seguro. El desarrollo local las fija en `.env` |
 
 ## Sesiones
 
 - Creación: login/registro/reset → `secrets.token_urlsafe(32)`.
-- Cookie: `horbit_session`, `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=30 días`, `Secure` si `COOKIE_SECURE=true`.
+- Cookie: `horbit_session`, `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=30 días`, `Secure` salvo `COOKIE_SECURE=false` (solo desarrollo local).
+- Limpieza: cada login borra las sesiones caducadas del usuario.
 - Validación: búsqueda por hash + `expires_at > now()`. `last_seen_at` se actualiza como máximo una vez por hora.
 - Cierre: borra la fila y la cookie. Cambio de contraseña: borra las demás sesiones del usuario.
 

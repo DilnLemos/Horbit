@@ -95,6 +95,10 @@ def create_task(db: Session, user: User, data: TaskCreate) -> TaskOut:
     return serialize(db, task)
 
 
+def _has_entries(db: Session, task_id: uuid.UUID) -> bool:
+    return db.scalar(select(TimeEntry.id).where(TimeEntry.task_id == task_id).limit(1)) is not None
+
+
 def update_task(db: Session, user: User, task_id: uuid.UUID, data: TaskUpdate) -> TaskOut:
     task = get_owned_task(db, user, task_id)
     fields = data.model_fields_set
@@ -102,6 +106,12 @@ def update_task(db: Session, user: User, task_id: uuid.UUID, data: TaskUpdate) -
     if data.company_id is not None and data.company_id != task.company_id:
         company = companies.get_owned(db, user, data.company_id)
         companies.ensure_active(company)
+        if company.currency != task.company.currency and _has_entries(db, task.id):
+            raise Conflict(
+                "La empresa elegida factura en otra moneda y esta actividad ya tiene horas "
+                "registradas.",
+                code="currency_mismatch",
+            )
         task.company = company
     if data.title is not None:
         task.title = data.title

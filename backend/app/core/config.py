@@ -10,7 +10,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    environment: Literal["development", "test", "production"] = "development"
+    # Por defecto, producción: sin configurar no se expone /api/docs ni la cookie sin Secure.
+    environment: Literal["development", "test", "production"] = "production"
     database_url: str = Field(
         description="URL de SQLAlchemy, p. ej. postgresql+psycopg://usuario:clave@host:5433/horbit"
     )
@@ -18,7 +19,7 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:4321,http://127.0.0.1:4321"
     frontend_url: str = "http://localhost:4321"
 
-    cookie_secure: bool = False
+    cookie_secure: bool = True
     session_ttl_days: int = 30
     password_reset_ttl_minutes: int = 60
 

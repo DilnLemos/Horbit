@@ -27,8 +27,8 @@
 | AC-AUTH-09 | `forgot` responde 202 idéntico para correos existentes e inexistentes y solo envía correo a los existentes |
 | AC-AUTH-10 | Un token de reset válido cambia la contraseña, revoca sesiones y no puede reutilizarse |
 | AC-AUTH-11 | Un token expirado o inventado es rechazado (422) |
-| AC-AUTH-12 | Cambio de contraseña con la actual incorrecta → 401; correcto → 204 y otras sesiones revocadas |
-| AC-AUTH-13 | 11 intentos de login fallidos seguidos → 429 |
+| AC-AUTH-12 | Cambio de contraseña con la actual incorrecta → 422 `invalid_current_password` (la sesión sigue válida; un 401 cerraría la sesión en el cliente); correcto → 204 y otras sesiones revocadas; 10 fallos en 15 min → 429 |
+| AC-AUTH-13 | 11 intentos de login fallidos seguidos para el mismo correo desde la misma IP → 429; los fallos desde otras IP no bloquean al titular |
 | AC-AUTH-14 | Una petición que modifica con `Origin` no permitido → 403 |
 | AC-AUTH-15 | (E2E) Visitar `/app/dashboard` sin sesión redirige a `/login` y tras entrar vuelve a la ruta pedida |
 

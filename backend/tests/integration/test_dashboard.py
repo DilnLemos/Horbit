@@ -47,9 +47,10 @@ def test_kpis_and_period_totals(user_client: TestClient, freeze_now) -> None:  #
     assert dash["totals"]["entries_count"] == 3
     # Alfa: 2 h × 50.000 + 20 min (16.667) ; Beta: 1,5 h × 30.000
     assert dash["totals"]["amounts"] == [{"currency": "COP", "amount": str(100000 + 16667 + 45000)}]
+    # Registrar horas en una actividad pendiente la pasa a «En curso».
     assert dash["tasks_by_status"] == {
-        "pending": 2,
-        "in_progress": 0,
+        "pending": 0,
+        "in_progress": 2,
         "completed": 0,
         "delivered": 0,
         "cancelled": 1,

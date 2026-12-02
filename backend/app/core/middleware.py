@@ -13,6 +13,7 @@ SECURITY_HEADERS = [
     (b"referrer-policy", b"same-origin"),
     (b"cache-control", b"no-store"),
 ]
+HSTS_HEADER = (b"strict-transport-security", b"max-age=31536000; includeSubDomains")
 
 
 class SecurityMiddleware:
@@ -23,9 +24,11 @@ class SecurityMiddleware:
     llevan cookies ajenas, por lo que se admiten.
     """
 
-    def __init__(self, app: ASGIApp, allowed_origins: list[str]) -> None:
+    def __init__(self, app: ASGIApp, allowed_origins: list[str], hsts: bool = False) -> None:
         self.app = app
         self.allowed = {o.rstrip("/") for o in allowed_origins}
+        # HSTS solo en producción (HTTPS); en local rompería http://localhost.
+        self.headers = [*SECURITY_HEADERS, *([HSTS_HEADER] if hsts else [])]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -43,7 +46,7 @@ class SecurityMiddleware:
                     {
                         "type": "http.response.start",
                         "status": 403,
-                        "headers": [(b"content-type", b"application/json"), *SECURITY_HEADERS],
+                        "headers": [(b"content-type", b"application/json"), *self.headers],
                     }
                 )
                 await send({"type": "http.response.body", "body": body})
@@ -52,7 +55,7 @@ class SecurityMiddleware:
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 existing = {k.lower() for k, _ in message.get("headers", [])}
-                extra = [(k, v) for k, v in SECURITY_HEADERS if k not in existing]
+                extra = [(k, v) for k, v in self.headers if k not in existing]
                 message["headers"] = [*message.get("headers", []), *extra]
             await send(message)
 

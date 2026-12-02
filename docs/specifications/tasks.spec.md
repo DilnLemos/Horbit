@@ -8,7 +8,8 @@
 - **Datos calculados** (backend): duración total (`tracked_seconds`), importe total (`amount`), número de registros, primer inicio y último fin, si tiene cronómetro activo, tarifa efectiva.
 - La **duración total** es la suma de los registros **terminados y facturables**; el **importe total** es la suma de sus importes redondeados. Los registros no facturables se muestran pero no suman importe ni horas facturables.
 - **Estados** (ADR-008): `pending` (Pendiente), `in_progress` (En curso), `completed` (Completada), `delivered` (Entregada), `cancelled` (Cancelada). Cualquier transición es válida; `completed_at`/`delivered_at` se fijan al entrar en el estado y se limpian al volver a uno anterior.
-- Iniciar un cronómetro en una tarea `pending` la pasa a `in_progress`.
+- Iniciar un cronómetro o registrar horas en una tarea `pending` la pasa a `in_progress`.
+- Mover una tarea con registros a una empresa con otra moneda → 409 `currency_mismatch`.
 - Una tarea `cancelled` no admite nuevos registros y sus registros se excluyen de dashboard y reportes.
 - **Tarifa**: `hourly_rate = null` → hereda la de la empresa en el momento de crear cada registro. Cambiar la tarifa propia no re-tarifica registros existentes salvo que se pida explícitamente (`apply_rate_to_entries`).
 - **Crear con registro inicial**: el formulario "Registrar actividad" puede incluir fecha, inicio y fin; tarea y registro se crean en una sola transacción.
