@@ -138,15 +138,43 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+/* Botones de las páginas estáticas (portada, 404) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.625rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 120ms var(--ease-out-expo),
+    border-color 120ms var(--ease-out-expo),
+    transform 120ms var(--ease-out-expo);
+}
+.btn-primary {
+  background: var(--color-brass);
+  color: var(--color-on-brass);
+}
+.btn-secondary {
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    background: var(--color-brass-light);
+    transform: translateY(-1px);
   }
+  .btn-secondary:hover {
+    background: var(--color-raised);
+    border-color: #44527a;
+    transform: translateY(-1px);
+  }
+}
+/* Después del hover: con ratón, la pulsación tiene que ganar a la elevación (misma especificidad). */
+.btn:active {
+  transform: scale(0.97);
 }
 
 /* Diálogos nativos */
@@ -170,5 +198,19 @@ dialog[open] {
 @keyframes pulse-dot {
   50% {
     opacity: 0.35;
+  }
+}
+
+/*
+ * Movimiento reducido: menos y más suave, no cero. Se conservan opacidad y color; se quita el
+ * desplazamiento. Va al final para ganar a las reglas anteriores de igual especificidad.
+ */
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: fade-in 160ms ease;
+  }
+  .btn:hover,
+  .btn:active {
+    transform: none;
   }
 }

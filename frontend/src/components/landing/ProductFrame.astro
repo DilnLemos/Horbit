@@ -96,7 +96,7 @@ const nav = ['Dashboard', 'Actividades', 'Calendario', 'Empresas', 'Reportes', '
                     ))}
                     {d.worked.map(([a, b, c, running]) => (
                       <span
-                        class={`eph-bar absolute inset-y-[6px] origin-left rounded-[3px] ${running ? 'outline-2 outline-brass' : ''}`}
+                        class={`eph-bar absolute inset-y-[6px] rounded-[3px] ${running ? 'outline-2 outline-brass' : ''}`}
                         style={`left:${pct(a)};width:${pct(b - a)};background:${c}`}
                       />
                     ))}

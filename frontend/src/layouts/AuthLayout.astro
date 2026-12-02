@@ -5,8 +5,10 @@ interface Props {
   title: string;
   heading: string;
   lead?: string;
+  /** Etiqueta corta sobre el título (p. ej. «Error 404»). */
+  eyebrow?: string;
 }
-const { title, heading, lead } = Astro.props;
+const { title, heading, lead, eyebrow } = Astro.props;
 ---
 
 <Base title={title} noindex>
@@ -21,6 +23,7 @@ const { title, heading, lead } = Astro.props;
         <span class="text-[1.1875rem] font-bold tracking-[-0.02em]">horbit</span>
       </a>
       <div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
+        {eyebrow && <p class="mb-2 label-caps text-ink-3">{eyebrow}</p>}
         <h1 class="text-[1.875rem] leading-tight font-semibold tracking-[-0.02em]">{heading}</h1>
         {lead && <p class="mt-2 text-ink-2">{lead}</p>}
         <div class="mt-8">

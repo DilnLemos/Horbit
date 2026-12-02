@@ -43,19 +43,25 @@ function setupPause(reduced: boolean): void {
 
 /**
  * Momento de la sección del producto: las pistas trabajadas de la franja se trazan una vez,
- * de izquierda a derecha, cuando la sección entra en pantalla. Solo transform (scaleX).
+ * de izquierda a derecha, cuando la sección entra en pantalla. Con clip-path y no scaleX: así no se
+ * aplastan las esquinas ni el contorno latón de la barra en curso (el inset negativo lo deja ver).
  */
 function setupEphemerisMoment(): void {
   const section = document.querySelector<HTMLElement>('[data-moment]');
   if (!section) return;
   const bars = section.querySelectorAll<HTMLElement>('.eph-bar');
-  gsap.from(bars, {
-    scaleX: 0,
-    duration: 0.7,
-    ease: EASE,
-    stagger: { each: 0.035, from: 'start' },
-    scrollTrigger: { trigger: section.querySelector('.product-frame'), start: 'top 75%', once: true },
-  });
+  gsap.fromTo(
+    bars,
+    { clipPath: 'inset(-2px 100% -2px -2px round 5px)' },
+    {
+      clipPath: 'inset(-2px -2px -2px -2px round 5px)',
+      clearProps: 'clipPath',
+      duration: 0.7,
+      ease: EASE,
+      stagger: { each: 0.035, from: 'start' },
+      scrollTrigger: { trigger: section.querySelector('.product-frame'), start: 'top 75%', once: true },
+    },
+  );
 }
 
 export function initLanding(): void {

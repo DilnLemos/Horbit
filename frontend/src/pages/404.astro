@@ -1,0 +1,17 @@
+---
+import AuthLayout from '../layouts/AuthLayout.astro';
+
+// Astro genera dist/404.html; el servidor debe devolverla con estado 404 (ver README, Despliegue).
+---
+
+<AuthLayout
+  title="Página no encontrada · Horbit"
+  eyebrow="Error 404"
+  heading="Esta página no existe"
+  lead="Revisa la dirección o vuelve a un lugar conocido. Tus horas y registros siguen donde los dejaste."
+>
+  <div class="flex flex-wrap gap-3">
+    <a href="/app/dashboard" class="btn btn-primary h-11 px-5">Ir a mi panel</a>
+    <a href="/" class="btn btn-secondary h-11 px-5">Volver al inicio</a>
+  </div>
+</AuthLayout>

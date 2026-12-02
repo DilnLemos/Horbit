@@ -8,7 +8,7 @@ import { useTimerControls, useTimerElapsed } from './TimerProvider';
 function LiveDot() {
   return (
     <span className="relative inline-flex size-2" aria-hidden="true">
-      <span className="absolute inset-0 rounded-full bg-brass motion-safe:animate-[pulse-dot_2s_ease-in-out_infinite]" />
+      <span className="absolute inset-0 rounded-full bg-brass motion-safe:motion-safe:animate-[pulse-dot_2s_ease-in-out_infinite]" />
     </span>
   );
 }

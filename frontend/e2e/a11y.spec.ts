@@ -23,6 +23,16 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
     });
   }
 
+  test('ruta inexistente: 404 propia en español', async ({ page }) => {
+    // Hallazgo H-04 del validador: antes salía la 404 genérica de Astro, en inglés.
+    const response = await page.goto('/app/no-existe');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1, name: 'Esta página no existe' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir a mi panel' })).toHaveAttribute('href', '/app/dashboard');
+    await expect(page.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
+    await audit(page);
+  });
+
   test('pantallas de la app con datos', async ({ page }) => {
     await registerUser(page.request);
     const company = await createCompany(page.request, { name: 'Café Andino S.A.S.' });

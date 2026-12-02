@@ -77,7 +77,7 @@ export function EphemerisStrip({
                 {worked.map((s) => (
                   <span
                     key={`w-${s.item.id}`}
-                    className={`absolute inset-y-[7px] rounded-[3px] ${s.item.ended_at ? '' : 'outline-2 outline-brass motion-safe:animate-[pulse-dot_2s_ease-in-out_infinite]'}`}
+                    className={`absolute inset-y-[7px] rounded-[3px] ${s.item.ended_at ? '' : 'outline-2 outline-brass motion-safe:motion-safe:animate-[pulse-dot_2s_ease-in-out_infinite]'}`}
                     style={{
                       left: pct(s.startMin),
                       width: pct(Math.max(s.endMin - s.startMin, 4)),

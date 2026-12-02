@@ -289,7 +289,7 @@ const steps = [
                 <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-[1.0625rem] font-medium">
                   {f.q}
                   <svg
-                    class="size-4 shrink-0 text-ink-3 transition-transform duration-180 group-open:rotate-45"
+                    class="size-4 shrink-0 text-ink-3 transition-transform duration-180 ease-(--ease-out-expo) group-open:rotate-45 motion-reduce:transition-none"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -349,43 +349,6 @@ const steps = [
 </Base>
 
 <style is:global>
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    border-radius: 0.625rem;
-    font-weight: 600;
-    white-space: nowrap;
-    transition:
-      background-color 120ms var(--ease-out-expo),
-      border-color 120ms var(--ease-out-expo),
-      transform 120ms var(--ease-out-expo);
-  }
-  .btn:active {
-    transform: scale(0.97);
-  }
-  .btn-primary {
-    background: var(--color-brass);
-    color: var(--color-on-brass);
-  }
-  .btn-secondary {
-    border: 1px solid var(--color-line-strong);
-    background: var(--color-surface);
-    color: var(--color-ink);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .btn-primary:hover {
-      background: var(--color-brass-light);
-      transform: translateY(-1px);
-    }
-    .btn-secondary:hover {
-      background: var(--color-raised);
-      border-color: #44527a;
-      transform: translateY(-1px);
-    }
-  }
-
   /* Subrayado que se dibuja desde la izquierda (solo transform: no repinta el texto) */
   .link-draw {
     position: relative;
@@ -435,8 +398,19 @@ const steps = [
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    /* Sin desplazamiento: solo aparece. */
     [data-enter] .enter {
-      animation: none;
+      animation-name: fade-in;
+      animation-duration: 200ms;
+      animation-timing-function: ease;
+    }
+    .link-draw::after {
+      transform: none;
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+    .link-draw:hover::after {
+      opacity: 1;
     }
     .pause-btn {
       display: none;
