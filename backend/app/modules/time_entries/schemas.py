@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal, Self
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -9,15 +9,15 @@ from app.core.schemas import (
     InstantIn,
     MoneyIn,
     MoneyOut,
-    OptionalText,
     RequestModel,
     ResponseModel,
+    Text2000,
 )
 from app.modules.companies.schemas import CompanyRef
 from app.modules.tasks.schemas import TaskRef
 from app.modules.time_entries.models import TimeEntry
 
-Notes = Annotated[OptionalText, Field(max_length=2000)]
+Notes = Text2000
 
 
 class TimeEntryCreate(RequestModel):
@@ -106,7 +106,7 @@ def entry_out(entry: TimeEntry) -> TimeEntryOut:
         hourly_rate=entry.hourly_rate,
         billable=entry.billable,
         notes=entry.notes,
-        source=entry.source,  # type: ignore[arg-type]
+        source=entry.source,
         created_at=entry.created_at,
         updated_at=entry.updated_at,
     )

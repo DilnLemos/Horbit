@@ -8,9 +8,10 @@ from app.core.schemas import (
     Currency,
     MoneyIn,
     MoneyOut,
-    OptionalText,
     RequestModel,
     ResponseModel,
+    Text40,
+    Text2000,
 )
 from app.modules.companies.models import COMPANY_COLORS
 
@@ -30,9 +31,9 @@ OptionalEmail = Annotated[EmailStr | None, Field(max_length=254)]
 
 class CompanyCreate(RequestModel):
     name: str = Field(min_length=1, max_length=120)
-    tax_id: Annotated[OptionalText, Field(max_length=40)] = None
+    tax_id: Text40 = None
     email: OptionalEmail = None
-    description: Annotated[OptionalText, Field(max_length=2000)] = None
+    description: Text2000 = None
     default_hourly_rate: MoneyIn | None = None
     currency: Currency | None = None
     color: Color = None
@@ -40,9 +41,9 @@ class CompanyCreate(RequestModel):
 
 class CompanyUpdate(RequestModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
-    tax_id: Annotated[OptionalText, Field(max_length=40)] = None
+    tax_id: Text40 = None
     email: OptionalEmail = None
-    description: Annotated[OptionalText, Field(max_length=2000)] = None
+    description: Text2000 = None
     default_hourly_rate: MoneyIn | None = None
     currency: Currency | None = None
     color: Color = None

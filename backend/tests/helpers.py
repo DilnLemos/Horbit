@@ -17,26 +17,37 @@ def at(day: str, hm: str) -> str:
 
 
 def register(client: TestClient, email: str, name: str, password: str = PASSWORD) -> dict[str, Any]:
-    res = client.post(f"{API}/auth/register", json={"email": email, "password": password, "full_name": name})
+    res = client.post(
+        f"{API}/auth/register", json={"email": email, "password": password, "full_name": name}
+    )
     assert res.status_code == 201, res.text
     return res.json()
 
 
-def create_company(client: TestClient, name: str = "Agencia Nébula", **extra: Any) -> dict[str, Any]:
+def create_company(
+    client: TestClient, name: str = "Agencia Nébula", **extra: Any
+) -> dict[str, Any]:
     payload = {"name": name, "default_hourly_rate": "50000", **extra}
     res = client.post(f"{API}/companies", json=payload)
     assert res.status_code == 201, res.text
     return res.json()
 
 
-def create_task(client: TestClient, company_id: str, title: str = "Edición de video", **extra: Any) -> dict[str, Any]:
+def create_task(
+    client: TestClient, company_id: str, title: str = "Edición de video", **extra: Any
+) -> dict[str, Any]:
     res = client.post(f"{API}/tasks", json={"company_id": company_id, "title": title, **extra})
     assert res.status_code == 201, res.text
     return res.json()
 
 
-def create_entry(client: TestClient, task_id: str, start: str, end: str, **extra: Any) -> dict[str, Any]:
-    res = client.post(f"{API}/time-entries", json={"task_id": task_id, "started_at": start, "ended_at": end, **extra})
+def create_entry(
+    client: TestClient, task_id: str, start: str, end: str, **extra: Any
+) -> dict[str, Any]:
+    res = client.post(
+        f"{API}/time-entries",
+        json={"task_id": task_id, "started_at": start, "ended_at": end, **extra},
+    )
     assert res.status_code == 201, res.text
     return res.json()
 

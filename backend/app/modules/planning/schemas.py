@@ -1,10 +1,10 @@
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import Field
 
-from app.core.schemas import InstantIn, OptionalText, RequestModel, ResponseModel
+from app.core.schemas import InstantIn, RequestModel, ResponseModel, Text2000
 from app.modules.companies.schemas import CompanyRef
 from app.modules.tasks.schemas import TaskRef
 from app.modules.time_entries.schemas import TimeEntryOut
@@ -14,7 +14,7 @@ class PlannedEventCreate(RequestModel):
     title: str = Field(min_length=1, max_length=200)
     starts_at: InstantIn
     ends_at: InstantIn
-    notes: Annotated[OptionalText, Field(max_length=2000)] = None
+    notes: Text2000 = None
     company_id: uuid.UUID | None = None
     task_id: uuid.UUID | None = None
 
@@ -23,7 +23,7 @@ class PlannedEventUpdate(RequestModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     starts_at: InstantIn | None = None
     ends_at: InstantIn | None = None
-    notes: Annotated[OptionalText, Field(max_length=2000)] = None
+    notes: Text2000 = None
     company_id: uuid.UUID | None = None
     task_id: uuid.UUID | None = None
 

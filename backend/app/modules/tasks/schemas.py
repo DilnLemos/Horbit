@@ -1,10 +1,17 @@
 import uuid
 from datetime import date, datetime
-from typing import Annotated
 
 from pydantic import Field
 
-from app.core.schemas import InstantIn, MoneyIn, MoneyOut, OptionalText, RequestModel, ResponseModel
+from app.core.schemas import (
+    InstantIn,
+    MoneyIn,
+    MoneyOut,
+    RequestModel,
+    ResponseModel,
+    Text2000,
+    Text5000,
+)
 from app.modules.companies.schemas import CompanyRef
 from app.modules.tasks.models import TaskStatus
 
@@ -12,14 +19,14 @@ from app.modules.tasks.models import TaskStatus
 class InitialEntry(RequestModel):
     started_at: InstantIn
     ended_at: InstantIn
-    notes: Annotated[OptionalText, Field(max_length=2000)] = None
+    notes: Text2000 = None
     billable: bool = True
 
 
 class TaskCreate(RequestModel):
     company_id: uuid.UUID
     title: str = Field(min_length=1, max_length=200)
-    description: Annotated[OptionalText, Field(max_length=5000)] = None
+    description: Text5000 = None
     status: TaskStatus = "pending"
     hourly_rate: MoneyIn | None = None
     due_date: date | None = None
@@ -29,7 +36,7 @@ class TaskCreate(RequestModel):
 class TaskUpdate(RequestModel):
     company_id: uuid.UUID | None = None
     title: str | None = Field(default=None, min_length=1, max_length=200)
-    description: Annotated[OptionalText, Field(max_length=5000)] = None
+    description: Text5000 = None
     status: TaskStatus | None = None
     # Enviar `null` explícito hace que la actividad vuelva a heredar la tarifa de la empresa.
     hourly_rate: MoneyIn | None = None

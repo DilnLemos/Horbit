@@ -44,4 +44,6 @@ class Task(TimestampMixin, Base):
     @property
     def effective_hourly_rate(self) -> Decimal:
         """Tarifa que se congelará en el próximo registro de tiempo."""
-        return self.hourly_rate if self.hourly_rate is not None else self.company.default_hourly_rate
+        return (
+            self.hourly_rate if self.hourly_rate is not None else self.company.default_hourly_rate
+        )

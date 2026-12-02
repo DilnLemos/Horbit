@@ -40,10 +40,11 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "N"]
-ignore = ["S101", "RUF001", "RUF002", "RUF003"]
+ignore = ["S101", "RUF001", "RUF002", "RUF003", "N818"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106"]
+"tests/**" = ["S105", "S106", "E501"]
+"app/core/db.py" = ["RUF012"]  # type_annotation_map es la API declarativa de SQLAlchemy
 
 [tool.mypy]
 strict = true

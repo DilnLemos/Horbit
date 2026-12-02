@@ -1,4 +1,4 @@
-"""Eventos planificados, su conversión a trabajo real y la vista de calendario (calendar.spec.md)."""
+"""Eventos planificados, conversión a trabajo real y vista de calendario (calendar.spec.md)."""
 
 import uuid
 from collections.abc import Sequence

@@ -29,9 +29,7 @@ FORGOT_MESSAGE = (
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(data: RegisterIn, request: Request, response: Response, db: DbSession) -> UserOut:
-    user, token = service.register(
-        db, data, client_ip(request), request.headers.get("user-agent")
-    )
+    user, token = service.register(db, data, client_ip(request), request.headers.get("user-agent"))
     set_session_cookie(response, token)
     return user_out(user)
 

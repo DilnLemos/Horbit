@@ -151,7 +151,9 @@ def list_entries(
     if from_date is not None:
         query = query.where(TimeEntry.started_at >= periods.local_midnight(from_date, zone))
     if to_date is not None:
-        query = query.where(TimeEntry.started_at < periods.period_between(to_date, to_date, zone).end)
+        query = query.where(
+            TimeEntry.started_at < periods.period_between(to_date, to_date, zone).end
+        )
     if company_id is not None:
         query = query.where(Task.company_id == company_id)
     if task_id is not None:
@@ -175,9 +177,7 @@ def create_entry(db: Session, user: User, data: TimeEntryCreate) -> TimeEntry:
     return entry
 
 
-def update_entry(
-    db: Session, user: User, entry_id: uuid.UUID, data: TimeEntryUpdate
-) -> TimeEntry:
+def update_entry(db: Session, user: User, entry_id: uuid.UUID, data: TimeEntryUpdate) -> TimeEntry:
     entry = get_owned_entry(db, user, entry_id)
     fields = data.model_fields_set
     now = clock.now()
@@ -190,9 +190,7 @@ def update_entry(
     started = data.started_at if data.started_at is not None else entry.started_at
     if entry.is_running:
         if data.ended_at is not None:
-            raise field_error(
-                "ended_at", "Detén el cronómetro para fijar la hora de finalización."
-            )
+            raise field_error("ended_at", "Detén el cronómetro para fijar la hora de finalización.")
         timecalc.validate_start(started, now)
         _assert_no_overlap(db, user, started, None, exclude_id=entry.id)
     else:
@@ -230,7 +228,7 @@ def quote(db: Session, user: User, data: QuoteIn) -> QuoteOut:
         duration_seconds=seconds,
         hourly_rate=rate,
         amount=billing.entry_amount(rate, seconds, currency),
-        currency=currency,  # type: ignore[arg-type]
+        currency=currency,
     )
 
 

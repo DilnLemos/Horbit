@@ -55,7 +55,9 @@ def list_tasks(
     if q:
         pattern = f"%{_escape_like(q)}%"
         query = query.where(
-            or_(Task.title.ilike(pattern, escape="\\"), Task.description.ilike(pattern, escape="\\"))
+            or_(
+                Task.title.ilike(pattern, escape="\\"), Task.description.ilike(pattern, escape="\\")
+            )
         )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     tasks = db.scalars(
@@ -166,7 +168,7 @@ def serialize_many(db: Session, tasks: Sequence[Task]) -> list[TaskOut]:
             TaskOut(
                 id=task.id,
                 title=task.title,
-                status=task.status,  # type: ignore[arg-type]
+                status=task.status,
                 company=CompanyRef.model_validate(task.company),
                 description=task.description,
                 hourly_rate=task.hourly_rate,

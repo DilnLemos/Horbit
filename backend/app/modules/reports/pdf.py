@@ -65,7 +65,12 @@ _styles = {
         "cell_small", fontName="Helvetica", fontSize=7, leading=9, textColor=MUTED
     ),
     "cell_right": ParagraphStyle(
-        "cell_right", fontName="Helvetica", fontSize=8, leading=10, textColor=INK, alignment=TA_RIGHT
+        "cell_right",
+        fontName="Helvetica",
+        fontSize=8,
+        leading=10,
+        textColor=INK,
+        alignment=TA_RIGHT,
     ),
     "note": ParagraphStyle("note", fontName="Helvetica", fontSize=7.5, leading=10, textColor=MUTED),
     "total_label": ParagraphStyle(
@@ -112,7 +117,7 @@ def draw_logo(c: canvas.Canvas, x: float, y: float, size: float = 22) -> None:
 
 
 def _canvas_class(footer_left: str) -> type[canvas.Canvas]:
-    class NumberedCanvas(canvas.Canvas):
+    class NumberedCanvas(canvas.Canvas):  # type: ignore[misc]
         """Dibuja el pie con "Página X de Y" cuando ya se conoce el total de páginas."""
 
         def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -294,7 +299,9 @@ def render_report_pdf(report: ReportOut) -> bytes:
 
     if report.tasks:
         story += [Spacer(1, 16), _p("Resumen por actividad", "h2")]
-        summary: list[list[Any]] = [["Actividad", "Registros", "Duración", "Tarifa(s)/h", "Importe"]]
+        summary: list[list[Any]] = [
+            ["Actividad", "Registros", "Duración", "Tarifa(s)/h", "Importe"]
+        ]
         for t in report.tasks:
             rates = ", ".join(fmt.money(r, currency) for r in t.rates)
             summary.append(

@@ -88,8 +88,10 @@ def build_dashboard(
         **{
             status: int(total)
             for status, total in db.execute(
-                select(Task.status, func.count()).where(Task.user_id == user.id).group_by(Task.status)
-            ).tuples()
+                select(Task.status, func.count())
+                .where(Task.user_id == user.id)
+                .group_by(Task.status)
+            )
         }
     )
     upcoming = db.scalars(
@@ -111,7 +113,7 @@ def build_dashboard(
             duration_seconds=total_seconds,
             entries_count=count,
             amounts=[
-                CurrencyAmount(currency=cur, amount=billing.sum_amounts(values, cur))  # type: ignore[arg-type]
+                CurrencyAmount(currency=cur, amount=billing.sum_amounts(values, cur))
                 for cur, values in sorted(amounts_by_currency.items())
             ],
         ),

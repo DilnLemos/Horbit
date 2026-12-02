@@ -1,4 +1,7 @@
-"""Envío de correo por SMTP. Sin SMTP configurado, el mensaje se escribe en el log (solo desarrollo)."""
+"""Envío de correo por SMTP.
+
+Sin SMTP configurado, el mensaje se escribe en el log (solo en desarrollo).
+"""
 
 import logging
 import smtplib

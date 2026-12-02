@@ -48,5 +48,8 @@ def _blank_to_none(value: str | None) -> str | None:
     return value or None
 
 
-# Texto opcional: una cadena vacía se guarda como NULL.
-OptionalText = Annotated[str | None, AfterValidator(_blank_to_none)]
+# Textos opcionales con longitud máxima: la longitud se valida sobre el texto y, después,
+# una cadena vacía se guarda como NULL.
+Text40 = Annotated[Annotated[str, Field(max_length=40)] | None, AfterValidator(_blank_to_none)]
+Text2000 = Annotated[Annotated[str, Field(max_length=2000)] | None, AfterValidator(_blank_to_none)]
+Text5000 = Annotated[Annotated[str, Field(max_length=5000)] | None, AfterValidator(_blank_to_none)]

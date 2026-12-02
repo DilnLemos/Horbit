@@ -24,9 +24,12 @@ def duration(seconds: int) -> str:
 
 
 def hours_decimal(seconds: int) -> str:
-    return f"{billing.hours_decimal(seconds):,.2f}".replace(",", "§").replace(".", ",").replace(
-        "§", "."
-    ) + " h"
+    return (
+        f"{billing.hours_decimal(seconds):,.2f}".replace(",", "§")
+        .replace(".", ",")
+        .replace("§", ".")
+        + " h"
+    )
 
 
 def day(value: date) -> str:

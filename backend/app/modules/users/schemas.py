@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field
 
-from app.core.schemas import Currency, MoneyIn, MoneyOut, OptionalText, RequestModel, ResponseModel
+from app.core.schemas import Currency, MoneyIn, MoneyOut, RequestModel, ResponseModel, Text40
 from app.domain.periods import is_valid_timezone
 from app.modules.users.models import User
 
@@ -44,7 +44,7 @@ class UserOut(ResponseModel):
 
 class UserUpdate(RequestModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=120)
-    document_id: Annotated[OptionalText, Field(max_length=40)] = None
+    document_id: Text40 = None
     default_hourly_rate: MoneyIn | None = None
     currency: Currency | None = None
     timezone: TimezoneName | None = None
@@ -58,7 +58,7 @@ def user_out(user: User) -> UserOut:
         full_name=user.full_name,
         document_id=user.document_id,
         default_hourly_rate=user.default_hourly_rate,
-        currency=user.currency,  # type: ignore[arg-type]
+        currency=user.currency,
         timezone=user.timezone,
         preferences=Preferences.model_validate(user.effective_preferences),
         created_at=user.created_at,

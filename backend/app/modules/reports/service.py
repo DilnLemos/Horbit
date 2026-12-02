@@ -81,7 +81,7 @@ def build_report(
         ReportTask(
             task_id=task_id,
             title=s.task.title,
-            status=s.task.status,  # type: ignore[arg-type]
+            status=s.task.status,
             entries_count=s.count,
             duration_seconds=s.seconds,
             rates=sorted(s.rates),
@@ -97,9 +97,9 @@ def build_report(
         ),
         period=DatePeriod(from_=from_date, to=to_date),
         generated_at=clock.now(),
-        currency=currency,  # type: ignore[arg-type]
+        currency=currency,
         timezone=user.timezone,
-        time_format=user.effective_preferences["time_format"],  # type: ignore[arg-type]
+        time_format=user.effective_preferences["time_format"],
         entries=rows,
         tasks=tasks,
         totals=ReportTotals(

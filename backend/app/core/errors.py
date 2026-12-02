@@ -72,7 +72,9 @@ def field_error(field: str, message: str, *, code: str = "validation_error") -> 
     return Unprocessable(message, code=code, details=[{"field": field, "message": message}])
 
 
-def error_body(code: str, message: str, details: list[dict[str, str]] | None = None) -> dict[str, Any]:
+def error_body(
+    code: str, message: str, details: list[dict[str, str]] | None = None
+) -> dict[str, Any]:
     return {"error": {"code": code, "message": message, "details": details or []}}
 
 

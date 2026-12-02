@@ -99,9 +99,9 @@ def update_company(
 ) -> CompanyOut:
     company = get_owned(db, user, company_id)
     changes = data.model_dump(exclude_unset=True)
-    if "name" in changes and changes["name"] is not None:
-        if _name_taken(db, user, changes["name"], company.id):
-            raise Conflict(NAME_TAKEN, code="company_name_taken")
+    new_name = changes.get("name")
+    if new_name is not None and _name_taken(db, user, new_name, company.id):
+        raise Conflict(NAME_TAKEN, code="company_name_taken")
     for field, value in changes.items():
         if value is None and field in {"name", "default_hourly_rate", "currency", "color"}:
             continue
@@ -140,9 +140,7 @@ def delete_company(db: Session, user: User, company_id: uuid.UUID, confirm: str 
 # ── Serialización con estadísticas ──────────────────────────────────────────
 
 
-def _stats(
-    db: Session, user: User, companies: Sequence[Company]
-) -> dict[uuid.UUID, CompanyStats]:
+def _stats(db: Session, user: User, companies: Sequence[Company]) -> dict[uuid.UUID, CompanyStats]:
     ids = [c.id for c in companies]
     if not ids:
         return {}
@@ -182,9 +180,7 @@ def _stats(
 
 def serialize_many(db: Session, user: User, companies: Sequence[Company]) -> list[CompanyOut]:
     stats = _stats(db, user, companies)
-    return [
-        CompanyOut.model_validate({**_columns(c), "stats": stats[c.id]}) for c in companies
-    ]
+    return [CompanyOut.model_validate({**_columns(c), "stats": stats[c.id]}) for c in companies]
 
 
 def serialize(db: Session, user: User, company: Company) -> CompanyOut:

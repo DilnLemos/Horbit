@@ -17,11 +17,11 @@ os.environ["ENVIRONMENT"] = "test"
 os.environ["SMTP_HOST"] = ""
 os.environ["ALLOWED_ORIGINS"] = "http://localhost:4321"
 
-from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
 
+from alembic import command  # noqa: E402
 from app.core import clock, rate_limit  # noqa: E402
 from app.core.db import engine  # noqa: E402
 from app.main import app  # noqa: E402
@@ -88,6 +88,8 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
     from app.core import mailer
 
     monkeypatch.setattr(
-        mailer, "send_email", lambda to, subject, body: sent.append({"to": to, "subject": subject, "body": body})
+        mailer,
+        "send_email",
+        lambda to, subject, body: sent.append({"to": to, "subject": subject, "body": body}),
     )
     return sent
