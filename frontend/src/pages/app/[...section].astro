@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import App from '../../app/App';
+
+// La app es una SPA de React montada solo en el cliente; cada sección tiene su HTML estático
+// para que las recargas y los enlaces profundos funcionen sin reglas especiales en el servidor.
+export function getStaticPaths() {
+  return [undefined, 'dashboard', 'activities', 'calendar', 'companies', 'reports', 'settings'].map((section) => ({
+    params: { section },
+  }));
+}
+---
+
+<Base title="Horbit" noindex>
+  <App client:only="react" />
+</Base>

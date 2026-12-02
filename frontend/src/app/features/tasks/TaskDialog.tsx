@@ -1,0 +1,223 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+
+import { useCompanies, useSaveTask, type TaskInput } from '../../api/hooks';
+import { TASK_STATUSES, type Task } from '../../api/types';
+import { formatMoney, STATUS_LABELS } from '../../lib/format';
+import { applyApiErrors } from '../../lib/forms';
+import { wallInterval } from '../../lib/interval';
+import { moneyToInput, parseMoneyInput } from '../../lib/money';
+import { todayIn } from '../../lib/zoned';
+import { usePrefs } from '../../session';
+import { Button, ButtonLink } from '../../ui/Button';
+import { Dialog } from '../../ui/Dialog';
+import { Checkbox, Field, FormError, Input, Select, Textarea } from '../../ui/Field';
+import { useToast } from '../../ui/Toast';
+
+const schema = z
+  .object({
+    company_id: z.string().min(1, 'Elige la empresa.'),
+    title: z.string().trim().min(1, 'Escribe el nombre de la actividad.').max(200, 'Máximo 200 caracteres.'),
+    description: z.string().max(5000, 'Máximo 5000 caracteres.'),
+    status: z.enum(TASK_STATUSES as [string, ...string[]]),
+    rate: z.string().refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
+    due_date: z.string(),
+    apply_rate: z.boolean(),
+    log_now: z.boolean(),
+    log_date: z.string(),
+    log_start: z.string(),
+    log_end: z.string(),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.log_now) return;
+    if (!v.log_start) ctx.addIssue({ code: 'custom', path: ['log_start'], message: 'Indica la hora de inicio.' });
+    if (!v.log_end) ctx.addIssue({ code: 'custom', path: ['log_end'], message: 'Indica la hora de fin.' });
+  });
+type Values = z.infer<typeof schema>;
+
+/** Crear o editar una actividad; al crearla se pueden registrar ya las horas trabajadas. */
+export function TaskDialog({
+  task,
+  defaultCompanyId,
+  onClose,
+  onSaved,
+}: {
+  task?: Task;
+  defaultCompanyId?: string;
+  onClose: () => void;
+  onSaved?: (task: Task) => void;
+}) {
+  const { tz } = usePrefs();
+  const companies = useCompanies('active');
+  const save = useSaveTask();
+  const toast = useToast();
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      company_id: task?.company.id ?? defaultCompanyId ?? '',
+      title: task?.title ?? '',
+      description: task?.description ?? '',
+      status: task?.status ?? 'pending',
+      rate: moneyToInput(task?.hourly_rate),
+      due_date: task?.due_date ?? '',
+      apply_rate: false,
+      log_now: false,
+      log_date: todayIn(tz),
+      log_start: '',
+      log_end: '',
+    },
+  });
+  const { register, handleSubmit, setError, control, formState } = form;
+  const values = useWatch({ control });
+  const company = companies.data?.find((c) => c.id === values.company_id);
+  const rateChanged = !!task && moneyToInput(task.hourly_rate) !== (values.rate ?? '').trim();
+
+  function onSubmit(v: Values) {
+    setFormError(null);
+    const body: TaskInput = {
+      company_id: v.company_id,
+      title: v.title.trim(),
+      description: v.description.trim() || null,
+      status: v.status as Task['status'],
+      hourly_rate: v.rate.trim() ? parseMoneyInput(v.rate)! : null,
+      due_date: v.due_date || null,
+    };
+    if (task && rateChanged) body.apply_rate_to_entries = v.apply_rate;
+    if (!task && v.log_now) {
+      const iv = wallInterval(v.log_date, v.log_start, v.log_end, tz);
+      if (iv) body.initial_entry = { started_at: iv.started_at, ended_at: iv.ended_at };
+    }
+    save.mutate(
+      { id: task?.id, body },
+      {
+        onSuccess: (saved) => {
+          toast(task ? 'Actividad actualizada.' : 'Actividad creada.');
+          onSaved?.(saved);
+          onClose();
+        },
+        onError: (error) =>
+          setFormError(
+            applyApiErrors(error, setError, {
+              hourly_rate: 'rate',
+              'initial_entry.started_at': 'log_start',
+              'initial_entry.ended_at': 'log_end',
+              started_at: 'log_start',
+              ended_at: 'log_end',
+            }),
+          ),
+      },
+    );
+  }
+
+  const e = formState.errors;
+  const interval = wallInterval(values.log_date ?? '', values.log_start ?? '', values.log_end ?? '', tz);
+
+  if (companies.data?.length === 0 && !task) {
+    return (
+      <Dialog open onClose={onClose} title="Nueva actividad" size="sm">
+        <div className="flex flex-col items-start gap-4">
+          <p className="text-ink-2">Cada actividad pertenece a una empresa. Crea primero la empresa a la que le vas a facturar.</p>
+          <ButtonLink to="/app/companies?new=1" variant="primary" onClick={onClose}>
+            Crear empresa
+          </ButtonLink>
+        </div>
+      </Dialog>
+    );
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={task ? 'Editar actividad' : 'Nueva actividad'}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="primary" type="submit" form="task-form" loading={save.isPending}>
+            {task ? 'Guardar cambios' : 'Crear actividad'}
+          </Button>
+        </>
+      }
+    >
+      <form id="task-form" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
+        <Field label="Empresa" error={e.company_id?.message}>
+          {(a) => (
+            <Select {...a} {...register('company_id')}>
+              <option value="">Elige una empresa</option>
+              {task && task.company.status === 'archived' && <option value={task.company.id}>{task.company.name} (archivada)</option>}
+              {companies.data?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Estado" error={e.status?.message}>
+          {(a) => (
+            <Select {...a} {...register('status')}>
+              {TASK_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Actividad" error={e.title?.message} className="sm:col-span-2">
+          {(a) => <Input {...a} {...register('title')} maxLength={200} placeholder="Ej.: Rediseño del checkout" />}
+        </Field>
+        <Field label="Descripción (opcional)" error={e.description?.message} className="sm:col-span-2" hint="Aparece en la cuenta de cobro.">
+          {(a) => <Textarea {...a} rows={3} {...register('description')} />}
+        </Field>
+        <Field
+          label="Tarifa por hora (opcional)"
+          error={e.rate?.message}
+          hint={company ? `Vacía = tarifa de la empresa (${formatMoney(company.default_hourly_rate, company.currency)})` : undefined}
+        >
+          {(a) => <Input {...a} inputMode="decimal" autoComplete="off" {...register('rate')} />}
+        </Field>
+        <Field label="Fecha límite (opcional)" error={e.due_date?.message}>
+          {(a) => <Input {...a} type="date" {...register('due_date')} />}
+        </Field>
+
+        {task && rateChanged && (
+          <div className="rounded-lg border border-line bg-surface px-4 py-3 sm:col-span-2">
+            <Checkbox label="Aplicar la nueva tarifa también a las horas ya registradas" {...register('apply_rate')} />
+            <p className="mt-1.5 pl-6.5 text-[0.8125rem] text-ink-3">Si no lo marcas, las horas existentes conservan la tarifa con la que se registraron.</p>
+          </div>
+        )}
+
+        {!task && (
+          <fieldset className="rounded-lg border border-line px-4 pt-3 pb-4 sm:col-span-2">
+            <legend className="px-1">
+              <Checkbox label="Registrar ya las horas trabajadas" {...register('log_now')} />
+            </legend>
+            {values.log_now && (
+              <div className="mt-2 grid grid-cols-3 gap-3">
+                <Field label="Fecha" error={e.log_date?.message}>
+                  {(a) => <Input {...a} type="date" {...register('log_date')} />}
+                </Field>
+                <Field label="Inicio" error={e.log_start?.message}>
+                  {(a) => <Input {...a} type="time" {...register('log_start')} />}
+                </Field>
+                <Field label="Fin" error={e.log_end?.message} hint={interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}>
+                  {(a) => <Input {...a} type="time" {...register('log_end')} />}
+                </Field>
+              </div>
+            )}
+          </fieldset>
+        )}
+        <div className="sm:col-span-2">
+          <FormError message={formError} />
+        </div>
+      </form>
+    </Dialog>
+  );
+}

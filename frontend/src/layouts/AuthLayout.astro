@@ -1,0 +1,51 @@
+---
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  heading: string;
+  lead?: string;
+}
+const { title, heading, lead } = Astro.props;
+---
+
+<Base title={title} noindex>
+  <div class="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <main class="flex flex-col px-6 py-8 sm:px-10">
+      <a href="/" class="inline-flex items-center gap-2.5 self-start rounded-md" aria-label="Horbit, ir al inicio">
+        <svg class="size-8" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="6.5" fill="#E9ECF5"></circle>
+          <ellipse cx="16" cy="16" rx="14" ry="5.2" transform="rotate(-24 16 16)" stroke="#D9A441" stroke-width="1.6"></ellipse>
+          <circle cx="28.2" cy="10.6" r="2.2" fill="#D9A441"></circle>
+        </svg>
+        <span class="text-[1.1875rem] font-bold tracking-[-0.02em]">horbit</span>
+      </a>
+      <div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
+        <h1 class="text-[1.875rem] leading-tight font-semibold tracking-[-0.02em]">{heading}</h1>
+        {lead && <p class="mt-2 text-ink-2">{lead}</p>}
+        <div class="mt-8">
+          <slot />
+        </div>
+        <div class="mt-8 text-[0.9375rem] text-ink-2">
+          <slot name="footer" />
+        </div>
+      </div>
+    </main>
+    <aside class="relative hidden overflow-hidden border-l border-line bg-rail lg:block" aria-hidden="true">
+      <svg class="absolute inset-0 size-full" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" fill="none">
+        <g stroke="#222B45">
+          <circle cx="420" cy="430" r="120"></circle>
+          <circle cx="420" cy="430" r="220"></circle>
+          <circle cx="420" cy="430" r="330"></circle>
+          <circle cx="420" cy="430" r="450"></circle>
+        </g>
+        <ellipse cx="420" cy="430" rx="260" ry="92" transform="rotate(-24 420 430)" stroke="#D9A441" stroke-opacity="0.75" stroke-width="1.5"></ellipse>
+        <circle cx="420" cy="430" r="64" fill="#E9ECF5"></circle>
+        <circle cx="657" cy="325" r="9" fill="#D9A441"></circle>
+      </svg>
+      <p class="absolute bottom-12 left-12 max-w-xs text-[2.25rem] leading-[1.05] font-semibold tracking-[-0.03em] text-ink" style="font-stretch: 88%">
+        Cada hora<br />tiene valor.
+      </p>
+    </aside>
+  </div>
+</Base>

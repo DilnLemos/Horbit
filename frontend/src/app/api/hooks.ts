@@ -1,0 +1,388 @@
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
+
+import { api } from './client';
+import type {
+  CalendarData,
+  Company,
+  Currency,
+  Dashboard,
+  Money,
+  PlannedEvent,
+  Preferences,
+  Quote,
+  Report,
+  Task,
+  TaskStatus,
+  TimeEntry,
+  TimerState,
+  User,
+} from './types';
+
+export const keys = {
+  me: ['me'] as const,
+  companies: (status: string) => ['companies', status] as const,
+  company: (id: string) => ['company', id] as const,
+  tasks: (filters: object) => ['tasks', filters] as const,
+  task: (id: string) => ['task', id] as const,
+  entries: (filters: object) => ['entries', filters] as const,
+  timer: ['timer'] as const,
+  calendar: (from: string, to: string) => ['calendar', from, to] as const,
+  dashboard: (from?: string, to?: string) => ['dashboard', from ?? '', to ?? ''] as const,
+  report: (companyId: string, from: string, to: string) => ['report', companyId, from, to] as const,
+};
+
+/** Todo lo que deriva del tiempo registrado se vuelve a pedir tras cualquier cambio de trabajo. */
+export function invalidateWork(qc: QueryClient, except: string[] = []): Promise<void> {
+  const roots = ['tasks', 'task', 'entries', 'timer', 'calendar', 'dashboard', 'report', 'companies', 'company'];
+  return Promise.all(
+    roots.filter((root) => !except.includes(root)).map((root) => qc.invalidateQueries({ queryKey: [root] })),
+  ).then(() => undefined);
+}
+
+// ---------- Sesión y perfil ----------
+export function useMe() {
+  return useQuery({
+    queryKey: keys.me,
+    queryFn: () => api<User>('/auth/me', { quietUnauthorized: true }),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+export interface ProfileUpdate {
+  full_name?: string;
+  document_id?: string | null;
+  default_hourly_rate?: Money;
+  currency?: Currency;
+  timezone?: string;
+  preferences?: Partial<Preferences>;
+}
+
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ProfileUpdate) => api<User>('/me', { method: 'PATCH', body }),
+    onSuccess: (user) => {
+      qc.setQueryData(keys.me, user);
+      void invalidateWork(qc); // la zona horaria cambia los días y los totales
+    },
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (body: { current_password: string; new_password: string }) =>
+      api<void>('/auth/password/change', { method: 'POST', body }),
+  });
+}
+
+export function useLogout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>('/auth/logout', { method: 'POST', quietUnauthorized: true }),
+    onSettled: () => {
+      qc.clear();
+      window.location.assign('/login');
+    },
+  });
+}
+
+// ---------- Empresas ----------
+export type CompanyStatusFilter = 'active' | 'archived' | 'all';
+
+export function useCompanies(status: CompanyStatusFilter = 'active') {
+  return useQuery({
+    queryKey: keys.companies(status),
+    queryFn: () => api<{ items: Company[] }>('/companies', { query: { status } }).then((r) => r.items),
+  });
+}
+
+export function useCompany(id: string | null) {
+  return useQuery({
+    queryKey: keys.company(id ?? ''),
+    queryFn: () => api<Company>(`/companies/${id}`),
+    enabled: !!id,
+  });
+}
+
+export interface CompanyInput {
+  name?: string;
+  tax_id?: string | null;
+  email?: string | null;
+  description?: string | null;
+  default_hourly_rate?: Money;
+  currency?: Currency;
+  color?: string;
+}
+
+export function useSaveCompany() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: CompanyInput }) =>
+      id
+        ? api<Company>(`/companies/${id}`, { method: 'PATCH', body })
+        : api<Company>('/companies', { method: 'POST', body }),
+    onSuccess: () => invalidateWork(qc),
+  });
+}
+
+export function useArchiveCompany() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
+      api<Company>(`/companies/${id}/${archived ? 'archive' : 'restore'}`, { method: 'POST' }),
+    onSuccess: () => invalidateWork(qc),
+  });
+}
+
+export function useDeleteCompany() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, confirm }: { id: string; confirm: string }) =>
+      api<void>(`/companies/${id}`, { method: 'DELETE', query: { confirm } }),
+    // La ficha abierta no se vuelve a pedir: ya no existe y se cierra enseguida.
+    onSuccess: () => invalidateWork(qc, ['company']),
+  });
+}
+
+// ---------- Actividades ----------
+export interface TaskFilters {
+  company_id?: string;
+  status?: TaskStatus[];
+  q?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export function useTasks(filters: TaskFilters = {}, enabled = true) {
+  return useQuery({
+    queryKey: keys.tasks(filters),
+    queryFn: () =>
+      api<{ items: Task[]; total: number }>('/tasks', {
+        query: { ...filters, status: filters.status, limit: filters.limit ?? 100 },
+      }),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+export function useTask(id: string | null) {
+  return useQuery({
+    queryKey: keys.task(id ?? ''),
+    queryFn: () => api<Task>(`/tasks/${id}`),
+    enabled: !!id,
+  });
+}
+
+export interface TaskInput {
+  company_id?: string;
+  title?: string;
+  description?: string | null;
+  status?: TaskStatus;
+  hourly_rate?: Money | null;
+  due_date?: string | null;
+  apply_rate_to_entries?: boolean;
+  initial_entry?: { started_at: string; ended_at: string; notes?: string | null; billable?: boolean };
+}
+
+export function useSaveTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: TaskInput }) =>
+      id
+        ? api<Task>(`/tasks/${id}`, { method: 'PATCH', body })
+        : api<Task>('/tasks', { method: 'POST', body }),
+    onSuccess: () => invalidateWork(qc),
+  });
+}
+
+export function useDeleteTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/tasks/${id}`, { method: 'DELETE' }),
+    onSuccess: () => invalidateWork(qc, ['task']),
+  });
+}
+
+// ---------- Registros de tiempo ----------
+export interface EntryFilters {
+  from?: string;
+  to?: string;
+  company_id?: string;
+  task_id?: string;
+  limit?: number;
+}
+
+export function useEntries(filters: EntryFilters, enabled = true) {
+  return useQuery({
+    queryKey: keys.entries(filters),
+    queryFn: () => api<{ items: TimeEntry[] }>('/time-entries', { query: { ...filters } }).then((r) => r.items),
+    enabled,
+  });
+}
+
+export interface EntryInput {
+  task_id?: string;
+  started_at?: string;
+  ended_at?: string;
+  notes?: string | null;
+  billable?: boolean;
+  hourly_rate?: Money;
+}
+
+export function useSaveEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: EntryInput }) =>
+      id
+        ? api<TimeEntry>(`/time-entries/${id}`, { method: 'PATCH', body })
+        : api<TimeEntry>('/time-entries', { method: 'POST', body }),
+    onSuccess: () => invalidateWork(qc),
+  });
+}
+
+export function useDeleteEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/time-entries/${id}`, { method: 'DELETE' }),
+    onSuccess: () => invalidateWork(qc),
+  });
+}
+
+/** Vista previa calculada por el backend (duración, tarifa e importe). */
+export function useQuote(body: { task_id: string; started_at: string; ended_at: string; hourly_rate?: Money } | null) {
+  return useQuery({
+    queryKey: ['quote', body],
+    queryFn: ({ signal }) => api<Quote>('/time-entries/quote', { method: 'POST', body, signal }),
+    enabled: !!body,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+// ---------- Cronómetro ----------
+/** Estado del cronómetro con el desfase del reloj local respecto al servidor (solo para mostrar). */
+export interface TimerSnapshot extends TimerState {
+  skew_ms: number;
+}
+
+export function useTimer() {
+  return useQuery({
+    queryKey: keys.timer,
+    queryFn: async (): Promise<TimerSnapshot> => {
+      const state = await api<TimerState>('/timer');
+      return { ...state, skew_ms: Date.parse(state.server_time) - Date.now() };
+    },
+    refetchOnWindowFocus: true,
+    refetchInterval: 60_000, // detecta un cronómetro iniciado o detenido en otro dispositivo
+  });
+}
+
+export type TimerStartInput = { task_id: string; notes?: string } | { company_id: string; title: string; notes?: string };
+
+export function useStartTimer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TimerStartInput) => api<TimeEntry>('/timer/start', { method: 'POST', body }),
+    onSuccess: (entry) => {
+      qc.setQueryData<TimerSnapshot>(keys.timer, (old) => ({
+        entry,
+        server_time: new Date().toISOString(),
+        skew_ms: old?.skew_ms ?? 0,
+      }));
+      return invalidateWork(qc);
+    },
+  });
+}
+
+export function useStopTimer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { ended_at?: string } = {}) => api<TimeEntry>('/timer/stop', { method: 'POST', body }),
+    onSuccess: () => {
+      qc.setQueryData<TimerSnapshot>(keys.timer, (old) => old && { ...old, entry: null });
+      return invalidateWork(qc);
+    },
+  });
+}
+
+export function useDiscardTimer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>('/timer/discard', { method: 'POST' }),
+    onSuccess: () => {
+      qc.setQueryData<TimerSnapshot>(keys.timer, (old) => old && { ...old, entry: null });
+      return invalidateWork(qc);
+    },
+  });
+}
+
+// ---------- Planificación y calendario ----------
+export function useCalendar(from: string, to: string) {
+  return useQuery({
+    queryKey: keys.calendar(from, to),
+    queryFn: () => api<CalendarData>('/calendar', { query: { from, to } }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export interface PlannedInput {
+  title?: string;
+  starts_at?: string;
+  ends_at?: string;
+  notes?: string | null;
+  company_id?: string | null;
+  task_id?: string | null;
+}
+
+export function useSavePlanned() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: PlannedInput }) =>
+      id
+        ? api<PlannedEvent>(`/planned-events/${id}`, { method: 'PATCH', body })
+        : api<PlannedEvent>('/planned-events', { method: 'POST', body }),
+    onSuccess: () => invalidateWork(qc),
+  });
+}
+
+export function useDeletePlanned() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/planned-events/${id}`, { method: 'DELETE' }),
+    onSuccess: () => invalidateWork(qc),
+  });
+}
+
+export function useConvertPlanned() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: { mode: 'log' | 'start_timer'; task_id?: string; company_id?: string } }) =>
+      api<{ event: PlannedEvent; entry: TimeEntry }>(`/planned-events/${id}/convert`, { method: 'POST', body }),
+    onSuccess: () => invalidateWork(qc),
+  });
+}
+
+// ---------- Dashboard y reportes ----------
+export function useDashboard(from?: string, to?: string) {
+  return useQuery({
+    queryKey: keys.dashboard(from, to),
+    queryFn: () => api<Dashboard>('/dashboard', { query: { from, to } }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useReport(companyId: string | null, from: string, to: string) {
+  return useQuery({
+    queryKey: keys.report(companyId ?? '', from, to),
+    queryFn: () => api<Report>('/reports', { query: { company_id: companyId, from, to } }),
+    enabled: !!companyId && !!from && !!to,
+    placeholderData: keepPreviousData,
+  });
+}

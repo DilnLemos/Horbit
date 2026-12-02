@@ -1,0 +1,174 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+/* Tokens de Horbit — ver docs/design/design-system.md */
+@theme {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ground: #0b1020;
+  --color-rail: #10182f;
+  --color-surface: #131b31;
+  --color-raised: #1a2440;
+  --color-hover: #202b4a;
+  --color-line: #222b45;
+  --color-line-strong: #334063;
+
+  --color-ink: #e9ecf5;
+  --color-ink-2: #aeb6cc;
+  --color-ink-3: #8c95b0;
+  --color-on-brass: #1a1306;
+
+  --color-brass: #d9a441;
+  --color-brass-light: #f0c878;
+  --color-brass-deep: #3a2c12;
+
+  --color-danger: #f2726f;
+  --color-success: #5fcb8f;
+  --color-info: #7c9cff;
+
+  --text-display: 6rem;
+  --text-display--line-height: 0.94;
+  --text-display--letter-spacing: -0.036em;
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-float: 0 12px 32px -8px rgb(2 5 15 / 0.55);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    accent-color: var(--color-brass);
+  }
+  html {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-line-strong) transparent;
+    scrollbar-width: thin;
+  }
+  body {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: rgb(217 164 65 / 0.35);
+    color: var(--color-ink);
+  }
+  input,
+  textarea {
+    caret-color: var(--color-brass);
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brass);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Etiquetas de almanaque: mayúsculas en ancho expandido */
+@utility label-caps {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  font-weight: 600;
+  font-stretch: 115%;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* Campos de formulario compartidos (inputs, selects, textareas) */
+@utility field {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-surface);
+  padding: 0.5rem 0.75rem;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  transition:
+    border-color 120ms var(--ease-out-expo),
+    background-color 120ms var(--ease-out-expo);
+  &::placeholder {
+    color: var(--color-ink-3);
+  }
+  &:hover {
+    border-color: #44527a;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-brass);
+    outline-offset: 1px;
+    border-color: var(--color-brass);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Diálogos nativos */
+dialog::backdrop {
+  background: rgb(5 8 18 / 0.72);
+}
+dialog[open] {
+  animation: dialog-in 240ms var(--ease-out-expo);
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.35;
+  }
+}

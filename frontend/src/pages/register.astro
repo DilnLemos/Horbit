@@ -1,0 +1,9 @@
+---
+import AuthLayout from '../layouts/AuthLayout.astro';
+import AuthForm from '../components/auth/AuthForm';
+---
+
+<AuthLayout title="Crear cuenta · Horbit" heading="Crea tu cuenta" lead="Registra tus horas por empresa y cobra lo que vale tu tiempo.">
+  <AuthForm mode="register" client:only="react" />
+  <p slot="footer">¿Ya tienes cuenta? <a href="/login" class="font-semibold text-ink underline-offset-4 hover:underline">Inicia sesión</a></p>
+</AuthLayout>
