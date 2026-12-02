@@ -6,7 +6,10 @@ export type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
 
 /** Solo se permite volver a rutas internas de la app (evita redirecciones abiertas). */
 export function safeNext(raw: string | null): string {
-  if (raw && raw.startsWith('/app') && !raw.startsWith('//') && !raw.includes('\\')) return raw;
+  // Solo rutas de la app: «/app», «/app/…» o «/app?…»; nada de «/application», «//host»,
+  // barras invertidas ni segmentos «..» que salgan de /app al normalizarse.
+  const inApp = !!raw && (raw === '/app' || raw.startsWith('/app/') || raw.startsWith('/app?'));
+  if (inApp && !raw.includes('\\') && !/(^|\/)\.\.(\/|\?|#|$)/.test(raw.split('?')[0])) return raw;
   return '/app/dashboard';
 }
 

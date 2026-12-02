@@ -14,7 +14,7 @@ import {
   formatWeekdayShort,
 } from '../../lib/format';
 import { useDocumentTitle } from '../../lib/forms';
-import { presetRange } from '../../lib/periods';
+import { periodFromParams, presetRange } from '../../lib/periods';
 import { addDays, localDate, todayIn } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -28,9 +28,11 @@ export default function DashboardPage() {
   const { tz, weekStart } = usePrefs();
   const today = todayIn(tz);
   const [params, setParams] = useSearchParams();
-  const [defFrom, defTo] = presetRange('this_month', today, weekStart);
-  const from = params.get('from') ?? defFrom;
-  const to = params.get('to') ?? defTo;
+  const [from, to] = periodFromParams(
+    params.get('from'),
+    params.get('to'),
+    presetRange('this_month', today, weekStart),
+  );
 
   const dashboard = useDashboard(from, to);
   const companies = useCompanies('active');
@@ -172,6 +174,7 @@ function Panel({
 }
 
 function Kpis({ data }: { data: Dashboard }) {
+  const { currency } = usePrefs();
   const items = [
     { label: 'Hoy', value: formatDuration(data.kpis.today_seconds) },
     { label: 'Esta semana', value: formatDuration(data.kpis.week_seconds) },
@@ -193,7 +196,7 @@ function Kpis({ data }: { data: Dashboard }) {
         <dd className="mt-2 flex flex-col gap-1">
           {data.totals.amounts.length === 0 ? (
             <span className="text-[1.75rem] font-semibold leading-none tracking-[-0.02em] text-brass-light tnum">
-              {formatMoney('0', 'COP')}
+              {formatMoney('0', currency)}
             </span>
           ) : (
             data.totals.amounts.map((a) => (

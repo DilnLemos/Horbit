@@ -7,7 +7,7 @@ import { useCompanies, useSaveTask, type TaskInput } from '../../api/hooks';
 import { TASK_STATUSES, type Task } from '../../api/types';
 import { formatMoney, STATUS_LABELS } from '../../lib/format';
 import { applyApiErrors } from '../../lib/forms';
-import { wallInterval } from '../../lib/interval';
+import { SAME_TIME_MESSAGE, wallInterval } from '../../lib/interval';
 import { moneyToInput, parseMoneyInput } from '../../lib/money';
 import { todayIn } from '../../lib/zoned';
 import { usePrefs } from '../../session';
@@ -34,8 +34,10 @@ const schema = z
   })
   .superRefine((v, ctx) => {
     if (!v.log_now) return;
+    if (!v.log_date) ctx.addIssue({ code: 'custom', path: ['log_date'], message: 'Indica la fecha.' });
     if (!v.log_start) ctx.addIssue({ code: 'custom', path: ['log_start'], message: 'Indica la hora de inicio.' });
     if (!v.log_end) ctx.addIssue({ code: 'custom', path: ['log_end'], message: 'Indica la hora de fin.' });
+    else if (v.log_start === v.log_end) ctx.addIssue({ code: 'custom', path: ['log_end'], message: SAME_TIME_MESSAGE });
   });
 type Values = z.infer<typeof schema>;
 

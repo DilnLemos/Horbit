@@ -137,9 +137,11 @@ function Stat({ label, value, hint, brass = false }: { label: string; value: str
   );
 }
 
+const ENTRIES_LIMIT = 500;
+
 function TaskEntries({ task }: { task: Task }) {
   const { tz, timeFormat } = usePrefs();
-  const entries = useEntries({ task_id: task.id, limit: 500 });
+  const entries = useEntries({ task_id: task.id, limit: ENTRIES_LIMIT });
   const [editing, setEditing] = useState<TimeEntry | null>(null);
   const [deleting, setDeleting] = useState<TimeEntry | null>(null);
   const del = useDeleteEntry();
@@ -220,6 +222,11 @@ function TaskEntries({ task }: { task: Task }) {
               ))}
             </tbody>
           </table>
+          {entries.data.length >= ENTRIES_LIMIT && (
+            <p className="mt-2 px-1 text-[0.8125rem] text-ink-3">
+              Se muestran los {ENTRIES_LIMIT} registros más recientes. El reporte de la empresa los incluye todos.
+            </p>
+          )}
         </div>
       )}
       {editing && <EntryDialog entry={editing} onClose={() => setEditing(null)} />}

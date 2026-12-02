@@ -12,7 +12,7 @@ import { ConfirmDialog, Dialog } from '../../ui/Dialog';
 import { Field, FormError, Select } from '../../ui/Field';
 import { CompanyName } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
-import { TaskSelect } from '../tasks/TaskSelect';
+import { TASK_SELECT_LIMIT, TaskSelect } from '../tasks/TaskSelect';
 import { useTimerControls } from '../timer/TimerProvider';
 import { PlannedDialog } from './PlannedDialog';
 
@@ -25,7 +25,7 @@ export function PlannedDetail({ event, onClose }: { event: PlannedEvent; onClose
   const convert = useConvertPlanned();
   const del = useDeletePlanned();
   const companies = useCompanies('active');
-  const tasks = useTasks({ status: ['pending', 'in_progress'], limit: 200 }, !event.task);
+  const tasks = useTasks({ status: ['pending', 'in_progress'], limit: TASK_SELECT_LIMIT }, !event.task);
   const { running } = useTimerControls();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
@@ -94,6 +94,7 @@ export function PlannedDetail({ event, onClose }: { event: PlannedEvent; onClose
                       <TaskSelect
                         {...a}
                         tasks={tasks.data?.items ?? []}
+                        truncated={(tasks.data?.total ?? 0) > (tasks.data?.items.length ?? 0)}
                         value={taskId}
                         onChange={(e) => {
                           setTaskId(e.target.value);

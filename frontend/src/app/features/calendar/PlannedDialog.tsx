@@ -6,24 +6,26 @@ import { z } from 'zod';
 import { useCompanies, useSavePlanned, useTasks, type PlannedInput } from '../../api/hooks';
 import type { PlannedEvent } from '../../api/types';
 import { applyApiErrors } from '../../lib/forms';
-import { wallInterval } from '../../lib/interval';
+import { SAME_TIME_MESSAGE, wallInterval } from '../../lib/interval';
 import { localDate, localTime, todayIn } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Field, FormError, Input, Select, Textarea } from '../../ui/Field';
 import { useToast } from '../../ui/Toast';
-import { TaskSelect } from '../tasks/TaskSelect';
+import { TASK_SELECT_LIMIT, TaskSelect } from '../tasks/TaskSelect';
 
-const schema = z.object({
-  title: z.string().trim().min(1, 'Escribe qué vas a hacer.').max(200, 'Máximo 200 caracteres.'),
-  date: z.string().min(1, 'Indica la fecha.'),
-  start: z.string().min(1, 'Indica la hora de inicio.'),
-  end: z.string().min(1, 'Indica la hora de fin.'),
-  company_id: z.string(),
-  task_id: z.string(),
-  notes: z.string().max(2000, 'Máximo 2000 caracteres.'),
-});
+const schema = z
+  .object({
+    title: z.string().trim().min(1, 'Escribe qué vas a hacer.').max(200, 'Máximo 200 caracteres.'),
+    date: z.string().min(1, 'Indica la fecha.'),
+    start: z.string().min(1, 'Indica la hora de inicio.'),
+    end: z.string().min(1, 'Indica la hora de fin.'),
+    company_id: z.string(),
+    task_id: z.string(),
+    notes: z.string().max(2000, 'Máximo 2000 caracteres.'),
+  })
+  .refine((v) => !v.start || v.start !== v.end, { path: ['end'], message: SAME_TIME_MESSAGE });
 type Values = z.infer<typeof schema>;
 
 export interface PlannedDefaults {
@@ -44,7 +46,7 @@ export function PlannedDialog({
 }) {
   const { tz } = usePrefs();
   const companies = useCompanies('active');
-  const tasks = useTasks({ status: ['pending', 'in_progress'], limit: 200 });
+  const tasks = useTasks({ status: ['pending', 'in_progress'], limit: TASK_SELECT_LIMIT });
   const save = useSavePlanned();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
@@ -162,7 +164,15 @@ export function PlannedDialog({
           )}
         </Field>
         <Field label="Actividad (opcional)" error={e.task_id?.message} className="sm:col-span-3">
-          {(a) => <TaskSelect {...a} {...register('task_id')} tasks={companyTasks} placeholder="Sin actividad" />}
+          {(a) => (
+            <TaskSelect
+              {...a}
+              {...register('task_id')}
+              tasks={companyTasks}
+              placeholder="Sin actividad"
+              truncated={(tasks.data?.total ?? 0) > (tasks.data?.items.length ?? 0)}
+            />
+          )}
         </Field>
         <Field label="Nota (opcional)" error={e.notes?.message} className="sm:col-span-6">
           {(a) => <Textarea {...a} rows={2} {...register('notes')} />}

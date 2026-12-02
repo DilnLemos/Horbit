@@ -3,7 +3,7 @@ import { Play, Square, Trash2 } from 'lucide-react';
 import { formatTimer } from '../../lib/format';
 import { Button, IconButton } from '../../ui/Button';
 import { CompanyDot, Skeleton } from '../../ui/misc';
-import { useTimerControls } from './TimerProvider';
+import { useTimerControls, useTimerElapsed } from './TimerProvider';
 
 function LiveDot() {
   return (
@@ -15,7 +15,8 @@ function LiveDot() {
 
 /** Bloque del cronómetro en la barra lateral (escritorio). */
 export function TimerBlock() {
-  const { running, elapsed, loading, openStart, stop, stopping, requestDiscard } = useTimerControls();
+  const { running, loading, openStart, stop, stopping, requestDiscard } = useTimerControls();
+  const elapsed = useTimerElapsed();
 
   if (loading) return <Skeleton className="h-[183px] rounded-xl" />;
 
@@ -78,7 +79,8 @@ export function TimerBlock() {
 
 /** Barra fija del cronómetro en marcha sobre las pestañas (móvil). */
 export function MobileTimerBar({ onOpen }: { onOpen: () => void }) {
-  const { running, elapsed, stop, stopping } = useTimerControls();
+  const { running, stop, stopping } = useTimerControls();
+  const elapsed = useTimerElapsed();
   if (!running) return null;
   return (
     <div className="flex items-center gap-3 border-t border-brass/40 bg-brass-deep px-4 py-2">
@@ -109,7 +111,8 @@ export function MobileTimerBar({ onOpen }: { onOpen: () => void }) {
 
 /** Pantalla del cronómetro en móvil: el tiempo en marcha ocupa la pantalla. */
 export function TimerScreen({ onClose }: { onClose: () => void }) {
-  const { running, elapsed, openStart, stop, stopping, requestDiscard } = useTimerControls();
+  const { running, openStart, stop, stopping, requestDiscard } = useTimerControls();
+  const elapsed = useTimerElapsed();
   if (!running) {
     return (
       <div className="flex flex-col items-center gap-6 py-10 text-center">

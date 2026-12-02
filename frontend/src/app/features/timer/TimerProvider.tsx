@@ -11,7 +11,7 @@ import { ConfirmDialog, Dialog } from '../../ui/Dialog';
 import { Field, FormError, Input, Select, Textarea } from '../../ui/Field';
 import { Segmented } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
-import { TaskSelect } from '../tasks/TaskSelect';
+import { TASK_SELECT_LIMIT, TaskSelect } from '../tasks/TaskSelect';
 import { useElapsed } from './useElapsed';
 
 interface StartPreset {
@@ -21,7 +21,8 @@ interface StartPreset {
 
 interface TimerApi {
   running: TimeEntry | null;
-  elapsed: number;
+  /** Desfase del reloj local frente al del servidor; lo usa useTimerElapsed. */
+  skewMs: number;
   loading: boolean;
   openStart: (preset?: StartPreset) => void;
   stop: () => void;
@@ -37,11 +38,20 @@ export function useTimerControls(): TimerApi {
   return ctx;
 }
 
+/**
+ * Segundos del cronómetro en marcha. El tic de cada segundo vive en el componente que lo
+ * muestra, no en el contexto: así no se re-renderiza cada consumidor (dashboard, listas…).
+ */
+export function useTimerElapsed(): number {
+  const { running, skewMs } = useTimerControls();
+  return useElapsed(running?.started_at, skewMs);
+}
+
 /** Cronómetro global: un único estado (del servidor) compartido por la barra lateral y el móvil. */
 export function TimerProvider({ children }: { children: ReactNode }) {
   const timer = useTimer();
   const running = timer.data?.entry ?? null;
-  const elapsed = useElapsed(running?.started_at, timer.data?.skew_ms ?? 0);
+  const skewMs = timer.data?.skew_ms ?? 0;
   const stopMutation = useStopTimer();
   const discardMutation = useDiscardTimer();
   const startMutation = useStartTimer();
@@ -68,7 +78,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const value = useMemo<TimerApi>(
     () => ({
       running,
-      elapsed,
+      skewMs,
       loading: timer.isPending,
       // Desde una actividad concreta se inicia en un clic; si no, se pregunta qué cronometrar.
       openStart: (preset = {}) =>
@@ -85,7 +95,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       stopping: stopMutation.isPending,
       requestDiscard: () => setDiscarding(true),
     }),
-    [running, elapsed, timer.isPending, stop, stopMutation.isPending, startMutation, toast],
+    [running, skewMs, timer.isPending, stop, stopMutation.isPending, startMutation, toast],
   );
 
   return (
@@ -117,7 +127,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
 function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: () => void }) {
   const companies = useCompanies('active');
-  const tasks = useTasks({ status: ['pending', 'in_progress'], limit: 200 });
+  const tasks = useTasks({ status: ['pending', 'in_progress'], limit: TASK_SELECT_LIMIT });
   const start = useStartTimer();
   const toast = useToast();
 
@@ -208,7 +218,13 @@ function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: (
           {effectiveMode === 'existing' ? (
             <Field label="Actividad" error={fieldError.task_id}>
               {(a) => (
-                <TaskSelect {...a} tasks={activeTasks} value={taskId} onChange={(e) => setTaskId(e.target.value)} />
+                <TaskSelect
+                  {...a}
+                  tasks={activeTasks}
+                  truncated={(tasks.data?.total ?? 0) > (tasks.data?.items.length ?? 0)}
+                  value={taskId}
+                  onChange={(e) => setTaskId(e.target.value)}
+                />
               )}
             </Field>
           ) : (
@@ -256,8 +272,11 @@ function CorrectEndDialog({ entry, onClose }: { entry: TimeEntry; onClose: () =>
   const stop = useStopTimer();
   const toast = useToast();
   const { requestDiscard } = useTimerControls();
-  const [date, setDate] = useState(localDate(entry.started_at, tz));
-  const [time, setTime] = useState(localTime(new Date(Date.parse(entry.started_at) + 8 * 3600_000), tz));
+  // Propuesta: 8 h después del inicio, con fecha y hora tomadas del mismo instante (si el
+  // cronómetro empezó por la tarde, la propuesta cae al día siguiente, nunca antes del inicio).
+  const proposed = new Date(Date.parse(entry.started_at) + 8 * 3600_000).toISOString();
+  const [date, setDate] = useState(localDate(proposed, tz));
+  const [time, setTime] = useState(localTime(proposed, tz));
 
   function submit(event: SubmitEvent) {
     event.preventDefault();

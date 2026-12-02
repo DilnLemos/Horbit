@@ -33,7 +33,18 @@ export const keys = {
 
 /** Todo lo que deriva del tiempo registrado se vuelve a pedir tras cualquier cambio de trabajo. */
 export function invalidateWork(qc: QueryClient, except: string[] = []): Promise<void> {
-  const roots = ['tasks', 'task', 'entries', 'timer', 'calendar', 'dashboard', 'report', 'companies', 'company'];
+  const roots = [
+    'tasks',
+    'task',
+    'entries',
+    'timer',
+    'calendar',
+    'dashboard',
+    'report',
+    'companies',
+    'company',
+    'quote',
+  ];
   return Promise.all(
     roots.filter((root) => !except.includes(root)).map((root) => qc.invalidateQueries({ queryKey: [root] })),
   ).then(() => undefined);

@@ -6,7 +6,7 @@ import { useCompanies, useReport } from '../../api/hooks';
 import type { Report } from '../../api/types';
 import { formatClock, formatDate, formatDuration, formatMoney, formatTimeRange } from '../../lib/format';
 import { useDocumentTitle } from '../../lib/forms';
-import { presetRange } from '../../lib/periods';
+import { periodFromParams, presetRange } from '../../lib/periods';
 import { todayIn } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { buttonClass } from '../../ui/Button';
@@ -18,9 +18,11 @@ export default function ReportsPage() {
   useDocumentTitle('Reportes');
   const { tz, weekStart } = usePrefs();
   const [params, setParams] = useSearchParams();
-  const [defFrom, defTo] = presetRange('this_month', todayIn(tz), weekStart);
-  const from = params.get('from') ?? defFrom;
-  const to = params.get('to') ?? defTo;
+  const [from, to] = periodFromParams(
+    params.get('from'),
+    params.get('to'),
+    presetRange('this_month', todayIn(tz), weekStart),
+  );
   const companies = useCompanies('all');
   const companyId =
     params.get('company') ?? companies.data?.find((c) => c.status === 'active')?.id ?? companies.data?.[0]?.id ?? null;
@@ -35,7 +37,9 @@ export default function ReportsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Reportes" subtitle="Horas e importes por empresa y período, listos para cobrar." />
 
-      {companies.data?.length === 0 ? (
+      {companies.isError ? (
+        <ErrorState message={errorMessage(companies.error)} onRetry={() => void companies.refetch()} />
+      ) : companies.data?.length === 0 ? (
         <EmptyState title="Aún no tienes empresas">
           Crea una empresa y registra horas para generar su cuenta de cobro.
         </EmptyState>

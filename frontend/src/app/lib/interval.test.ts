@@ -17,6 +17,10 @@ describe('wallInterval', () => {
     });
   });
 
+  it('no forma un intervalo de 24 h cuando inicio y fin son iguales', () => {
+    expect(wallInterval('2026-03-05', '09:00', '09:00', 'America/Bogota')).toBeNull();
+  });
+
   it('devuelve null si faltan datos', () => {
     expect(wallInterval('2026-03-05', '', '02:00', 'America/Bogota')).toBeNull();
   });

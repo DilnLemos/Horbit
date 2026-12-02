@@ -22,6 +22,9 @@ const widths = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' };
 export function Dialog({ open, onClose, title, description, children, footer, size = 'md' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
+  // Solo cierra un clic que empieza y termina en el fondo: soltar sobre el fondo una selección
+  // de texto iniciada dentro de un campo no debe descartar el formulario.
+  const pressedBackdrop = useRef(false);
   const titleId = useId();
 
   useEffect(() => {
@@ -50,8 +53,12 @@ export function Dialog({ open, onClose, title, description, children, footer, si
         e.preventDefault();
         onClose();
       }}
+      onPointerDown={(e) => {
+        pressedBackdrop.current = e.target === ref.current;
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose(); // clic en el fondo
+        if (e.target === ref.current && pressedBackdrop.current) onClose(); // clic en el fondo
+        pressedBackdrop.current = false;
       }}
       className={`m-auto w-[calc(100%-2rem)] ${widths[size]} max-h-[calc(100dvh-2rem)] rounded-xl border border-line-strong bg-raised p-0 text-ink shadow-float`}
     >

@@ -4,11 +4,11 @@ import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ApiError } from '../../api/client';
-import { useQuote, useSaveEntry, useTasks } from '../../api/hooks';
+import { useQuote, useSaveEntry, useTasks, type EntryInput } from '../../api/hooks';
 import type { TimeEntry } from '../../api/types';
 import { formatDuration, formatMoney } from '../../lib/format';
 import { applyApiErrors } from '../../lib/forms';
-import { wallInterval } from '../../lib/interval';
+import { SAME_TIME_MESSAGE, wallInterval } from '../../lib/interval';
 import { moneyToInput, parseMoneyInput } from '../../lib/money';
 import { useDebounced } from '../../lib/useDebounced';
 import { localDate, localTime, todayIn } from '../../lib/zoned';
@@ -17,19 +17,21 @@ import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Checkbox, Field, FormError, Input, Textarea } from '../../ui/Field';
 import { useToast } from '../../ui/Toast';
-import { TaskSelect } from '../tasks/TaskSelect';
+import { TASK_SELECT_LIMIT, TaskSelect } from '../tasks/TaskSelect';
 
-const schema = z.object({
-  task_id: z.string().min(1, 'Elige la actividad.'),
-  date: z.string().min(1, 'Indica la fecha.'),
-  start: z.string().min(1, 'Indica la hora de inicio.'),
-  end: z.string().min(1, 'Indica la hora de fin.'),
-  notes: z.string().max(2000, 'Máximo 2000 caracteres.'),
-  billable: z.boolean(),
-  rate: z
-    .string()
-    .refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
-});
+const schema = z
+  .object({
+    task_id: z.string().min(1, 'Elige la actividad.'),
+    date: z.string().min(1, 'Indica la fecha.'),
+    start: z.string().min(1, 'Indica la hora de inicio.'),
+    end: z.string().min(1, 'Indica la hora de fin.'),
+    notes: z.string().max(2000, 'Máximo 2000 caracteres.'),
+    billable: z.boolean(),
+    rate: z
+      .string()
+      .refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
+  })
+  .refine((v) => !v.start || v.start !== v.end, { path: ['end'], message: SAME_TIME_MESSAGE });
 type Values = z.infer<typeof schema>;
 
 export interface EntryDefaults {
@@ -50,7 +52,7 @@ export function EntryDialog({
   onClose: () => void;
 }) {
   const { tz } = usePrefs();
-  const tasks = useTasks({ limit: 200 });
+  const tasks = useTasks({ limit: TASK_SELECT_LIMIT });
   const save = useSaveEntry();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
@@ -91,32 +93,62 @@ export function EntryDialog({
   );
   const selectedTask = selectable.find((t) => t.id === values.task_id);
 
-  const interval = wallInterval(values.date ?? '', values.start ?? '', values.end ?? '', tz);
+  // Al editar sin tocar las horas se conservan los instantes exactos del registro (un registro de
+  // cronómetro tiene segundos; los campos de hora solo muestran minutos).
+  const timesChanged =
+    !entry || values.date !== initial.date || values.start !== initial.start || values.end !== initial.end;
+  const typed = wallInterval(values.date ?? '', values.start ?? '', values.end ?? '', tz);
+  const interval =
+    !timesChanged && entry?.ended_at
+      ? { started_at: entry.started_at, ended_at: entry.ended_at, crossesMidnight: typed?.crossesMidnight ?? false }
+      : typed;
   const rate = values.rate?.trim() ? parseMoneyInput(values.rate) : null;
-  const quoteBody = useDebounced(
-    values.task_id && interval
-      ? {
-          task_id: values.task_id,
-          started_at: interval.started_at,
-          ended_at: interval.ended_at,
-          ...(rate ? { hourly_rate: rate } : {}),
-        }
-      : null,
+  // Se debouncea una clave estable (cadenas), no un objeto nuevo en cada render.
+  const startedAt = interval?.started_at;
+  const endedAt = interval?.ended_at;
+  const quoteInput = useMemo(
+    () =>
+      values.task_id && startedAt && endedAt
+        ? {
+            task_id: values.task_id,
+            started_at: startedAt,
+            ended_at: endedAt,
+            ...(rate ? { hourly_rate: rate } : {}),
+          }
+        : null,
+    [values.task_id, startedAt, endedAt, rate],
   );
-  const quote = useQuote(quoteBody);
+  const quote = useQuote(useDebounced(quoteInput));
 
   function onSubmit(v: Values) {
     setFormError(null);
     const iv = wallInterval(v.date, v.start, v.end, tz);
     if (!iv) return;
-    const body = {
-      task_id: v.task_id,
-      started_at: iv.started_at,
-      ended_at: iv.ended_at,
-      notes: v.notes.trim() || null,
-      billable: v.billable,
-      ...(v.rate.trim() ? { hourly_rate: parseMoneyInput(v.rate)! } : {}),
-    };
+    const notes = v.notes.trim() || null;
+    const newRate = v.rate.trim() ? parseMoneyInput(v.rate)! : null;
+    let body: EntryInput;
+    if (!entry) {
+      body = {
+        task_id: v.task_id,
+        started_at: iv.started_at,
+        ended_at: iv.ended_at,
+        notes,
+        billable: v.billable,
+        ...(newRate ? { hourly_rate: newRate } : {}),
+      };
+    } else {
+      // Al editar solo viajan los campos que cambiaron: guardar una nota no debe recortar los
+      // segundos del registro ni reescribir su tarifa.
+      body = {};
+      if (v.task_id !== initial.task_id) body.task_id = v.task_id;
+      if (v.date !== initial.date || v.start !== initial.start || v.end !== initial.end) {
+        body.started_at = iv.started_at;
+        body.ended_at = iv.ended_at;
+      }
+      if (notes !== (entry.notes ?? null)) body.notes = notes;
+      if (v.billable !== entry.billable) body.billable = v.billable;
+      if (newRate && newRate !== parseMoneyInput(initial.rate)) body.hourly_rate = newRate;
+    }
     save.mutate(
       { id: entry?.id, body },
       {
@@ -154,7 +186,14 @@ export function EntryDialog({
         noValidate
       >
         <Field label="Actividad" error={e.task_id?.message} className="sm:col-span-6">
-          {(a) => <TaskSelect {...a} {...register('task_id')} tasks={selectable} />}
+          {(a) => (
+            <TaskSelect
+              {...a}
+              {...register('task_id')}
+              tasks={selectable}
+              truncated={(tasks.data?.total ?? 0) > (tasks.data?.items.length ?? 0)}
+            />
+          )}
         </Field>
         <Field label="Fecha" error={e.date?.message} className="sm:col-span-2">
           {(a) => <Input {...a} type="date" {...register('date')} />}

@@ -38,3 +38,22 @@ export function detectPreset(from: DateStr, to: DateStr, today: DateStr, weekSta
   }
   return 'custom';
 }
+
+function isDateStr(value: string | null): value is DateStr {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+/**
+ * Período tomado de la URL (`from`, `to`). Si falta o no es válido (fecha inexistente, desde
+ * posterior a hasta) se usa el predeterminado, en lugar de mandar al backend un rango que
+ * rechazaría con un error genérico.
+ */
+export function periodFromParams(
+  from: string | null,
+  to: string | null,
+  fallback: [DateStr, DateStr],
+): [DateStr, DateStr] {
+  return isDateStr(from) && isDateStr(to) && from <= to ? [from, to] : fallback;
+}

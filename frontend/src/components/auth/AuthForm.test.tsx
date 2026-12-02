@@ -11,6 +11,15 @@ describe('safeNext', () => {
     expect(safeNext('/app\\..\\x')).toBe('/app/dashboard');
     expect(safeNext(null)).toBe('/app/dashboard');
   });
+
+  it('no acepta rutas que solo empiezan como /app ni que salen de ella', () => {
+    expect(safeNext('/app')).toBe('/app');
+    expect(safeNext('/app?x=1')).toBe('/app?x=1');
+    expect(safeNext('/application')).toBe('/app/dashboard');
+    expect(safeNext('/appx')).toBe('/app/dashboard');
+    expect(safeNext('/app/../..')).toBe('/app/dashboard');
+    expect(safeNext('/app/../login')).toBe('/app/dashboard');
+  });
 });
 
 describe('AuthForm', () => {

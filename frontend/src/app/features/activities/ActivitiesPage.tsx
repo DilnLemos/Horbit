@@ -159,7 +159,14 @@ export default function ActivitiesPage() {
           ))}
         </div>
       ) : tasks.data.items.length === 0 ? (
-        filtered ? (
+        page > 0 ? (
+          <EmptyState
+            title="Esta página no tiene actividades"
+            action={<Button onClick={() => update({ page: null })}>Ir a la primera página</Button>}
+          >
+            La lista cambió o el enlace apunta más allá del final.
+          </EmptyState>
+        ) : filtered ? (
           <EmptyState title="Ninguna actividad coincide">Prueba con otros filtros o con otra búsqueda.</EmptyState>
         ) : (
           <EmptyState

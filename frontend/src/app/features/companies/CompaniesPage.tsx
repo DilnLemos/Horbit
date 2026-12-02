@@ -22,7 +22,8 @@ import { CompanyDialog } from './CompanyDialog';
 export default function CompaniesPage() {
   useDocumentTitle('Empresas');
   const [params, setParams] = useSearchParams();
-  const status = (params.get('status') as CompanyStatusFilter | null) ?? 'active';
+  const rawStatus = params.get('status');
+  const status: CompanyStatusFilter = rawStatus === 'archived' || rawStatus === 'all' ? rawStatus : 'active';
   const companies = useCompanies(status);
   const openId = params.get('id');
   const creating = params.get('new') === '1';

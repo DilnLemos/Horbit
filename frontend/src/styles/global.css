@@ -1,9 +1,9 @@
-@import "tailwindcss";
-@import "@fontsource-variable/archivo/wdth.css";
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
 
 /* Tokens de Horbit — ver docs/design/design-system.md */
 @theme {
-  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
 
   --color-ground: #0b1020;
   --color-rail: #10182f;
@@ -122,7 +122,7 @@
     outline-offset: 1px;
     border-color: var(--color-brass);
   }
-  &[aria-invalid="true"] {
+  &[aria-invalid='true'] {
     border-color: var(--color-danger);
   }
   &:disabled {
