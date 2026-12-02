@@ -1,0 +1,125 @@
+# Diseño de base de datos (PostgreSQL 16)
+
+Convenciones: claves `uuid` (generadas en la aplicación, `uuid4`), instantes `timestamptz` en UTC truncados al segundo, dinero `NUMERIC(14,2)`, `created_at`/`updated_at` en todas las tablas de negocio. Toda tabla de negocio tiene `user_id` para filtrar por propietario sin *joins*. Extensiones: `btree_gist`.
+
+## Diagrama
+
+```
+users 1───* sessions
+  │  1───* password_reset_tokens
+  │
+  1───* companies 1───* tasks 1───* time_entries
+  │                         ▲             ▲
+  └──────* planned_events ──┘ (opcional)  └── converted_entry_id (opcional)
+```
+
+## Tablas
+
+### `users`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| email | varchar(254) | único sobre `lower(email)` |
+| password_hash | varchar(255) | Argon2id |
+| full_name | varchar(120) | |
+| document_id | varchar(40) null | cédula/NIT para el PDF |
+| default_hourly_rate | numeric(14,2) | ≥ 0, por defecto 0 |
+| currency | varchar(3) | `COP` \| `USD` \| `EUR`, por defecto `COP` |
+| timezone | varchar(64) | IANA, por defecto `America/Bogota` |
+| preferences | jsonb | `{time_format, week_starts_on, calendar_view}` |
+| created_at, updated_at | timestamptz | |
+
+### `sessions`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| user_id | uuid FK → users ON DELETE CASCADE | índice |
+| token_hash | char(64) | único, `sha256` hex del token |
+| expires_at | timestamptz | |
+| last_seen_at | timestamptz | |
+| user_agent | varchar(255) null | |
+| created_at | timestamptz | |
+
+### `password_reset_tokens`
+| id uuid PK · user_id FK CASCADE · token_hash char(64) único · expires_at · used_at null · created_at |
+
+### `companies`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| user_id | uuid FK CASCADE | índice |
+| name | varchar(120) | único por usuario sobre `lower(name)` |
+| tax_id | varchar(40) null | NIT / identificación |
+| email | varchar(254) null | |
+| description | text null | ≤ 2000 |
+| default_hourly_rate | numeric(14,2) | ≥ 0 |
+| currency | varchar(3) | |
+| color | varchar(7) | `#RRGGBB` de la paleta de Horbit |
+| status | varchar(16) | `active` \| `archived` (CHECK) |
+| archived_at | timestamptz null | |
+| created_at, updated_at | timestamptz | |
+
+### `tasks`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| user_id | uuid FK CASCADE | índice |
+| company_id | uuid FK → companies CASCADE | índice |
+| title | varchar(200) | |
+| description | text null | ≤ 5000 |
+| status | varchar(16) | `pending`\|`in_progress`\|`completed`\|`delivered`\|`cancelled` (CHECK) |
+| hourly_rate | numeric(14,2) null | `null` = hereda la tarifa de la empresa |
+| due_date | date null | fecha prevista de trabajo/entrega |
+| completed_at, delivered_at | timestamptz null | marcas del ciclo de vida |
+| created_at, updated_at | timestamptz | |
+
+### `time_entries`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| user_id | uuid FK CASCADE | |
+| task_id | uuid FK → tasks CASCADE | índice |
+| started_at | timestamptz | |
+| ended_at | timestamptz null | `null` = cronómetro en curso |
+| hourly_rate | numeric(14,2) | **tarifa congelada** al crear el registro |
+| billable | boolean | por defecto `true` |
+| notes | text null | ≤ 2000 |
+| source | varchar(16) | `manual` \| `timer` \| `planned` |
+| created_at, updated_at | timestamptz | |
+
+Restricciones:
+- `CHECK (ended_at IS NULL OR ended_at > started_at)`
+- `CHECK (hourly_rate >= 0)`
+- `UNIQUE (user_id) WHERE ended_at IS NULL` → un cronómetro activo por usuario.
+- `EXCLUDE USING gist (user_id WITH =, tstzrange(started_at, COALESCE(ended_at, 'infinity'::timestamptz), '[)') WITH &&)` → sin solapes.
+- Índice `(user_id, started_at)` para consultas por período.
+
+Duración e importe **no se almacenan**: `duration = ended_at − started_at` (segundos enteros) y el importe se deriva con `app/domain/billing.py` (ADR-006).
+
+### `planned_events`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| user_id | uuid FK CASCADE | |
+| company_id | uuid FK → companies SET NULL, null | |
+| task_id | uuid FK → tasks SET NULL, null | |
+| title | varchar(200) | |
+| notes | text null | |
+| starts_at, ends_at | timestamptz | `CHECK (ends_at > starts_at)` |
+| converted_entry_id | uuid FK → time_entries SET NULL, null | |
+| created_at, updated_at | timestamptz | |
+
+Los eventos planificados **pueden** solaparse entre sí y con registros reales: son estimaciones.
+
+## Reglas de borrado
+
+| Acción | Efecto |
+|---|---|
+| Eliminar usuario | Cascada total |
+| Eliminar empresa | Cascada a tareas → registros; eventos planificados quedan sin empresa/tarea |
+| Eliminar tarea | Cascada a registros; eventos planificados quedan sin tarea |
+| Archivar empresa | No borra nada; oculta la empresa de listas por defecto y bloquea nuevos registros |
+
+## Migraciones
+
+Alembic, una revisión por cambio de esquema, nombres `NNNN_descripcion.py`. `alembic upgrade head` crea todo desde cero; cada migración tiene `downgrade`.

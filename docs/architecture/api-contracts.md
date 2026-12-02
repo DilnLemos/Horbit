@@ -1,0 +1,184 @@
+# Contratos de la API — v1
+
+Base: `/api/v1`. JSON UTF-8. Autenticación por cookie `horbit_session` (ver `security-architecture.md`). La documentación interactiva OpenAPI se sirve en `/api/docs` (solo si `ENVIRONMENT != production`).
+
+## Convenciones
+
+- **Dinero**: string decimal (`"85000.00"`). Nunca `number`.
+- **Duraciones**: enteros en segundos (`duration_seconds`).
+- **Instantes**: ISO 8601 con zona (`2026-03-05T14:00:00-05:00` en la entrada; `…Z` en la salida). El servidor trunca a segundos.
+- **Fechas de calendario**: `YYYY-MM-DD`, interpretadas en la zona del usuario. Rangos `from`/`to` **inclusivos**.
+- **Atribución**: un registro pertenece al día en que inició, en la zona del usuario (ADR-007).
+- **Recurso ajeno o inexistente** → `404`.
+
+### Errores
+
+```json
+{ "error": { "code": "validation_error", "message": "Revisa los campos marcados.",
+             "details": [ { "field": "ended_at", "message": "Debe ser posterior al inicio." } ] } }
+```
+
+| HTTP | `code` típicos |
+|---|---|
+| 400 | `bad_request` |
+| 401 | `not_authenticated`, `invalid_credentials` |
+| 403 | `forbidden_origin` |
+| 404 | `not_found` |
+| 409 | `conflict`, `email_taken`, `company_name_taken`, `timer_already_running`, `time_overlap` |
+| 422 | `validation_error`, `invalid_time_range`, `entry_in_future`, `entry_too_long`, `task_cancelled`, `company_archived`, `confirmation_mismatch` |
+| 429 | `rate_limited` |
+
+## Tipos
+
+```ts
+type Money = string;            // "85000.00"
+type Currency = 'COP' | 'USD' | 'EUR';
+type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'delivered' | 'cancelled';
+
+interface User {
+  id: string; email: string; full_name: string; document_id: string | null;
+  default_hourly_rate: Money; currency: Currency; timezone: string;
+  preferences: { time_format: '24h' | '12h'; week_starts_on: 'monday' | 'sunday';
+                 calendar_view: 'month' | 'week' | 'day' };
+  created_at: string;
+}
+interface CompanyRef { id: string; name: string; color: string; currency: Currency; status: 'active' | 'archived' }
+interface Company extends CompanyRef {
+  tax_id: string | null; email: string | null; description: string | null;
+  default_hourly_rate: Money; archived_at: string | null; created_at: string; updated_at: string;
+  stats: { tasks_count: number; open_tasks_count: number; month_seconds: number; month_amount: Money };
+}
+interface TaskRef { id: string; title: string; status: TaskStatus }
+interface Task extends TaskRef {
+  company: CompanyRef; description: string | null;
+  hourly_rate: Money | null;          // tarifa propia; null = hereda
+  effective_hourly_rate: Money;       // la que se aplicará al próximo registro
+  due_date: string | null; completed_at: string | null; delivered_at: string | null;
+  tracked_seconds: number;            // suma de registros facturables terminados
+  amount: Money;                      // suma de importes redondeados de esos registros
+  entries_count: number; is_running: boolean;
+  first_started_at: string | null; last_ended_at: string | null;
+  created_at: string; updated_at: string;
+}
+interface TimeEntry {
+  id: string; task: TaskRef; company: CompanyRef;
+  started_at: string; ended_at: string | null;          // null = en curso
+  duration_seconds: number | null; amount: Money | null; // null si está en curso
+  hourly_rate: Money; billable: boolean; notes: string | null;
+  source: 'manual' | 'timer' | 'planned'; created_at: string; updated_at: string;
+}
+interface PlannedEvent {
+  id: string; title: string; notes: string | null; starts_at: string; ends_at: string;
+  company: CompanyRef | null; task: TaskRef | null; converted_entry_id: string | null;
+  created_at: string; updated_at: string;
+}
+```
+
+## Salud
+| Método | Ruta | Respuesta |
+|---|---|---|
+| GET | `/api/health` | `200 {"status":"ok"}` (verifica la base de datos) |
+
+## Autenticación — `/auth`
+| Método | Ruta | Cuerpo | Respuesta |
+|---|---|---|---|
+| POST | `/auth/register` | `{email, password, full_name}` | `201 User` + cookie · `409 email_taken` |
+| POST | `/auth/login` | `{email, password}` | `200 User` + cookie · `401 invalid_credentials` · `429` |
+| POST | `/auth/logout` | — | `204`, borra cookie y sesión |
+| GET | `/auth/me` | — | `200 User` · `401` |
+| POST | `/auth/password/forgot` | `{email}` | `202 {message}` (siempre igual) · `429` |
+| POST | `/auth/password/reset` | `{token, password}` | `204` · `422 validation_error` si el token es inválido/expirado |
+| POST | `/auth/password/change` | `{current_password, new_password}` | `204` · `401 invalid_credentials` |
+
+Contraseña: 8–128 caracteres. Nombre: 1–120. Correo válido, normalizado a minúsculas.
+
+## Perfil — `/me`
+| PATCH | `/me` | `{full_name?, document_id?, default_hourly_rate?, currency?, timezone?, preferences?}` | `200 User` |
+
+`timezone` debe ser un identificador IANA válido.
+
+## Empresas — `/companies`
+| Método | Ruta | Cuerpo / query | Respuesta |
+|---|---|---|---|
+| GET | `/companies` | `?status=active\|archived\|all` (def. `active`) | `200 {items: Company[]}` |
+| POST | `/companies` | `{name, tax_id?, email?, description?, default_hourly_rate?, currency?, color?}` | `201 Company` (tarifa y moneda por defecto del usuario; color automático) |
+| GET | `/companies/{id}` | — | `200 Company` |
+| PATCH | `/companies/{id}` | mismos campos, opcionales | `200 Company` |
+| POST | `/companies/{id}/archive` | — | `200 Company` |
+| POST | `/companies/{id}/restore` | — | `200 Company` |
+| DELETE | `/companies/{id}` | `?confirm=<nombre exacto>` | `204` · `422 confirmation_mismatch` |
+
+## Actividades — `/tasks`
+| Método | Ruta | Cuerpo / query | Respuesta |
+|---|---|---|---|
+| GET | `/tasks` | `?company_id&status=a&status=b&q&limit=100&offset=0` | `200 {items: Task[], total}` (orden: `updated_at` desc) |
+| POST | `/tasks` | `{company_id, title, description?, status?, hourly_rate?, due_date?, initial_entry?: {started_at, ended_at, notes?, billable?}}` | `201 Task` (atómico) |
+| GET | `/tasks/{id}` | — | `200 Task` |
+| PATCH | `/tasks/{id}` | `{title?, description?, status?, hourly_rate?, due_date?, company_id?, apply_rate_to_entries?}` | `200 Task` |
+| DELETE | `/tasks/{id}` | — | `204` (borra sus registros) |
+
+`apply_rate_to_entries=true` junto con `hourly_rate` re-tarifica explícitamente los registros terminados de la tarea; sin él, los registros existentes conservan su tarifa.
+
+## Registros de tiempo — `/time-entries`
+| Método | Ruta | Cuerpo / query | Respuesta |
+|---|---|---|---|
+| GET | `/time-entries` | `?from&to&company_id&task_id&limit=500` | `200 {items: TimeEntry[]}` (orden: `started_at` desc) |
+| POST | `/time-entries` | `{task_id, started_at, ended_at, notes?, billable?, hourly_rate?}` | `201 TimeEntry` |
+| PATCH | `/time-entries/{id}` | `{task_id?, started_at?, ended_at?, notes?, billable?, hourly_rate?}` | `200 TimeEntry` |
+| DELETE | `/time-entries/{id}` | — | `204` |
+| POST | `/time-entries/quote` | `{task_id, started_at, ended_at, hourly_rate?}` | `200 {duration_seconds, hourly_rate, amount, currency}` |
+
+Validaciones: `ended_at > started_at`; duración ≤ 24 h; `ended_at` ≤ ahora + 5 min; sin solape con otros registros del usuario; tarea no cancelada; empresa no archivada (para crear).
+
+## Cronómetro — `/timer`
+| Método | Ruta | Cuerpo | Respuesta |
+|---|---|---|---|
+| GET | `/timer` | — | `200 {entry: TimeEntry \| null, server_time}` |
+| POST | `/timer/start` | `{task_id}` o `{company_id, title}` · `notes?` | `201 TimeEntry` · `409 timer_already_running` |
+| POST | `/timer/stop` | `{ended_at?}` (corrección manual) | `200 TimeEntry` · `404` si no hay cronómetro |
+| POST | `/timer/discard` | — | `204` (descarta el cronómetro sin guardar) |
+
+## Planificación y calendario
+| Método | Ruta | Cuerpo / query | Respuesta |
+|---|---|---|---|
+| GET | `/planned-events` | `?from&to` | `200 {items: PlannedEvent[]}` |
+| POST | `/planned-events` | `{title, starts_at, ends_at, notes?, company_id?, task_id?}` | `201 PlannedEvent` |
+| PATCH | `/planned-events/{id}` | campos opcionales | `200 PlannedEvent` |
+| DELETE | `/planned-events/{id}` | — | `204` |
+| POST | `/planned-events/{id}/convert` | `{mode: 'log' \| 'start_timer', task_id?, company_id?}` | `201 {event: PlannedEvent, entry: TimeEntry}` |
+| GET | `/calendar` | `?from&to` (máx. 62 días) | `200 {planned: PlannedEvent[], entries: TimeEntry[]}` (por solape con el rango) |
+
+`convert`: la tarea se resuelve como `event.task` → `body.task_id` → nueva tarea con el título del evento en `event.company` o `body.company_id`. `log` crea un registro con el horario planificado (no permitido si el evento aún no termina); `start_timer` inicia el cronómetro ahora.
+
+## Dashboard
+| GET | `/dashboard` | `?from&to` (por defecto: mes actual; máx. 366 días) |
+
+```ts
+{ period: {from, to},
+  kpis: { today_seconds, week_seconds, month_seconds },
+  totals: { duration_seconds, entries_count, amounts: {currency, amount}[] },
+  tasks_by_status: Record<TaskStatus, number>,
+  daily: {date, duration_seconds}[],
+  by_company: {company: CompanyRef, duration_seconds, amount}[],
+  upcoming: PlannedEvent[],      // próximos 5 desde ahora
+  running: TimeEntry | null }
+```
+
+## Reportes
+| Método | Ruta | Query | Respuesta |
+|---|---|---|---|
+| GET | `/reports` | `company_id, from, to` (máx. 366 días) | `200 Report` |
+| GET | `/reports/pdf` | `company_id, from, to` | `200 application/pdf` (descarga) |
+
+```ts
+interface Report {
+  company: Company; professional: { full_name, email, document_id };
+  period: { from, to }; generated_at: string; currency: Currency; timezone: string;
+  entries: { id, task_id, task_title, task_description, date, started_at, ended_at,
+             duration_seconds, hourly_rate, amount }[];        // orden cronológico
+  tasks: { task_id, title, status, entries_count, duration_seconds, rates: Money[], amount }[];
+  totals: { tasks_count, entries_count, duration_seconds, amount };
+}
+```
+
+Incluye solo registros terminados, facturables, de tareas no canceladas, atribuidos al período por su inicio.

@@ -1,0 +1,123 @@
+# Registro de decisiones de arquitectura (ADR)
+
+Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salvo que se indique.
+
+---
+
+## ADR-001 — Monolito modular con `/frontend` y `/backend` separados
+
+**Contexto.** La misión exige una arquitectura monolítica modular, sin microservicios, con frontend y backend separados.
+**Decisión.** Un único servicio backend (API REST) organizado por módulos de dominio (`auth`, `companies`, `tasks`, `time_entries`, `planning`, `dashboard`, `reports`, `users`) y un frontend estático que solo consume la API.
+**Consecuencias.** Un despliegue, una base de datos, transacciones locales. Los módulos solo se comunican mediante funciones de servicio explícitas, no accediendo a tablas ajenas desde routers.
+
+---
+
+## ADR-002 — Backend: FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL (frente a NestJS)
+
+**Contexto.** Se evaluaron dos opciones.
+
+| Criterio | FastAPI + Python | NestJS + TypeScript |
+|---|---|---|
+| Precisión monetaria | `decimal.Decimal` nativo, exacto, con modos de redondeo de la librería estándar | `number` es binario; requiere `decimal.js`/`big.js` y disciplina en todo el código |
+| Validación | Pydantic v2 (rápida, tipada, errores claros) integrada en el router | `class-validator` + DTOs; más ceremonia |
+| ORM y migraciones | SQLAlchemy 2 (tipado, maduro) + Alembic (migraciones versionadas de referencia) | Prisma/TypeORM; Prisma no expresa bien restricciones de exclusión (`EXCLUDE USING gist`) |
+| Generación de PDF | ReportLab: puro Python, paginación y tablas con encabezado repetido, sin navegador | Puppeteer (Chromium pesado) o pdfkit (bajo nivel) |
+| Testing | pytest + TestClient, fixtures simples, DB real | Jest + supertest, más configuración |
+| Complejidad | Baja: funciones, dependencias por inyección ligera | Alta: módulos, providers, decoradores |
+| Seguridad | Argon2 (`argon2-cffi`), cookies vía Starlette | Equivalente con más dependencias |
+| Largo plazo SaaS | Ecosistema maduro; tipado con mypy | Monorepo TS compartiendo tipos (ventaja real) |
+
+**Decisión.** FastAPI. La precisión de dinero/tiempo es el corazón del producto y Python la resuelve con la librería estándar; PostgreSQL + SQLAlchemy permite declarar restricciones fuertes (exclusión de solapes, índice único parcial del cronómetro). La desventaja (no compartir tipos con el frontend) se mitiga con contratos documentados en `api-contracts.md` y tipos TypeScript escritos a partir de ellos.
+**Consecuencias.** Dos lenguajes en el repo. El backend usa acceso síncrono a la base de datos (psycopg 3); FastAPI lo ejecuta en su pool de hilos, suficiente para la escala del MVP.
+
+---
+
+## ADR-003 — Frontend: Astro (salida estática) + isla React SPA + Tailwind v4
+
+**Contexto.** La skill `setup-web` fija Astro + React + TypeScript + Tailwind + GSAP con salida estática.
+**Decisión.**
+- Astro genera páginas estáticas: landing (`/`, con SEO y animación GSAP), autenticación (`/login`, `/register`, `/forgot-password`, `/reset-password`) y el *shell* de la aplicación (`/app/*`).
+- La aplicación autenticada es una **isla React** (`client:only`) con `react-router` y TanStack Query, para que el cronómetro global y la caché de datos sobrevivan a la navegación interna.
+- Las rutas `/app/<sección>` se prerenderizan con `getStaticPaths`; los detalles usan parámetros de consulta (`/app/companies?id=…`) para que cualquier URL funcione al recargar en un hosting estático.
+- Formularios: `react-hook-form` + `zod` (validación de UX). Iconos: `lucide-react`.
+- Gráficos y calendario propios en SVG/CSS: control total del diseño, sin dependencias pesadas, y soporte correcto de la zona horaria del usuario (FullCalendar requiere plugins extra para zonas nombradas).
+**Consecuencias.** Sin SSR para la app (no aporta: el contenido es privado). La landing sí es HTML estático indexable.
+
+---
+
+## ADR-004 — Sesiones con cookie HttpOnly y token opaco en base de datos
+
+**Contexto.** Se necesita persistencia de sesión, cierre de sesión real y revocación.
+**Decisión.** Token aleatorio de 256 bits en cookie `horbit_session` (`HttpOnly`, `SameSite=Lax`, `Secure` en producción, 30 días). En base de datos solo se guarda `sha256(token)`. Cerrar sesión borra la fila; cambiar o restablecer la contraseña revoca las demás sesiones.
+**Por qué no JWT.** Un JWT no se puede revocar sin lista negra; aquí no hay múltiples servicios que necesiten verificar sin estado.
+**CSRF.** `SameSite=Lax` + verificación de `Origin` en métodos que modifican + cuerpos exclusivamente JSON. Ver `security-architecture.md`.
+
+---
+
+## ADR-005 — Mismo origen: el frontend llama a `/api` relativo
+
+**Decisión.** En desarrollo el servidor de Astro hace *proxy* de `/api` → `http://localhost:8000`. En producción, un proxy inverso (Caddy/nginx) sirve `frontend/dist` y redirige `/api` al backend. Así la cookie es de primera parte y no hace falta CORS con credenciales. CORS queda configurable por variable de entorno para despliegues en orígenes distintos.
+
+---
+
+## ADR-006 — Dinero: `NUMERIC(14,2)` para tarifas, `Decimal` y redondeo por registro
+
+**Decisión.**
+- Tarifas: `NUMERIC(14,2)`, `Decimal` en Python, serializadas como **string** en JSON (nunca `float`).
+- Importe de un registro = `tarifa × segundos / 3600`, calculado en `Decimal` con precisión completa y redondeado **una sola vez** a la unidad mínima de la moneda (`COP` = 0 decimales, `USD`/`EUR` = 2) con `ROUND_HALF_UP`.
+- Totales = suma de importes de registro **ya redondeados**, para que la suma de las filas del reporte/PDF sea exactamente el total.
+- Los importes no se almacenan: se derivan de `segundos` y `tarifa congelada`, que sí se almacenan. Una única función (`app/domain/billing.py`) es la fuente de verdad.
+**Consecuencias.** No hay importes desactualizados en base de datos. Las agregaciones se calculan en Python (volumen del MVP: cientos de registros por mes).
+
+---
+
+## ADR-007 — Tiempo: UTC en base de datos, días según la zona del usuario, atribución por inicio
+
+**Decisión.**
+- Todos los instantes son `timestamptz`, truncados al segundo. Las duraciones son enteros de segundos (sin redondeo previo).
+- La zona del usuario (`America/Bogota` por defecto) define dónde empiezan y terminan días, semanas y meses.
+- Un registro pertenece al día **en que inició** (atribución por inicio). Un trabajo de 22:00 a 02:00 cuenta 4 h el día que empezó, tanto en dashboard como en reportes, para que ambos coincidan siempre.
+- El frontend convierte entradas de fecha/hora "de pared" a instantes con desplazamiento usando la zona del usuario.
+
+---
+
+## ADR-008 — Un único ciclo de vida de estado para actividades
+
+**Contexto.** Se pidió evaluar separar "estado de ejecución" de "estado de entrega".
+**Decisión.** Un solo campo `status` con `pending → in_progress → completed → delivered` y `cancelled`, más `delivered_at` y `completed_at` como marcas de tiempo. Cualquier transición está permitida (el usuario puede reabrir), pero las marcas se ajustan al cambiar.
+**Por qué.** Separar los campos produce combinaciones inválidas ("entregada" pero "pendiente") que habría que prohibir, con lo que el resultado vuelve a ser lineal. El caso real ("completé pero aún no entrego") ya se expresa con `completed` vs. `delivered`.
+**Reglas derivadas.** Iniciar un cronómetro en una actividad `pending` la pasa a `in_progress`. No se pueden registrar horas en actividades `cancelled`; sus registros se excluyen de reportes y dashboard.
+
+---
+
+## ADR-009 — Integridad de tiempo en la base de datos
+
+**Decisión.**
+- `CHECK (ended_at IS NULL OR ended_at > started_at)`.
+- Índice único parcial `(user_id) WHERE ended_at IS NULL`: como máximo un cronómetro activo por usuario.
+- Restricción de exclusión `EXCLUDE USING gist (user_id WITH =, tstzrange(started_at, COALESCE(ended_at, 'infinity')) WITH &&)` (extensión `btree_gist`): un usuario no puede tener dos registros que se solapen, así no se cuenta dos veces el mismo tiempo.
+- El servicio valida lo mismo antes de escribir para devolver mensajes claros; la base de datos es la última línea de defensa ante condiciones de carrera.
+
+---
+
+## ADR-010 — Recuperación de contraseña por SMTP; Mailpit en local
+
+**Decisión.** Tokens aleatorios de un solo uso (se guarda solo su hash), válidos 60 minutos. El correo se envía por SMTP configurable (`SMTP_*`). En local, `docker compose` levanta **Mailpit** (gratuito) para ver los correos en `http://localhost:8025`. Si no hay SMTP configurado, el enlace se escribe en el log del servidor (solo para desarrollo). La respuesta de "olvidé mi contraseña" es siempre la misma para no revelar qué correos existen.
+
+---
+
+## ADR-011 — PDF con ReportLab en el backend
+
+**Decisión.** El backend genera el PDF (dueño de los cálculos) con ReportLab Platypus: tabla con encabezado repetido en cada página, numeración "Página X de Y", logotipo vectorial de Horbit dibujado en código y aviso legal de que no es factura electrónica. El PDF usa los mismos datos que el reporte JSON (`build_report`), así ambos coinciden por construcción.
+
+---
+
+## ADR-012 — Pruebas con PostgreSQL real
+
+**Decisión.** Las pruebas de backend corren contra una base `horbit_test` en el mismo PostgreSQL de Docker, recreada por Alembic al iniciar la sesión de pruebas y limpiada entre pruebas. No se usa SQLite: las restricciones de exclusión, `timestamptz` y `NUMERIC` deben probarse en el motor real.
+
+---
+
+## ADR-013 — Equipo multiagente
+
+**Decisión.** El proceso principal asume Product Manager, Arquitecto, UX/UI, Backend, Frontend e Integración (un solo autor coherente para el código). Los roles cuya independencia es su valor —**Code Reviewer**, **Security Auditor** y **Blind Validator**— se ejecutan como subagentes reales de Claude Code, sin acceso a las conclusiones del autor, y pueden rechazar trabajo. Ver `docs/team/agents.md`.
