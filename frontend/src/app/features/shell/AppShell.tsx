@@ -30,7 +30,7 @@ const NAV = [
 ];
 
 function railLinkClass({ isActive }: { isActive: boolean }) {
-  return `group flex h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors duration-120 ${
+  return `touch-target group flex h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors duration-120 ${
     isActive ? 'bg-raised font-semibold text-ink' : 'text-ink-2 hover:bg-surface hover:text-ink'
   }`;
 }

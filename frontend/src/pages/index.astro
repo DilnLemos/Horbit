@@ -105,13 +105,13 @@ const steps = [
     <!-- Hero -->
     <section class="hero relative overflow-hidden" aria-labelledby="hero-title">
       <div
-        class="mx-auto grid min-h-[calc(100svh-4rem)] max-w-[1200px] items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16"
+        class="mx-auto grid min-h-[calc(100svh-4rem)] max-w-[1200px] items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16"
       >
         <div class="flex flex-col items-start" data-enter>
           <h1
             id="hero-title"
-            class="enter text-[clamp(2.5rem,5.6vw,4.75rem)] leading-[0.98] font-semibold tracking-[-0.035em]"
-            style="font-stretch: 92%"
+            class="enter text-[clamp(2.25rem,4.4vw,4rem)] leading-[0.98] font-extrabold tracking-[-0.036em]"
+            style="font-stretch: 112%"
           >
             Registro de horas y cuentas de cobro para independientes
           </h1>
@@ -124,9 +124,9 @@ const steps = [
             <a href="#como-funciona" class="btn btn-secondary h-12 px-6 text-base">Ver cómo funciona</a>
           </div>
           <ul class="enter mt-10 flex flex-wrap gap-x-6 gap-y-2 text-[0.875rem] text-ink-3">
-            <li class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-brass" aria-hidden="true"></span>COP, USD y EUR</li>
-            <li class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-brass" aria-hidden="true"></span>Hora de Colombia por defecto</li>
-            <li class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-brass" aria-hidden="true"></span>Formato $ 1.250.000</li>
+            <li class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-ink-3" aria-hidden="true"></span>COP, USD y EUR</li>
+            <li class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-ink-3" aria-hidden="true"></span>Hora de Colombia por defecto</li>
+            <li class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-ink-3" aria-hidden="true"></span>Formato $ 1.250.000</li>
           </ul>
         </div>
         <div class="relative" data-hero-visual>
@@ -150,7 +150,7 @@ const steps = [
     <section id="como-funciona" class="scroll-mt-16 border-t border-line/70" aria-labelledby="producto-title" data-moment>
       <div class="mx-auto flex min-h-[100svh] max-w-[1200px] flex-col justify-center gap-10 px-5 py-20 sm:px-8">
         <div class="grid gap-4 lg:grid-cols-2 lg:items-end">
-          <h2 id="producto-title" class="text-[clamp(2rem,3.6vw,3rem)] leading-[1.02] font-semibold tracking-[-0.03em]">
+          <h2 id="producto-title" class="text-[clamp(2rem,3.6vw,3rem)] leading-[1.05] font-extrabold tracking-[-0.03em]">
             Tu semana de trabajo en una sola vista
           </h2>
           <p class="max-w-[32rem] text-[1.0625rem] text-ink-2 lg:justify-self-end">
@@ -165,13 +165,13 @@ const steps = [
     <!-- Tres pasos -->
     <section class="border-t border-line/70 bg-rail" aria-labelledby="pasos-title">
       <div class="mx-auto flex min-h-[100svh] max-w-[1200px] flex-col justify-center gap-12 px-5 py-20 sm:px-8">
-        <h2 id="pasos-title" class="max-w-[40rem] text-[clamp(2rem,3.6vw,3rem)] leading-[1.02] font-semibold tracking-[-0.03em]">
+        <h2 id="pasos-title" class="max-w-[40rem] text-[clamp(2rem,3.6vw,3rem)] leading-[1.05] font-extrabold tracking-[-0.03em]">
           Tres pasos del plan al pago
         </h2>
         <ol class="grid gap-5 lg:grid-cols-3">
           {
             steps.map((step, i) => (
-              <li class="step-card flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6 md:flex-row md:items-center lg:flex-col lg:items-stretch">
+              <li class="flex flex-col gap-6 border-t border-line pt-6 md:flex-row md:items-center lg:flex-col lg:items-stretch">
                 <div class="flex min-h-[200px] items-center justify-center rounded-xl border border-line bg-ground p-5 md:w-[55%] md:shrink-0 lg:w-auto" aria-hidden="true">
                   {i === 0 && (
                     <div class="w-full max-w-[240px]">
@@ -202,7 +202,7 @@ const steps = [
                     <div class="w-full max-w-[240px]">
                       <div class="flex justify-between border-b border-line pb-2 text-[0.8125rem]">
                         <span class="text-ink-2">Total noviembre</span>
-                        <span class="tnum font-semibold text-brass-light">$ 4.821.250</span>
+                        <span class="tnum font-semibold text-brass-light">$ 4.821.000</span>
                       </div>
                       <p class="mt-4 inline-flex items-center gap-2 rounded-md bg-brass px-3 py-2 text-[0.75rem] font-semibold text-on-brass">
                         <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -230,7 +230,7 @@ const steps = [
         class="mx-auto grid min-h-[100svh] max-w-[1200px] items-center gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16"
       >
         <div>
-          <h2 id="cobro-title" class="text-[clamp(2rem,3.6vw,3rem)] leading-[1.02] font-semibold tracking-[-0.03em]">
+          <h2 id="cobro-title" class="text-[clamp(2rem,3.6vw,3rem)] leading-[1.05] font-extrabold tracking-[-0.03em]">
             Cuenta de cobro en PDF, lista para enviar
           </h2>
           <p class="mt-5 max-w-[30rem] text-[1.0625rem] text-ink-2">
@@ -241,7 +241,7 @@ const steps = [
             Es un soporte de actividades: no reemplaza la factura electrónica.
           </p>
         </div>
-        <div class="paper mx-auto w-full max-w-[520px] rounded-lg bg-[#F7F5F0] p-7 text-[#1B2033] sm:p-9" role="img" aria-label="Ejemplo de cuenta de cobro en PDF con resumen por actividad y un total de 4.821.250 pesos.">
+        <div class="paper mx-auto w-full max-w-[520px] rounded-lg bg-[#F7F5F0] p-7 text-[#1B2033] sm:p-9" role="img" aria-label="Ejemplo de cuenta de cobro en PDF con resumen por actividad y un total de 4.821.000 pesos.">
           <div aria-hidden="true">
             <div class="flex items-start justify-between gap-4 border-b border-[#D8D4CA] pb-4">
               <div>
@@ -261,12 +261,12 @@ const steps = [
               <tbody class="tnum">
                 <tr class="border-t border-[#E4E0D6]"><td class="py-2">Rediseño de la tienda en línea</td><td class="py-2 text-right">38:30</td><td class="py-2 text-right">$ 3.465.000</td></tr>
                 <tr class="border-t border-[#E4E0D6]"><td class="py-2">Mantenimiento mensual</td><td class="py-2 text-right">9:15</td><td class="py-2 text-right">$ 832.500</td></tr>
-                <tr class="border-t border-[#E4E0D6]"><td class="py-2">Fotografía de producto</td><td class="py-2 text-right">5:49</td><td class="py-2 text-right">$ 523.750</td></tr>
+                <tr class="border-t border-[#E4E0D6]"><td class="py-2">Fotografía de producto</td><td class="py-2 text-right">5:49</td><td class="py-2 text-right">$ 523.500</td></tr>
               </tbody>
             </table>
             <div class="mt-3 flex items-baseline justify-between border-t-2 border-[#1B2033] pt-3">
               <span class="font-semibold">Total</span>
-              <span class="tnum text-[1.25rem] font-semibold">$ 4.821.250</span>
+              <span class="tnum text-[1.25rem] font-semibold">$ 4.821.000</span>
             </div>
             <p class="mt-6 text-[0.625rem] leading-snug text-[#6B7085]">
               Este documento es un soporte de actividades. No es una factura electrónica ni un documento tributario oficial.
@@ -279,7 +279,7 @@ const steps = [
     <!-- Preguntas -->
     <section id="preguntas" class="scroll-mt-16 border-t border-line/70 bg-rail" aria-labelledby="faq-title">
       <div class="mx-auto grid min-h-[100svh] max-w-[1200px] content-center gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-        <h2 id="faq-title" class="text-[clamp(2rem,3.6vw,3rem)] leading-[1.02] font-semibold tracking-[-0.03em]">
+        <h2 id="faq-title" class="text-[clamp(2rem,3.6vw,3rem)] leading-[1.05] font-extrabold tracking-[-0.03em]">
           Preguntas frecuentes
         </h2>
         <div class="divide-y divide-line border-y border-line">
@@ -312,8 +312,8 @@ const steps = [
       <div class="mx-auto flex min-h-[70svh] max-w-[1200px] flex-col items-start justify-center px-5 py-24 sm:px-8">
         <h2
           id="cierre-title"
-          class="text-[clamp(3rem,8vw,7rem)] leading-[0.92] font-semibold tracking-[-0.045em]"
-          style="font-stretch: 85%"
+          class="text-[clamp(2.75rem,7vw,var(--text-display))] leading-(--text-display--line-height) font-extrabold tracking-(--text-display--letter-spacing)"
+          style="font-stretch: 112%"
         >
           Cada hora tiene valor.
         </h2>

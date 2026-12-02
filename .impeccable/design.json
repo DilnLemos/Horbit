@@ -1,0 +1,674 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T11:04:42+00:00",
+  "title": "Design System: Horbit",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Suelo de tinta",
+        "canonical": "#0b1020",
+        "tonalRamp": [
+          "#1d2130",
+          "#2a3456",
+          "#324580",
+          "#3b55ab",
+          "#6079c8",
+          "#95a3d0",
+          "#c8cedf",
+          "#f0f1f4"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Raíl nocturno",
+        "canonical": "#10182f",
+        "tonalRamp": [
+          "#1d2230",
+          "#2a3556",
+          "#324681",
+          "#3a57ab",
+          "#5f7ac9",
+          "#94a4d1",
+          "#c8cedf",
+          "#f0f1f4"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Superficie",
+        "canonical": "#131b31",
+        "tonalRamp": [
+          "#1e222f",
+          "#2c3753",
+          "#36497d",
+          "#405ba5",
+          "#657ec3",
+          "#97a6ce",
+          "#c9cfde",
+          "#f1f1f4"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Elevado",
+        "canonical": "#1a2440",
+        "tonalRamp": [
+          "#1e222e",
+          "#2d3753",
+          "#37497b",
+          "#425ca3",
+          "#677ec1",
+          "#99a6cc",
+          "#cacfde",
+          "#f1f1f4"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "canonical": "#202b4a",
+        "tonalRamp": [
+          "#1f232e",
+          "#2e3751",
+          "#394a79",
+          "#455da0",
+          "#6980be",
+          "#9aa7cb",
+          "#cacfdd",
+          "#f1f2f4"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Regla",
+        "canonical": "#222b45",
+        "tonalRamp": [
+          "#20232d",
+          "#31384f",
+          "#3e4c75",
+          "#4c609a",
+          "#7082b8",
+          "#9ea8c7",
+          "#ccd0dc",
+          "#f1f2f4"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Regla fuerte",
+        "canonical": "#334063",
+        "tonalRamp": [
+          "#20232c",
+          "#31394e",
+          "#404d73",
+          "#4e6297",
+          "#7284b6",
+          "#9faac6",
+          "#ccd0db",
+          "#f1f2f3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#e9ecf5",
+        "tonalRamp": [
+          "#1f232d",
+          "#2f3750",
+          "#3b4a77",
+          "#485d9e",
+          "#6c80bc",
+          "#9ca7c9",
+          "#cbcfdc",
+          "#f1f2f4"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Tinta secundaria",
+        "canonical": "#aeb6cc",
+        "tonalRamp": [
+          "#22242b",
+          "#363b4a",
+          "#47516c",
+          "#59678d",
+          "#7c89ac",
+          "#a5acc0",
+          "#ced1d9",
+          "#f1f2f3"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Tinta apagada",
+        "canonical": "#8c95b0",
+        "tonalRamp": [
+          "#23242a",
+          "#373c48",
+          "#4a5268",
+          "#5d6888",
+          "#808aa8",
+          "#a7adbe",
+          "#cfd1d8",
+          "#f2f2f3"
+        ]
+      },
+      "on-brass": {
+        "role": "neutral",
+        "displayName": "Texto sobre latón",
+        "canonical": "#1a1306",
+        "tonalRamp": [
+          "#322a1a",
+          "#5c4824",
+          "#8b6827",
+          "#ba882b",
+          "#d7a851",
+          "#d9be8c",
+          "#e2d8c5",
+          "#f5f3f0"
+        ]
+      },
+      "brass": {
+        "role": "primary",
+        "displayName": "Latón",
+        "canonical": "#d9a441",
+        "tonalRamp": [
+          "#332a19",
+          "#5e4922",
+          "#8f6924",
+          "#bf8a26",
+          "#dbaa4d",
+          "#dbbf8a",
+          "#e3d8c4",
+          "#f5f3f0"
+        ]
+      },
+      "brass-light": {
+        "role": "primary",
+        "displayName": "Latón claro",
+        "canonical": "#f0c878",
+        "tonalRamp": [
+          "#362b17",
+          "#634c1c",
+          "#9a6f19",
+          "#cf9117",
+          "#eab03e",
+          "#e3c382",
+          "#e6dac1",
+          "#f5f3ef"
+        ]
+      },
+      "brass-deep": {
+        "role": "primary",
+        "displayName": "Latón profundo",
+        "canonical": "#3a2c12",
+        "tonalRamp": [
+          "#30291c",
+          "#574728",
+          "#84662f",
+          "#af8536",
+          "#cca55c",
+          "#d3bc92",
+          "#e0d7c7",
+          "#f4f3f0"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Peligro",
+        "canonical": "#f2726f",
+        "tonalRamp": [
+          "#361716",
+          "#651c1b",
+          "#9c1916",
+          "#d21713",
+          "#ed3f3b",
+          "#e6827f",
+          "#e7c1c0",
+          "#f5efef"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Éxito",
+        "canonical": "#5fcb8f",
+        "tonalRamp": [
+          "#1d3025",
+          "#29563d",
+          "#308255",
+          "#38ad6c",
+          "#5dca8e",
+          "#93d2af",
+          "#c8e0d2",
+          "#f0f4f2"
+        ]
+      },
+      "info": {
+        "role": "tertiary",
+        "displayName": "Información",
+        "canonical": "#7c9cff",
+        "tonalRamp": [
+          "#131c39",
+          "#13296c",
+          "#0930aa",
+          "#0038e6",
+          "#295dff",
+          "#7593f0",
+          "#bcc8eb",
+          "#eef0f6"
+        ]
+      },
+      "company-1": {
+        "role": "secondary",
+        "displayName": "Azul órbita",
+        "canonical": "#7c9cff",
+        "tonalRamp": [
+          "#131c39",
+          "#13296c",
+          "#0930aa",
+          "#0038e6",
+          "#295dff",
+          "#7593f0",
+          "#bcc8eb",
+          "#eef0f6"
+        ]
+      },
+      "company-2": {
+        "role": "secondary",
+        "displayName": "Turquesa",
+        "canonical": "#4fd1c5",
+        "tonalRamp": [
+          "#1b312f",
+          "#265a55",
+          "#2a8880",
+          "#30b6aa",
+          "#55d3c7",
+          "#8fd6d0",
+          "#c6e1df",
+          "#f0f4f4"
+        ]
+      },
+      "company-3": {
+        "role": "secondary",
+        "displayName": "Ámbar",
+        "canonical": "#f6ad55",
+        "tonalRamp": [
+          "#372815",
+          "#684318",
+          "#a16011",
+          "#da7c0c",
+          "#f49d34",
+          "#eab87b",
+          "#e9d6bf",
+          "#f6f3ef"
+        ]
+      },
+      "company-4": {
+        "role": "secondary",
+        "displayName": "Rosa",
+        "canonical": "#f687b3",
+        "tonalRamp": [
+          "#371623",
+          "#661938",
+          "#9e144b",
+          "#d5105e",
+          "#f03881",
+          "#e77ea8",
+          "#e8c0cf",
+          "#f6eff2"
+        ]
+      },
+      "company-5": {
+        "role": "secondary",
+        "displayName": "Lima",
+        "canonical": "#9ae66e",
+        "tonalRamp": [
+          "#233419",
+          "#375f20",
+          "#4a9221",
+          "#5dc422",
+          "#80df48",
+          "#a7de87",
+          "#cfe4c3",
+          "#f2f5f0"
+        ]
+      },
+      "company-6": {
+        "role": "secondary",
+        "displayName": "Violeta",
+        "canonical": "#b794f4",
+        "tonalRamp": [
+          "#221736",
+          "#361b64",
+          "#48189b",
+          "#5915d0",
+          "#7c3deb",
+          "#a581e4",
+          "#cec1e7",
+          "#f1eff5"
+        ]
+      },
+      "company-7": {
+        "role": "secondary",
+        "displayName": "Coral",
+        "canonical": "#fc8181",
+        "tonalRamp": [
+          "#381414",
+          "#6a1515",
+          "#a60d0d",
+          "#e00505",
+          "#fa2e2e",
+          "#ed7878",
+          "#eabdbd",
+          "#f6efef"
+        ]
+      },
+      "company-8": {
+        "role": "secondary",
+        "displayName": "Celeste",
+        "canonical": "#63b3ed",
+        "tonalRamp": [
+          "#172935",
+          "#1c4563",
+          "#1a6399",
+          "#1881ce",
+          "#3fa1e9",
+          "#82bae3",
+          "#c1d7e6",
+          "#eff3f5"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papel de la cuenta de cobro",
+        "canonical": "#f7f5f0",
+        "tonalRamp": [
+          "#2c2920",
+          "#4d4632",
+          "#726441",
+          "#968250",
+          "#b4a273",
+          "#c5baa0",
+          "#dbd7cd",
+          "#f3f3f1"
+        ]
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Tinta del papel",
+        "canonical": "#1b2033",
+        "tonalRamp": [
+          "#20232c",
+          "#32384d",
+          "#414b72",
+          "#4f5e96",
+          "#7381b5",
+          "#a0a8c5",
+          "#cccfdb",
+          "#f1f2f3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Titular del héroe de la portada: 800, expandido al 112 %, tracking −0,036em."
+      },
+      "display-close": {
+        "displayName": "Display de cierre",
+        "purpose": "Lema de cierre de la portada: 800, expandido al 112 %, hasta 96 px (--text-display)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Títulos de sección de la portada."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Título de pantalla en la app."
+      },
+      "title-sm": {
+        "displayName": "Title pequeño",
+        "purpose": "Diálogos, estados vacíos, aviso de bienvenida."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto base de la app (15 px)."
+      },
+      "body-sm": {
+        "displayName": "Body pequeño",
+        "purpose": "Metadatos, etiquetas de campo, ayudas, píldoras."
+      },
+      "label": {
+        "displayName": "Label caps",
+        "purpose": "Encabezados de tabla, títulos de panel, nombres de KPI; mayúsculas en ancho 115 %."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "KPI y cronómetro de la barra lateral, tabulares."
+      },
+      "numeral-timer": {
+        "displayName": "Numeral del cronómetro",
+        "purpose": "Pantalla del cronómetro en móvil."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 12px 32px -8px rgb(2 5 15 / 0.55)",
+        "purpose": "Diálogos, avisos y etiquetas emergentes."
+      },
+      {
+        "name": "dialog-backdrop",
+        "value": "rgb(5 8 18 / 0.72)",
+        "purpose": "Telón del diálogo nativo (color de fondo, no sombra)."
+      },
+      {
+        "name": "product-frame",
+        "value": "0 40px 80px -32px rgb(2 5 15 / 0.8)",
+        "purpose": "Solo la maqueta de la app en la portada."
+      },
+      {
+        "name": "block-edge",
+        "value": "0 1px 0 rgb(0 0 0 / 0.25)",
+        "purpose": "Bloques trabajados del calendario."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Curva única del sistema, también como CustomEase de GSAP."
+      },
+      {
+        "name": "duration-fast",
+        "value": "120ms",
+        "purpose": "Hover, presión, campos."
+      },
+      {
+        "name": "duration-base",
+        "value": "180ms",
+        "purpose": "Avisos, subrayado de enlaces, icono de preguntas."
+      },
+      {
+        "name": "duration-slow",
+        "value": "240ms",
+        "purpose": "Entrada del diálogo (translateY 8px, scale 0.98)."
+      },
+      {
+        "name": "pulse-live",
+        "value": "2s ease-in-out infinite",
+        "purpose": "Punto «en marcha»; solo con motion-safe."
+      },
+      {
+        "name": "hero-enter",
+        "value": "600ms, escalonado 70ms",
+        "purpose": "Entrada única del héroe de la portada."
+      },
+      {
+        "name": "ephemeris-draw",
+        "value": "scaleX 700ms, escalonado 35ms, ScrollTrigger once",
+        "purpose": "Momento GSAP del marco de producto en la portada."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms en animaciones y transiciones",
+        "purpose": "prefers-reduced-motion: reduce; el estado final queda visible."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "La acción principal de cada pantalla, en latón.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Iniciar cronómetro</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font-family:var(--font-sans,'Archivo Variable',sans-serif);font-size:15px;font-weight:600;border:1px solid transparent;cursor:pointer;transition:background-color 120ms cubic-bezier(0.22,1,0.36,1),border-color 120ms cubic-bezier(0.22,1,0.36,1),color 120ms cubic-bezier(0.22,1,0.36,1),transform 120ms cubic-bezier(0.22,1,0.36,1);} .ds-btn:active{transform:scale(0.97);} .ds-btn:focus-visible{outline:2px solid #d9a441;outline-offset:2px;} .ds-btn:disabled{opacity:.5;pointer-events:none;} .ds-btn-primary{background:var(--color-brass,#d9a441);color:var(--color-on-brass,#1a1306);} .ds-btn-primary:hover{background:var(--color-brass-light,#f0c878);}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acciones de apoyo junto a la principal.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Registrar horas</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font-family:var(--font-sans,'Archivo Variable',sans-serif);font-size:15px;font-weight:600;border:1px solid transparent;cursor:pointer;transition:background-color 120ms cubic-bezier(0.22,1,0.36,1),border-color 120ms cubic-bezier(0.22,1,0.36,1),color 120ms cubic-bezier(0.22,1,0.36,1),transform 120ms cubic-bezier(0.22,1,0.36,1);} .ds-btn:active{transform:scale(0.97);} .ds-btn:focus-visible{outline:2px solid #d9a441;outline-offset:2px;} .ds-btn:disabled{opacity:.5;pointer-events:none;} .ds-btn-secondary{background:var(--color-raised,#1a2440);border-color:var(--color-line-strong,#334063);color:var(--color-ink,#e9ecf5);} .ds-btn-secondary:hover{background:var(--color-hover,#202b4a);border-color:#44527a;}"
+    },
+    {
+      "name": "Botón fantasma",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Cancelar y acciones terciarias.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Cancelar</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font-family:var(--font-sans,'Archivo Variable',sans-serif);font-size:15px;font-weight:600;border:1px solid transparent;cursor:pointer;transition:background-color 120ms cubic-bezier(0.22,1,0.36,1),border-color 120ms cubic-bezier(0.22,1,0.36,1),color 120ms cubic-bezier(0.22,1,0.36,1),transform 120ms cubic-bezier(0.22,1,0.36,1);} .ds-btn:active{transform:scale(0.97);} .ds-btn:focus-visible{outline:2px solid #d9a441;outline-offset:2px;} .ds-btn:disabled{opacity:.5;pointer-events:none;} .ds-btn-ghost{background:transparent;color:var(--color-ink-2,#aeb6cc);} .ds-btn-ghost:hover{background:var(--color-surface,#131b31);color:var(--color-ink,#e9ecf5);}"
+    },
+    {
+      "name": "Botón de peligro",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Confirmaciones destructivas en diálogos.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Eliminar empresa</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font-family:var(--font-sans,'Archivo Variable',sans-serif);font-size:15px;font-weight:600;border:1px solid transparent;cursor:pointer;transition:background-color 120ms cubic-bezier(0.22,1,0.36,1),border-color 120ms cubic-bezier(0.22,1,0.36,1),color 120ms cubic-bezier(0.22,1,0.36,1),transform 120ms cubic-bezier(0.22,1,0.36,1);} .ds-btn:active{transform:scale(0.97);} .ds-btn:focus-visible{outline:2px solid #d9a441;outline-offset:2px;} .ds-btn:disabled{opacity:.5;pointer-events:none;} .ds-btn-danger{background:transparent;border-color:rgb(242 114 111 / .6);color:var(--color-danger,#f2726f);} .ds-btn-danger:hover{background:rgb(242 114 111 / .1);}"
+    },
+    {
+      "name": "Campo con etiqueta",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Etiqueta visible, control y ayuda o error enlazados.",
+      "html": "<label class=\"ds-field-wrap\"><span class=\"ds-field-label\">Tarifa por hora</span><input class=\"ds-field\" value=\"$ 90.000\"></label>",
+      "css": ".ds-field-wrap{display:flex;flex-direction:column;gap:6px;width:280px;font-family:'Archivo Variable',sans-serif;} .ds-field-label{font-size:13px;font-weight:500;color:#aeb6cc;} .ds-field{min-height:40px;border-radius:8px;border:1px solid #334063;background:#131b31;padding:8px 12px;color:#e9ecf5;font-size:15px;font-variant-numeric:tabular-nums;transition:border-color 120ms cubic-bezier(0.22,1,0.36,1);} .ds-field:hover{border-color:#44527a;} .ds-field:focus-visible{outline:2px solid #d9a441;outline-offset:1px;border-color:#d9a441;} .ds-field[aria-invalid=true]{border-color:#f2726f;}"
+    },
+    {
+      "name": "Elemento de navegación",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Barra lateral de la app: normal y activo.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-active\" href=\"#\">Dashboard</a><a class=\"ds-nav-item\" href=\"#\">Actividades</a><a class=\"ds-nav-item\" href=\"#\">Calendario</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:216px;padding:16px;background:#10182f;font-family:'Archivo Variable',sans-serif;} .ds-nav-item{display:flex;align-items:center;height:40px;padding:0 12px;border-radius:8px;font-size:15px;color:#aeb6cc;text-decoration:none;transition:background-color 120ms,color 120ms;} .ds-nav-item:hover{background:#131b31;color:#e9ecf5;} .ds-nav-item.ds-active{background:#1a2440;color:#e9ecf5;font-weight:600;} .ds-nav-item:focus-visible{outline:2px solid #d9a441;outline-offset:2px;}"
+    },
+    {
+      "name": "Píldora de estado",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Estado de una actividad.",
+      "html": "<span class=\"ds-pill ds-pill-live\"><i></i>En curso</span> <span class=\"ds-pill ds-pill-done\"><i></i>Entregada</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:2px 10px;font-family:'Archivo Variable',sans-serif;font-size:13px;font-weight:500;} .ds-pill i{width:6px;height:6px;border-radius:9999px;background:currentColor;} .ds-pill-live{background:rgb(217 164 65 / .15);color:#f0c878;} .ds-pill-done{background:rgb(95 203 143 / .15);color:#5fcb8f;}"
+    },
+    {
+      "name": "Control segmentado",
+      "kind": "custom",
+      "refersTo": "segmented",
+      "description": "Cambio de vista (mes, semana, día).",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button aria-pressed=\"false\">Mes</button><button aria-pressed=\"true\">Semana</button><button aria-pressed=\"false\">Día</button></div>",
+      "css": ".ds-seg{display:inline-flex;padding:3px;border:1px solid #222b45;border-radius:8px;background:#131b31;font-family:'Archivo Variable',sans-serif;} .ds-seg button{border:0;background:transparent;border-radius:6px;padding:6px 14px;font-size:13px;font-weight:500;color:#aeb6cc;cursor:pointer;transition:color 120ms;} .ds-seg button:hover{color:#e9ecf5;} .ds-seg button[aria-pressed=true]{background:#1a2440;color:#e9ecf5;font-weight:600;} .ds-seg button:focus-visible{outline:2px solid #d9a441;outline-offset:2px;}"
+    },
+    {
+      "name": "Cronómetro en marcha",
+      "kind": "custom",
+      "refersTo": "timer-block-live",
+      "description": "Bloque del cronómetro en la barra lateral: el elemento vivo de Operate.",
+      "html": "<section class=\"ds-timer\"><p class=\"ds-timer-label\"><i></i>En marcha</p><p class=\"ds-timer-clock\">01:12:47</p><p class=\"ds-timer-task\">Rediseño de la tienda</p><button class=\"ds-timer-btn\">Detener y guardar</button></section>",
+      "css": ".ds-timer{width:216px;padding:16px;border-radius:12px;border:1px solid rgb(217 164 65 / .45);background:rgb(58 44 18 / .6);font-family:'Archivo Variable',sans-serif;} .ds-timer-label{display:flex;align-items:center;gap:8px;margin:0;font-size:11px;font-weight:600;font-stretch:115%;letter-spacing:.09em;text-transform:uppercase;color:#f0c878;} .ds-timer-label i{width:8px;height:8px;border-radius:9999px;background:#d9a441;animation:ds-pulse 2s ease-in-out infinite;} @keyframes ds-pulse{50%{opacity:.35}} @media (prefers-reduced-motion:reduce){.ds-timer-label i{animation:none}} .ds-timer-clock{margin:8px 0 0;font-size:28px;line-height:1;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#f0c878;} .ds-timer-task{margin:10px 0 0;font-size:14px;font-weight:500;color:#e9ecf5;} .ds-timer-btn{margin-top:14px;width:100%;height:32px;border:0;border-radius:8px;background:#d9a441;color:#1a1306;font-size:13px;font-weight:600;cursor:pointer;} .ds-timer-btn:hover{background:#f0c878;} .ds-timer-btn:focus-visible{outline:2px solid #d9a441;outline-offset:2px;}"
+    },
+    {
+      "name": "Pistas de la franja de efemérides",
+      "kind": "custom",
+      "description": "Planificado discontinuo frente a trabajado sólido sobre una rejilla de 24 horas.",
+      "html": "<div class=\"ds-eph\"><span class=\"ds-plan\" style=\"left:30%;width:18%;border-color:#7c9cff\"></span><span class=\"ds-work\" style=\"left:34%;width:12%;background:#7c9cff\"></span><span class=\"ds-work\" style=\"left:55%;width:10%;background:#4fd1c5\"></span></div>",
+      "css": ".ds-eph{position:relative;width:360px;height:28px;border-radius:5px;background:#131b31;overflow:hidden;background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(100%/24 - 1px),rgb(51 64 99/.55) calc(100%/24 - 1px),rgb(51 64 99/.55) calc(100%/24));} .ds-plan{position:absolute;top:3px;bottom:3px;border:1px dashed;border-radius:3px;} .ds-work{position:absolute;top:7px;bottom:7px;border-radius:3px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Efemérides nocturna",
+    "overview": "Horbit se lee como una tabla astronómica del trabajo: cada hora de cada día tiene un valor consultable. La superficie es un cielo de tinta azul (nunca negro puro), con un único tema oscuro (ADR-014). La estructura se hace con reglas de 1 px y tonos de fondo escalonados, como una tabla impresa, y sobre ella aparecen tres tipos de señal: el latón para lo que está vivo o vale dinero, los colores de empresa como series de datos y los grises de tinta para todo lo demás.\n\nHay dos superficies con densidades distintas. **Operate** (la app en `/app`) es densa y tranquila: texto base de 15 px, cifras tabulares en todas partes, una barra lateral fija y paneles con borde fino; su único elemento animado con intención es el cronómetro en marcha. **Persuade** (la portada y el acceso) usa la misma paleta y la misma familia tipográfica pero sube la escala: titulares condensados de hasta 112 px, secciones de pantalla completa alternando `ground` y `rail`, y un momento de autor (el dial del día) en el héroe.\n\nLa geometría de órbita (planeta blanco, anillo de latón inclinado −24°, satélite de latón) es la firma: aparece en el logotipo, en los estados vacíos, en el panel decorativo del acceso y, como dial de 24 horas, en el héroe de la portada.",
+    "keyCharacteristics": [
+      "Un solo tema oscuro en tinta azul; profundidad por tono, no por sombra.",
+      "Latón escaso y con significado: vivo, dinero, acción principal.",
+      "Planificado en trazo discontinuo, trabajado en relleno sólido, en todas las vistas.",
+      "Una sola familia (Archivo Variable) usando peso y ancho; cifras tabulares para horas y dinero.",
+      "Reglas de 1 px como andamio; las sombras solo para lo que flota."
+    ],
+    "rules": [
+      {
+        "name": "La Regla del Latón",
+        "body": "El latón marca solo lo vivo (cronómetro en marcha, hoy, la línea «ahora»), el dinero (ingresos, importes, totales) y la acción principal de cada pantalla. Si algo en latón no está en marcha, no es dinero y no es la acción principal, sobra.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla de las Series",
+        "body": "Los colores de empresa solo representan datos de esa empresa. No decoran, no marcan estados y no se usan como acento de interfaz.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla Tabular",
+        "body": "Toda cifra que se compara o cambia (horas, importes, fechas en columna, cronómetro, ejes) lleva cifras tabulares (`tnum`). Los campos de entrada también.",
+        "section": "typography"
+      },
+      {
+        "name": "La Regla del Ancho",
+        "body": "El eje de ancho se expande en los titulares display de la portada (112 %) y en las etiquetas en mayúsculas (115 %), el aire de encabezado de almanaque. El texto corrido queda en ancho normal.",
+        "section": "typography"
+      },
+      {
+        "name": "La Regla de lo Plano",
+        "body": "Lo que está en la página no lleva sombra; se separa con una regla o un cambio de tono. La sombra se reserva para diálogos, avisos y etiquetas emergentes.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** reserva el latón para lo vivo, el dinero y la acción principal (La Regla del Latón).",
+      "**Do** dibuja lo planificado con borde discontinuo y relleno tenue del color de empresa, y lo trabajado como bloque sólido, en cualquier vista nueva que muestre tiempo.",
+      "**Do** usa cifras tabulares en toda cifra de horas, dinero o fechas en columna, y formatea con las funciones es-CO existentes.",
+      "**Do** separa con reglas de 1 px (`line`) y escalones de tono; reserva la sombra flotante para diálogos, avisos y etiquetas emergentes.",
+      "**Do** da a cada control los estados normal, hover, foco latón, activo, deshabilitado y carga, y a cada bloque de datos sus estados de carga, vacío y error.",
+      "**Do** aplica `touch-target` a todo control interactivo nuevo y nombre accesible a todo botón de icono.",
+      "**Do** anima solo `transform`, `opacity` y color con `ease-out-expo` en 120 / 180 / 240 ms, y comprueba la variante con movimiento reducido."
+    ],
+    "donts": [
+      "**Don't** uses colores de empresa como acento de interfaz ni el latón como decoración.",
+      "**Don't** añadas un tema claro ni fondos negros puros; el suelo es `ground`.",
+      "**Don't** pongas sombras en paneles ni tarjetas que viven en la página.",
+      "**Don't** introduzcas una segunda familia tipográfica; el contraste se hace con peso y ancho de Archivo.",
+      "**Don't** muestres el PDF de cobro como factura electrónica, tampoco en maquetas.",
+      "**Don't** inventes testimonios, logos de clientes, cifras de uso ni precios en la portada."
+    ]
+  }
+}
