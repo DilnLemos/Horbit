@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+// El subconjunto latino cubre todo el español: se precarga para que el primer texto no cambie de fuente.
+import archivoLatin from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -29,6 +31,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta name="theme-color" content="#0B1020" />
     <meta name="color-scheme" content="dark" />
     {noindex ? <meta name="robots" content="noindex, nofollow" /> : <link rel="canonical" href={canonical} />}
+    <link rel="preload" href={archivoLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="Horbit" />
