@@ -30,7 +30,15 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-export function CompanyDialog({ company, onClose, onSaved }: { company?: Company; onClose: () => void; onSaved?: (c: Company) => void }) {
+export function CompanyDialog({
+  company,
+  onClose,
+  onSaved,
+}: {
+  company?: Company;
+  onClose: () => void;
+  onSaved?: (c: Company) => void;
+}) {
   const user = useUser();
   const save = useSaveCompany();
   const toast = useToast();
@@ -89,7 +97,12 @@ export function CompanyDialog({ company, onClose, onSaved }: { company?: Company
         </>
       }
     >
-      <form id="company-form" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
+      <form
+        id="company-form"
+        onSubmit={handleSubmit(onSubmit)}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        noValidate
+      >
         <Field label="Nombre" error={e.name?.message} className="sm:col-span-2">
           {(a) => <Input {...a} {...register('name')} maxLength={120} autoComplete="organization" />}
         </Field>
@@ -102,7 +115,11 @@ export function CompanyDialog({ company, onClose, onSaved }: { company?: Company
         <Field label="Tarifa por hora" error={e.rate?.message} hint="Se aplica a sus actividades sin tarifa propia.">
           {(a) => <Input {...a} inputMode="decimal" autoComplete="off" {...register('rate')} />}
         </Field>
-        <Field label="Moneda" error={e.currency?.message} hint={company ? 'No se puede cambiar si ya tiene horas registradas.' : undefined}>
+        <Field
+          label="Moneda"
+          error={e.currency?.message}
+          hint={company ? 'No se puede cambiar si ya tiene horas registradas.' : undefined}
+        >
           {(a) => (
             <Select {...a} {...register('currency')}>
               {CURRENCIES.map((c) => (
@@ -121,13 +138,22 @@ export function CompanyDialog({ company, onClose, onSaved }: { company?: Company
           name="color"
           render={({ field }) => (
             <fieldset className="sm:col-span-2">
-              <legend className="mb-2 text-[0.8125rem] font-medium text-ink-2">Color en gráficos y calendario {company ? '' : '(automático si no eliges)'}</legend>
+              <legend className="mb-2 text-[0.8125rem] font-medium text-ink-2">
+                Color en gráficos y calendario {company ? '' : '(automático si no eliges)'}
+              </legend>
               <div className="flex flex-wrap gap-2">
                 {COMPANY_COLORS.map((color, i) => {
                   const selected = field.value.toUpperCase() === color;
                   return (
                     <label key={color} className="relative cursor-pointer" title={COLOR_NAMES[i]}>
-                      <input type="radio" name={field.name} value={color} checked={selected} onChange={() => field.onChange(color)} className="peer sr-only" />
+                      <input
+                        type="radio"
+                        name={field.name}
+                        value={color}
+                        checked={selected}
+                        onChange={() => field.onChange(color)}
+                        className="peer sr-only"
+                      />
                       <span className="sr-only">{COLOR_NAMES[i]}</span>
                       <span
                         className="grid size-9 place-items-center rounded-full ring-offset-2 ring-offset-raised transition-shadow duration-120 peer-focus-visible:ring-2 peer-focus-visible:ring-brass"

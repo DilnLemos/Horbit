@@ -22,10 +22,12 @@ export default function ReportsPage() {
   const from = params.get('from') ?? defFrom;
   const to = params.get('to') ?? defTo;
   const companies = useCompanies('all');
-  const companyId = params.get('company') ?? companies.data?.find((c) => c.status === 'active')?.id ?? companies.data?.[0]?.id ?? null;
+  const companyId =
+    params.get('company') ?? companies.data?.find((c) => c.status === 'active')?.id ?? companies.data?.[0]?.id ?? null;
   const report = useReport(companyId, from, to);
 
-  const set = (patch: Record<string, string>) => setParams({ company: companyId ?? '', from, to, ...patch }, { replace: true });
+  const set = (patch: Record<string, string>) =>
+    setParams({ company: companyId ?? '', from, to, ...patch }, { replace: true });
   const pdfHref = companyId ? `${API_BASE}/reports/pdf${buildQuery({ company_id: companyId, from, to })}` : undefined;
   const hasEntries = (report.data?.totals.entries_count ?? 0) > 0;
 
@@ -34,7 +36,9 @@ export default function ReportsPage() {
       <PageHeader title="Reportes" subtitle="Horas e importes por empresa y período, listos para cobrar." />
 
       {companies.data?.length === 0 ? (
-        <EmptyState title="Aún no tienes empresas">Crea una empresa y registra horas para generar su cuenta de cobro.</EmptyState>
+        <EmptyState title="Aún no tienes empresas">
+          Crea una empresa y registra horas para generar su cuenta de cobro.
+        </EmptyState>
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-3">
@@ -68,7 +72,8 @@ export default function ReportsPage() {
             </div>
           </div>
           <p className="-mt-3 text-[0.8125rem] text-ink-3">
-            La cuenta de cobro es un soporte de actividades: no es una factura electrónica ni un documento tributario oficial.
+            La cuenta de cobro es un soporte de actividades: no es una factura electrónica ni un documento tributario
+            oficial.
           </p>
 
           {report.isError ? (
@@ -76,7 +81,9 @@ export default function ReportsPage() {
           ) : !report.data ? (
             <Skeleton className="h-80" />
           ) : !hasEntries ? (
-            <EmptyState title="Sin horas en este período">No hay registros de esta empresa entre las fechas elegidas. Prueba con otro período.</EmptyState>
+            <EmptyState title="Sin horas en este período">
+              No hay registros de esta empresa entre las fechas elegidas. Prueba con otro período.
+            </EmptyState>
           ) : (
             <ReportView report={report.data} />
           )}
@@ -128,12 +135,24 @@ function ReportView({ report }: { report: Report }) {
           <table className="w-full min-w-[640px] text-[0.9375rem]">
             <thead>
               <tr className="border-b border-line-strong text-left text-[0.8125rem] text-ink-3">
-                <th scope="col" className="py-2 pr-4 font-medium">Actividad</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Estado</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">Registros</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">Horas</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">Tarifa</th>
-                <th scope="col" className="py-2 text-right font-medium">Importe</th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Actividad
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Estado
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  Registros
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  Horas
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  Tarifa
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  Importe
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -145,7 +164,9 @@ function ReportView({ report }: { report: Report }) {
                   </td>
                   <td className="py-2.5 pr-4 text-right tnum">{t.entries_count}</td>
                   <td className="py-2.5 pr-4 text-right tnum">{formatClock(t.duration_seconds)}</td>
-                  <td className="py-2.5 pr-4 text-right text-ink-2 tnum">{t.rates.map((r) => formatMoney(r, currency)).join(' · ')}</td>
+                  <td className="py-2.5 pr-4 text-right text-ink-2 tnum">
+                    {t.rates.map((r) => formatMoney(r, currency)).join(' · ')}
+                  </td>
                   <td className="py-2.5 text-right font-medium tnum">{formatMoney(t.amount, currency)}</td>
                 </tr>
               ))}
@@ -155,9 +176,13 @@ function ReportView({ report }: { report: Report }) {
                 <th scope="row" colSpan={3} className="pt-3 pr-4 text-left font-semibold">
                   Total
                 </th>
-                <td className="pt-3 pr-4 text-right font-semibold tnum">{formatClock(report.totals.duration_seconds)}</td>
+                <td className="pt-3 pr-4 text-right font-semibold tnum">
+                  {formatClock(report.totals.duration_seconds)}
+                </td>
                 <td />
-                <td className="pt-3 text-right font-semibold text-brass-light tnum">{formatMoney(report.totals.amount, currency)}</td>
+                <td className="pt-3 text-right font-semibold text-brass-light tnum">
+                  {formatMoney(report.totals.amount, currency)}
+                </td>
               </tr>
             </tfoot>
           </table>
@@ -172,12 +197,24 @@ function ReportView({ report }: { report: Report }) {
           <table className="w-full min-w-[720px] text-[0.875rem]">
             <thead>
               <tr className="border-b border-line-strong text-left text-[0.8125rem] text-ink-3">
-                <th scope="col" className="py-2 pr-4 font-medium">Fecha</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Actividad</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Horario</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">Duración</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">Tarifa</th>
-                <th scope="col" className="py-2 text-right font-medium">Importe</th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Fecha
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Actividad
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Horario
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  Duración
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  Tarifa
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  Importe
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -185,7 +222,9 @@ function ReportView({ report }: { report: Report }) {
                 <tr key={e.id} className="border-b border-line/70">
                   <td className="py-2 pr-4 tnum">{formatDate(e.date)}</td>
                   <td className="max-w-[16rem] truncate py-2 pr-4">{e.task_title}</td>
-                  <td className="py-2 pr-4 text-ink-2 tnum">{formatTimeRange(e.started_at, e.ended_at, report.timezone, timeFormat)}</td>
+                  <td className="py-2 pr-4 text-ink-2 tnum">
+                    {formatTimeRange(e.started_at, e.ended_at, report.timezone, timeFormat)}
+                  </td>
                   <td className="py-2 pr-4 text-right tnum">{formatClock(e.duration_seconds)}</td>
                   <td className="py-2 pr-4 text-right text-ink-2 tnum">{formatMoney(e.hourly_rate, currency)}</td>
                   <td className="py-2 text-right tnum">{formatMoney(e.amount, currency)}</td>

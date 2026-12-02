@@ -48,7 +48,10 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
           const outside = !day.startsWith(month);
           const isToday = day === today;
           return (
-            <li key={day} className={`min-h-[6.5rem] border-line p-1.5 sm:min-h-[7.5rem] ${i % 7 ? 'border-l' : ''} ${i >= 7 ? 'border-t' : ''} ${outside ? 'bg-ground' : 'bg-surface/30'}`}>
+            <li
+              key={day}
+              className={`min-h-[6.5rem] border-line p-1.5 sm:min-h-[7.5rem] ${i % 7 ? 'border-l' : ''} ${i >= 7 ? 'border-t' : ''} ${outside ? 'bg-ground' : 'bg-surface/30'}`}
+            >
               <button
                 type="button"
                 onClick={() => onOpenDay(day)}
@@ -73,7 +76,9 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
                         }}
                         aria-label={`Planificado: ${item.event.title}, ${formatTime(item.event.starts_at, tz, timeFormat)}`}
                       >
-                        <span className="hidden text-ink-2 tnum sm:inline">{formatTime(item.event.starts_at, tz, timeFormat)} </span>
+                        <span className="hidden text-ink-2 tnum sm:inline">
+                          {formatTime(item.event.starts_at, tz, timeFormat)}{' '}
+                        </span>
                         {item.event.title}
                       </button>
                     </li>
@@ -86,7 +91,9 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
                         style={{ background: item.entry.company.color }}
                         aria-label={`Trabajado: ${item.entry.task.title}, ${formatTime(item.entry.started_at, tz, timeFormat)}`}
                       >
-                        <span className="hidden opacity-75 tnum sm:inline">{formatTime(item.entry.started_at, tz, timeFormat)} </span>
+                        <span className="hidden opacity-75 tnum sm:inline">
+                          {formatTime(item.entry.started_at, tz, timeFormat)}{' '}
+                        </span>
                         {item.entry.task.title}
                       </button>
                     </li>
@@ -94,7 +101,11 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
                 )}
                 {items.length > MAX_ITEMS && (
                   <li>
-                    <button type="button" onClick={() => onOpenDay(day)} className="px-1.5 text-[0.75rem] text-ink-2 hover:text-ink hover:underline">
+                    <button
+                      type="button"
+                      onClick={() => onOpenDay(day)}
+                      className="px-1.5 text-[0.75rem] text-ink-2 hover:text-ink hover:underline"
+                    >
                       {items.length - MAX_ITEMS} más
                     </button>
                   </li>

@@ -73,7 +73,11 @@ export default function ActivitiesPage() {
             <Button onClick={() => update({ log: '1' }, false)} icon={<Plus className="size-4" aria-hidden="true" />}>
               Registrar horas
             </Button>
-            <Button variant="primary" onClick={() => update({ new: '1' }, false)} icon={<Plus className="size-4" aria-hidden="true" />}>
+            <Button
+              variant="primary"
+              onClick={() => update({ new: '1' }, false)}
+              icon={<Plus className="size-4" aria-hidden="true" />}
+            >
               Nueva actividad
             </Button>
           </>
@@ -84,10 +88,25 @@ export default function ActivitiesPage() {
         <div className="flex flex-wrap gap-3">
           <label className="relative min-w-[14rem] flex-1">
             <span className="sr-only">Buscar actividades</span>
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
-            <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nombre o descripción" className="pl-9" maxLength={200} />
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar por nombre o descripción"
+              className="pl-9"
+              maxLength={200}
+            />
           </label>
-          <Select aria-label="Empresa" value={companyId} onChange={(e) => update({ company: e.target.value || null, page: null })} className="w-auto min-w-[12rem]">
+          <Select
+            aria-label="Empresa"
+            value={companyId}
+            onChange={(e) => update({ company: e.target.value || null, page: null })}
+            className="w-auto min-w-[12rem]"
+          >
             <option value="">Todas las empresas</option>
             {companies.data?.map((c) => (
               <option key={c.id} value={c.id}>
@@ -107,7 +126,9 @@ export default function ActivitiesPage() {
                 aria-pressed={active}
                 onClick={() => toggleStatus(status)}
                 className={`touch-target h-8 rounded-full border px-3.5 text-[0.8125rem] font-medium transition-colors duration-120 ${
-                  active ? 'border-ink-2 bg-raised text-ink' : 'border-line text-ink-2 hover:border-line-strong hover:text-ink'
+                  active
+                    ? 'border-ink-2 bg-raised text-ink'
+                    : 'border-line text-ink-2 hover:border-line-strong hover:text-ink'
                 }`}
               >
                 {STATUS_LABELS[status]}
@@ -144,7 +165,11 @@ export default function ActivitiesPage() {
           <EmptyState
             title="Aún no tienes actividades"
             action={
-              <Button variant="primary" onClick={() => update({ new: '1' }, false)} icon={<Plus className="size-4" aria-hidden="true" />}>
+              <Button
+                variant="primary"
+                onClick={() => update({ new: '1' }, false)}
+                icon={<Plus className="size-4" aria-hidden="true" />}
+              >
                 Crear la primera
               </Button>
             }
@@ -166,10 +191,18 @@ export default function ActivitiesPage() {
                 {page * PAGE + 1}–{Math.min(total, (page + 1) * PAGE)} de {total}
               </span>
               <span className="flex gap-1">
-                <IconButton label="Página anterior" disabled={page === 0} onClick={() => update({ page: String(page - 1) })}>
+                <IconButton
+                  label="Página anterior"
+                  disabled={page === 0}
+                  onClick={() => update({ page: String(page - 1) })}
+                >
                   <ChevronLeft className="size-4" aria-hidden="true" />
                 </IconButton>
-                <IconButton label="Página siguiente" disabled={(page + 1) * PAGE >= total} onClick={() => update({ page: String(page + 1) })}>
+                <IconButton
+                  label="Página siguiente"
+                  disabled={(page + 1) * PAGE >= total}
+                  onClick={() => update({ page: String(page + 1) })}
+                >
                   <ChevronRight className="size-4" aria-hidden="true" />
                 </IconButton>
               </span>
@@ -206,24 +239,44 @@ function TaskTable({
     <>
       {/* Escritorio y tableta: tabla con reglas */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-[0.9375rem]">
+        <table className="w-full table-fixed text-[0.9375rem]">
           <thead>
             <tr className="border-b border-line-strong text-left">
-              <th scope="col" className="label-caps py-2.5 pr-4 text-ink-3">Actividad</th>
-              <th scope="col" className="label-caps py-2.5 pr-4 text-ink-3">Estado</th>
-              <th scope="col" className="label-caps py-2.5 pr-4 text-right text-ink-3">Horas</th>
-              <th scope="col" className="label-caps py-2.5 pr-4 text-right text-ink-3">Importe</th>
-              <th scope="col" className="label-caps py-2.5 pr-4 text-ink-3">Límite</th>
-              <th scope="col" className="py-2.5"><span className="sr-only">Cronómetro</span></th>
+              <th scope="col" className="label-caps py-2.5 pr-4 text-ink-3">
+                Actividad
+              </th>
+              <th scope="col" className="label-caps w-40 py-2.5 pr-4 text-ink-3">
+                Estado
+              </th>
+              <th scope="col" className="label-caps w-32 py-2.5 pr-4 text-right text-ink-3">
+                Horas
+              </th>
+              <th scope="col" className="label-caps w-40 py-2.5 pr-4 text-right text-ink-3">
+                Importe
+              </th>
+              <th scope="col" className="label-caps w-28 py-2.5 pr-4 text-ink-3 max-lg:hidden">
+                Límite
+              </th>
+              <th scope="col" className="w-28 py-2.5">
+                <span className="sr-only">Cronómetro</span>
+              </th>
             </tr>
           </thead>
           <tbody>
             {tasks.map((task) => {
               const isRunning = task.id === runningTaskId;
               return (
-                <tr key={task.id} className={`border-b border-line transition-colors duration-120 hover:bg-surface/60 ${task.status === 'cancelled' ? 'text-ink-3' : ''}`}>
-                  <td className="max-w-0 py-3 pr-4">
-                    <button type="button" onClick={() => onOpen(task.id)} className="block max-w-full truncate text-left font-medium hover:underline" title={task.title}>
+                <tr
+                  key={task.id}
+                  className={`border-b border-line transition-colors duration-120 hover:bg-surface/60 ${task.status === 'cancelled' ? 'text-ink-3' : ''}`}
+                >
+                  <td className="py-3 pr-4">
+                    <button
+                      type="button"
+                      onClick={() => onOpen(task.id)}
+                      className="block max-w-full truncate text-left font-medium hover:underline"
+                      title={task.title}
+                    >
                       {task.title}
                     </button>
                     <CompanyName company={task.company} className="mt-0.5 text-[0.8125rem] text-ink-2" />
@@ -232,15 +285,23 @@ function TaskTable({
                     <StatusSelect task={task} />
                   </td>
                   <td className="py-3 pr-4 text-right tnum">{formatDuration(task.tracked_seconds)}</td>
-                  <td className="py-3 pr-4 text-right font-medium tnum">{formatMoney(task.amount, task.company.currency)}</td>
-                  <td className="py-3 pr-4 text-ink-2 tnum">{task.due_date ? formatDate(task.due_date) : '—'}</td>
+                  <td className="py-3 pr-4 text-right font-medium tnum">
+                    {formatMoney(task.amount, task.company.currency)}
+                  </td>
+                  <td className="py-3 pr-4 text-ink-2 tnum max-lg:hidden">
+                    {task.due_date ? formatDate(task.due_date) : '—'}
+                  </td>
                   <td className="py-3 text-right">
                     {isRunning ? (
                       <span className="label-caps inline-flex items-center gap-1.5 pr-2 text-brass-light">
                         <span className="size-1.5 rounded-full bg-brass" aria-hidden="true" /> En marcha
                       </span>
                     ) : (
-                      <IconButton label={`Iniciar cronómetro en ${task.title}`} onClick={() => onStart(task.id)} disabled={task.company.status === 'archived' || !!runningTaskId}>
+                      <IconButton
+                        label={`Iniciar cronómetro en ${task.title}`}
+                        onClick={() => onStart(task.id)}
+                        disabled={task.company.status === 'archived' || !!runningTaskId}
+                      >
                         <Play className="size-4" aria-hidden="true" />
                       </IconButton>
                     )}
@@ -257,7 +318,11 @@ function TaskTable({
         {tasks.map((task) => (
           <li key={task.id} className="flex items-start gap-3 py-3">
             <div className="min-w-0 flex-1">
-              <button type="button" onClick={() => onOpen(task.id)} className="block max-w-full truncate text-left font-medium">
+              <button
+                type="button"
+                onClick={() => onOpen(task.id)}
+                className="block max-w-full truncate text-left font-medium"
+              >
                 {task.title}
               </button>
               <CompanyName company={task.company} className="mt-0.5 text-[0.8125rem] text-ink-2" />
@@ -268,7 +333,12 @@ function TaskTable({
               </div>
             </div>
             {task.id !== runningTaskId && (
-              <IconButton label={`Iniciar cronómetro en ${task.title}`} onClick={() => onStart(task.id)} disabled={task.company.status === 'archived' || !!runningTaskId} className="size-11">
+              <IconButton
+                label={`Iniciar cronómetro en ${task.title}`}
+                onClick={() => onStart(task.id)}
+                disabled={task.company.status === 'archived' || !!runningTaskId}
+                className="size-11"
+              >
                 <Play className="size-4" aria-hidden="true" />
               </IconButton>
             )}

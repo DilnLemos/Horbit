@@ -37,9 +37,17 @@ export function Input({ className = '', ...props }: ComponentProps<'input'>) {
   return <input className={`field tnum ${className}`} {...props} />;
 }
 
-export function Select({ className = '', children, ...props }: ComponentProps<'select'>) {
+/** Flecha de los selectores nativos (los selectores pierden la suya con appearance-none). */
+export const CHEVRON =
+  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23AEB6CC' stroke-width='2.5'><path d='m6 9 6 6 6-6'/></svg>\")";
+
+export function Select({ className = '', children, style, ...props }: ComponentProps<'select'>) {
   return (
-    <select className={`field appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23AEB6CC%22 stroke-width=%222%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[right_0.6rem_center] bg-no-repeat pr-9 ${className}`} {...props}>
+    <select
+      className={`field appearance-none bg-[length:16px] bg-[right_0.65rem_center] bg-no-repeat pr-9 ${className}`}
+      style={{ backgroundImage: CHEVRON, ...style }}
+      {...props}
+    >
       {children}
     </select>
   );
@@ -62,7 +70,10 @@ export function Checkbox({ label, ...props }: ComponentProps<'input'> & { label:
 export function FormError({ message }: { message?: string | null }) {
   if (!message) return null;
   return (
-    <div role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-[0.875rem] text-[#ffb4b2]">
+    <div
+      role="alert"
+      className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-[0.875rem] text-[#ffb4b2]"
+    >
       {message}
     </div>
   );

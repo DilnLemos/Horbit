@@ -40,7 +40,10 @@ function Account() {
   const logout = useLogout();
   return (
     <div className="flex items-center gap-3 border-t border-line pt-4">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-raised text-[0.8125rem] font-semibold text-ink-2" aria-hidden="true">
+      <span
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-raised text-[0.8125rem] font-semibold text-ink-2"
+        aria-hidden="true"
+      >
         {initials(user.full_name)}
       </span>
       <div className="min-w-0 flex-1">
@@ -90,7 +93,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh">
-      <a href="#main" className="sr-only z-50 rounded-md bg-brass px-4 py-2 font-semibold text-on-brass focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-brass px-4 py-2 font-semibold text-on-brass focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
         Saltar al contenido
       </a>
 
@@ -105,7 +111,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavLink key={to} to={to} className={railLinkClass}>
               {({ isActive }) => (
                 <>
-                  <Icon className={`size-[18px] ${isActive ? 'text-brass' : 'text-ink-3 group-hover:text-ink-2'}`} aria-hidden="true" />
+                  <Icon
+                    className={`size-[18px] ${isActive ? 'text-brass' : 'text-ink-3 group-hover:text-ink-2'}`}
+                    aria-hidden="true"
+                  />
                   {label}
                 </>
               )}
@@ -136,11 +145,27 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Móvil: cronómetro en marcha + pestañas */}
       <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
         <MobileTimerBar onOpen={() => setTimerOpen(true)} />
-        <nav aria-label="Principal" className="grid grid-cols-4 border-t border-line bg-rail pb-[env(safe-area-inset-bottom)]">
+        <nav
+          aria-label="Principal"
+          className="grid grid-cols-4 border-t border-line bg-rail pb-[env(safe-area-inset-bottom)]"
+        >
           <TabLink to="/app/dashboard" label="Inicio" icon={<House className="size-5" aria-hidden="true" />} />
-          <TabButton label="Cronómetro" icon={<Timer className="size-5" aria-hidden="true" />} onClick={() => setTimerOpen(true)} active={!!running} />
-          <TabLink to="/app/calendar" label="Calendario" icon={<CalendarDays className="size-5" aria-hidden="true" />} />
-          <TabButton label="Más" icon={<Ellipsis className="size-5" aria-hidden="true" />} onClick={() => setMoreOpen(true)} />
+          <TabButton
+            label="Cronómetro"
+            icon={<Timer className="size-5" aria-hidden="true" />}
+            onClick={() => setTimerOpen(true)}
+            active={!!running}
+          />
+          <TabLink
+            to="/app/calendar"
+            label="Calendario"
+            icon={<CalendarDays className="size-5" aria-hidden="true" />}
+          />
+          <TabButton
+            label="Más"
+            icon={<Ellipsis className="size-5" aria-hidden="true" />}
+            onClick={() => setMoreOpen(true)}
+          />
         </nav>
       </div>
 
@@ -150,13 +175,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} title="Más opciones" size="sm">
         <nav aria-label="Más secciones" className="-mx-2 flex flex-col">
-          {NAV.slice(1).filter((n) => n.to !== '/app/calendar').map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className={railLinkClass}>
-              <Icon className="size-[18px] text-ink-3" aria-hidden="true" />
-              {label}
-            </NavLink>
-          ))}
-          <button type="button" onClick={() => logout.mutate()} className="flex h-11 items-center gap-3 rounded-lg px-3 text-ink-2 hover:bg-surface hover:text-ink">
+          {NAV.slice(1)
+            .filter((n) => n.to !== '/app/calendar')
+            .map(({ to, label, icon: Icon }) => (
+              <NavLink key={to} to={to} className={railLinkClass}>
+                <Icon className="size-[18px] text-ink-3" aria-hidden="true" />
+                {label}
+              </NavLink>
+            ))}
+          <button
+            type="button"
+            onClick={() => logout.mutate()}
+            className="flex h-11 items-center gap-3 rounded-lg px-3 text-ink-2 hover:bg-surface hover:text-ink"
+          >
             <LogOut className="size-[18px] text-ink-3" aria-hidden="true" />
             Cerrar sesión
           </button>
@@ -180,7 +211,17 @@ function TabLink({ to, label, icon }: { to: string; label: string; icon: ReactNo
   );
 }
 
-function TabButton({ label, icon, onClick, active = false }: { label: string; icon: ReactNode; onClick: () => void; active?: boolean }) {
+function TabButton({
+  label,
+  icon,
+  onClick,
+  active = false,
+}: {
+  label: string;
+  icon: ReactNode;
+  onClick: () => void;
+  active?: boolean;
+}) {
   return (
     <button type="button" onClick={onClick} className={tabClass(active)}>
       {icon}

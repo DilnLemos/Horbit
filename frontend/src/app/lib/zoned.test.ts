@@ -13,28 +13,20 @@ import {
 
 describe('toInstant', () => {
   it('convierte hora de pared de Bogotá (UTC−5, sin horario de verano)', () => {
-    expect(toInstant('2026-03-05', '14:30', 'America/Bogota').toISOString()).toBe(
-      '2026-03-05T19:30:00.000Z',
-    );
+    expect(toInstant('2026-03-05', '14:30', 'America/Bogota').toISOString()).toBe('2026-03-05T19:30:00.000Z');
   });
 
   it('cruza la medianoche UTC correctamente', () => {
-    expect(toInstant('2026-03-05', '21:15', 'America/Bogota').toISOString()).toBe(
-      '2026-03-06T02:15:00.000Z',
-    );
+    expect(toInstant('2026-03-05', '21:15', 'America/Bogota').toISOString()).toBe('2026-03-06T02:15:00.000Z');
   });
 
   it('desplaza hacia adelante una hora inexistente (inicio de horario de verano)', () => {
     // Nueva York salta de 02:00 a 03:00 el 8 de marzo de 2026.
-    expect(toInstant('2026-03-08', '02:30', 'America/New_York').toISOString()).toBe(
-      '2026-03-08T07:30:00.000Z',
-    );
+    expect(toInstant('2026-03-08', '02:30', 'America/New_York').toISOString()).toBe('2026-03-08T07:30:00.000Z');
   });
 
   it('elige la primera ocurrencia de una hora repetida (fin de horario de verano)', () => {
-    expect(toInstant('2026-11-01', '01:30', 'America/New_York').toISOString()).toBe(
-      '2026-11-01T05:30:00.000Z',
-    );
+    expect(toInstant('2026-11-01', '01:30', 'America/New_York').toISOString()).toBe('2026-11-01T05:30:00.000Z');
   });
 
   it('es la inversa de localDate/localTime', () => {
@@ -62,12 +54,7 @@ describe('aritmética de fechas', () => {
   it('devuelve los límites del mes y los días de un rango', () => {
     expect(monthBounds('2026-02-14')).toEqual(['2026-02-01', '2026-02-28']);
     expect(monthBounds('2028-02-14')).toEqual(['2028-02-01', '2028-02-29']);
-    expect(daysBetween('2026-12-30', '2027-01-02')).toEqual([
-      '2026-12-30',
-      '2026-12-31',
-      '2027-01-01',
-      '2027-01-02',
-    ]);
+    expect(daysBetween('2026-12-30', '2027-01-02')).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
   });
 
   it('ubica un instante en minutos desde la medianoche local', () => {

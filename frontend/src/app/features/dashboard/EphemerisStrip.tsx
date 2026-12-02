@@ -29,7 +29,9 @@ export function EphemerisStrip({
 
   return (
     <figure className="m-0">
-      <figcaption className="sr-only">Horas trabajadas y planificadas de los últimos 7 días, por hora del día.</figcaption>
+      <figcaption className="sr-only">
+        Horas trabajadas y planificadas de los últimos 7 días, por hora del día.
+      </figcaption>
       <div className="grid grid-cols-[3.75rem_1fr] gap-x-3 sm:grid-cols-[5rem_1fr]">
         <div />
         <div className="relative mb-2 h-4 text-[0.75rem] text-ink-3 tnum" aria-hidden="true">
@@ -88,7 +90,8 @@ export function EphemerisStrip({
                 {worked.length === 0 && plan.length === 0 && <li>Sin registros</li>}
                 {worked.map((s) => (
                   <li key={s.item.id}>
-                    Trabajado: {s.item.task.title}, {s.item.company.name}, {formatTimeRange(s.item.started_at, s.item.ended_at, tz, timeFormat)}
+                    Trabajado: {s.item.task.title}, {s.item.company.name},{' '}
+                    {formatTimeRange(s.item.started_at, s.item.ended_at, tz, timeFormat)}
                     {s.item.duration_seconds ? `, ${formatDuration(s.item.duration_seconds)}` : ''}
                   </li>
                 ))}

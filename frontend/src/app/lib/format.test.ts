@@ -2,6 +2,7 @@ import {
   formatClock,
   formatDate,
   formatDateLong,
+  formatDayMonth,
   formatDuration,
   formatMoney,
   formatTime,
@@ -48,6 +49,11 @@ describe('duraciones', () => {
 describe('fechas y horas', () => {
   it('formatea fechas como dd/mm/aaaa', () => {
     expect(formatDate('2026-11-26')).toBe('26/11/2026');
+  });
+
+  it('abrevia día y mes sin preposición', () => {
+    expect(formatDayMonth('2026-12-03')).toBe('3 dic');
+    expect(formatDayMonth('2026-09-30')).toBe('30 sept');
   });
 
   it('escribe la fecha larga en español', () => {

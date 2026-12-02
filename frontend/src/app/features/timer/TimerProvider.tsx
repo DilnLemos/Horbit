@@ -44,6 +44,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const elapsed = useElapsed(running?.started_at, timer.data?.skew_ms ?? 0);
   const stopMutation = useStopTimer();
   const discardMutation = useDiscardTimer();
+  const startMutation = useStartTimer();
   const toast = useToast();
 
   const [startPreset, setStartPreset] = useState<StartPreset | null>(null);
@@ -69,12 +70,22 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       running,
       elapsed,
       loading: timer.isPending,
-      openStart: (preset = {}) => setStartPreset(preset),
+      // Desde una actividad concreta se inicia en un clic; si no, se pregunta qué cronometrar.
+      openStart: (preset = {}) =>
+        preset.taskId
+          ? startMutation.mutate(
+              { task_id: preset.taskId },
+              {
+                onSuccess: () => toast('Cronómetro en marcha.'),
+                onError: (error) => toast(errorMessage(error), 'error'),
+              },
+            )
+          : setStartPreset(preset),
       stop,
       stopping: stopMutation.isPending,
       requestDiscard: () => setDiscarding(true),
     }),
-    [running, elapsed, timer.isPending, stop, stopMutation.isPending],
+    [running, elapsed, timer.isPending, stop, stopMutation.isPending, startMutation, toast],
   );
 
   return (
@@ -196,7 +207,9 @@ function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: (
           )}
           {effectiveMode === 'existing' ? (
             <Field label="Actividad" error={fieldError.task_id}>
-              {(a) => <TaskSelect {...a} tasks={activeTasks} value={taskId} onChange={(e) => setTaskId(e.target.value)} />}
+              {(a) => (
+                <TaskSelect {...a} tasks={activeTasks} value={taskId} onChange={(e) => setTaskId(e.target.value)} />
+              )}
             </Field>
           ) : (
             <>
@@ -226,7 +239,9 @@ function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: (
             </>
           )}
           <Field label="Nota (opcional)" error={fieldError.notes}>
-            {(a) => <Textarea {...a} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} rows={2} />}
+            {(a) => (
+              <Textarea {...a} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} rows={2} />
+            )}
           </Field>
           <FormError message={generalError} />
         </form>
@@ -257,7 +272,7 @@ function CorrectEndDialog({ entry, onClose }: { entry: TimeEntry; onClose: () =>
     );
   }
 
-  const error = stop.error instanceof ApiError ? stop.error.fieldMessage('ended_at') ?? stop.error.message : null;
+  const error = stop.error instanceof ApiError ? (stop.error.fieldMessage('ended_at') ?? stop.error.message) : null;
 
   return (
     <Dialog
@@ -267,8 +282,9 @@ function CorrectEndDialog({ entry, onClose }: { entry: TimeEntry; onClose: () =>
       size="sm"
       description={
         <>
-          El cronómetro de «{entry.task.title}» empezó el {formatDateLong(localDate(entry.started_at, tz)).toLowerCase()} a
-          las {formatTime(entry.started_at, tz, timeFormat)} y lleva más de 24 horas en marcha.
+          El cronómetro de «{entry.task.title}» empezó el{' '}
+          {formatDateLong(localDate(entry.started_at, tz)).toLowerCase()} a las{' '}
+          {formatTime(entry.started_at, tz, timeFormat)} y lleva más de 24 horas en marcha.
         </>
       }
       footer={
@@ -286,8 +302,12 @@ function CorrectEndDialog({ entry, onClose }: { entry: TimeEntry; onClose: () =>
       }
     >
       <form id="correct-end-form" onSubmit={submit} className="grid grid-cols-2 gap-4" noValidate>
-        <Field label="Fecha de fin">{(a) => <Input {...a} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />}</Field>
-        <Field label="Hora de fin">{(a) => <Input {...a} type="time" value={time} onChange={(e) => setTime(e.target.value)} required />}</Field>
+        <Field label="Fecha de fin">
+          {(a) => <Input {...a} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />}
+        </Field>
+        <Field label="Hora de fin">
+          {(a) => <Input {...a} type="time" value={time} onChange={(e) => setTime(e.target.value)} required />}
+        </Field>
         {error && (
           <p role="alert" className="col-span-2 text-[0.875rem] text-danger">
             {error}

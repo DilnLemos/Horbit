@@ -1,10 +1,4 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { api } from './client';
 import type {
@@ -195,9 +189,7 @@ export function useSaveTask() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, body }: { id?: string; body: TaskInput }) =>
-      id
-        ? api<Task>(`/tasks/${id}`, { method: 'PATCH', body })
-        : api<Task>('/tasks', { method: 'POST', body }),
+      id ? api<Task>(`/tasks/${id}`, { method: 'PATCH', body }) : api<Task>('/tasks', { method: 'POST', body }),
     onSuccess: () => invalidateWork(qc),
   });
 }
@@ -284,7 +276,8 @@ export function useTimer() {
   });
 }
 
-export type TimerStartInput = { task_id: string; notes?: string } | { company_id: string; title: string; notes?: string };
+export type TimerStartInput =
+  { task_id: string; notes?: string } | { company_id: string; title: string; notes?: string };
 
 export function useStartTimer() {
   const qc = useQueryClient();
@@ -363,8 +356,13 @@ export function useDeletePlanned() {
 export function useConvertPlanned() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: { mode: 'log' | 'start_timer'; task_id?: string; company_id?: string } }) =>
-      api<{ event: PlannedEvent; entry: TimeEntry }>(`/planned-events/${id}/convert`, { method: 'POST', body }),
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: string;
+      body: { mode: 'log' | 'start_timer'; task_id?: string; company_id?: string };
+    }) => api<{ event: PlannedEvent; entry: TimeEntry }>(`/planned-events/${id}/convert`, { method: 'POST', body }),
     onSuccess: () => invalidateWork(qc),
   });
 }

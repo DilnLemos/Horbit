@@ -51,7 +51,8 @@ export default function CalendarPage() {
   const showEntry = (entry: TimeEntry) =>
     entry.ended_at ? setOpenEntry(entry) : toast('Este registro está en curso: detén el cronómetro para editarlo.');
 
-  const go = (nextView: CalendarView, nextDate: DateStr) => setParams({ view: nextView, date: nextDate }, { replace: true });
+  const go = (nextView: CalendarView, nextDate: DateStr) =>
+    setParams({ view: nextView, date: nextDate }, { replace: true });
   const step = (dir: 1 | -1) =>
     go(view, view === 'month' ? addMonths(date, dir) : addDays(date, dir * (view === 'week' ? 7 : 1)));
 
@@ -71,7 +72,11 @@ export default function CalendarPage() {
         title="Calendario"
         subtitle="Lo planificado, en trazo discontinuo; lo trabajado, en sólido."
         actions={
-          <Button variant="primary" onClick={() => setCreating({ date: view === 'month' ? today : date })} icon={<CalendarPlus className="size-4" aria-hidden="true" />}>
+          <Button
+            variant="primary"
+            onClick={() => setCreating({ date: view === 'month' ? today : date })}
+            icon={<CalendarPlus className="size-4" aria-hidden="true" />}
+          >
             Planificar bloque
           </Button>
         }
@@ -79,10 +84,16 @@ export default function CalendarPage() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1">
-          <IconButton label={view === 'month' ? 'Mes anterior' : view === 'week' ? 'Semana anterior' : 'Día anterior'} onClick={() => step(-1)}>
+          <IconButton
+            label={view === 'month' ? 'Mes anterior' : view === 'week' ? 'Semana anterior' : 'Día anterior'}
+            onClick={() => step(-1)}
+          >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </IconButton>
-          <IconButton label={view === 'month' ? 'Mes siguiente' : view === 'week' ? 'Semana siguiente' : 'Día siguiente'} onClick={() => step(1)}>
+          <IconButton
+            label={view === 'month' ? 'Mes siguiente' : view === 'week' ? 'Semana siguiente' : 'Día siguiente'}
+            onClick={() => step(1)}
+          >
             <ChevronRight className="size-4" aria-hidden="true" />
           </IconButton>
           <Button size="sm" variant="ghost" onClick={() => go(view, today)}>

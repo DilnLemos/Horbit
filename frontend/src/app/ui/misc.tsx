@@ -14,7 +14,9 @@ const statusColor: Record<TaskStatus, { fg: string; bg: string; dot: string }> =
 export function StatusPill({ status }: { status: TaskStatus }) {
   const c = statusColor[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap ${c.bg} ${c.fg}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap ${c.bg} ${c.fg}`}
+    >
       <span className={`size-1.5 rounded-full ${c.dot}`} aria-hidden="true" />
       {STATUS_LABELS[status]}
     </span>
@@ -22,7 +24,13 @@ export function StatusPill({ status }: { status: TaskStatus }) {
 }
 
 export function CompanyDot({ color, className = 'size-2' }: { color: string; className?: string }) {
-  return <span className={`inline-block shrink-0 rounded-full ${className}`} style={{ background: color }} aria-hidden="true" />;
+  return (
+    <span
+      className={`inline-block shrink-0 rounded-full ${className}`}
+      style={{ background: color }}
+      aria-hidden="true"
+    />
+  );
 }
 
 export function CompanyName({ company, className = '' }: { company: CompanyRef; className?: string }) {
@@ -60,7 +68,10 @@ export function EmptyState({ title, children, action }: { title: string; childre
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 bg-danger/10 px-5 py-4 text-[0.9375rem]">
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 bg-danger/10 px-5 py-4 text-[0.9375rem]"
+    >
       <span className="flex-1 text-[#ffb4b2]">{message}</span>
       {onRetry && (
         <button type="button" onClick={onRetry} className="font-semibold text-ink underline">

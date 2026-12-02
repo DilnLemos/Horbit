@@ -3,7 +3,13 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { errorMessage } from '../../api/client';
-import { useArchiveCompany, useCompanies, useCompany, useDeleteCompany, type CompanyStatusFilter } from '../../api/hooks';
+import {
+  useArchiveCompany,
+  useCompanies,
+  useCompany,
+  useDeleteCompany,
+  type CompanyStatusFilter,
+} from '../../api/hooks';
 import type { Company } from '../../api/types';
 import { formatDuration, formatMoney } from '../../lib/format';
 import { useDocumentTitle } from '../../lib/forms';
@@ -34,7 +40,11 @@ export default function CompaniesPage() {
         title="Empresas"
         subtitle="A quién le facturas, con su tarifa y moneda."
         actions={
-          <Button variant="primary" onClick={() => set('new', '1')} icon={<Plus className="size-4" aria-hidden="true" />}>
+          <Button
+            variant="primary"
+            onClick={() => set('new', '1')}
+            icon={<Plus className="size-4" aria-hidden="true" />}
+          >
             Nueva empresa
           </Button>
         }
@@ -56,12 +66,18 @@ export default function CompaniesPage() {
         <Skeleton className="h-48" />
       ) : companies.data.length === 0 ? (
         status === 'archived' ? (
-          <EmptyState title="No hay empresas archivadas">Al archivar una empresa conservas su historial sin que aparezca al registrar horas.</EmptyState>
+          <EmptyState title="No hay empresas archivadas">
+            Al archivar una empresa conservas su historial sin que aparezca al registrar horas.
+          </EmptyState>
         ) : (
           <EmptyState
             title="Aún no tienes empresas"
             action={
-              <Button variant="primary" onClick={() => set('new', '1')} icon={<Plus className="size-4" aria-hidden="true" />}>
+              <Button
+                variant="primary"
+                onClick={() => set('new', '1')}
+                icon={<Plus className="size-4" aria-hidden="true" />}
+              >
                 Crear la primera
               </Button>
             }
@@ -87,7 +103,9 @@ export default function CompaniesPage() {
 
 function CompanyCard({ company, onOpen }: { company: Company; onOpen: () => void }) {
   return (
-    <article className={`flex h-full flex-col rounded-xl border border-line p-5 transition-colors duration-120 hover:border-line-strong ${company.status === 'archived' ? 'opacity-70' : ''}`}>
+    <article
+      className={`flex h-full flex-col rounded-xl border border-line p-5 transition-colors duration-120 hover:border-line-strong ${company.status === 'archived' ? 'opacity-70' : ''}`}
+    >
       <div className="flex items-start gap-3">
         <CompanyDot color={company.color} className="mt-2 size-2.5" />
         <div className="min-w-0 flex-1">
@@ -114,7 +132,9 @@ function CompanyCard({ company, onOpen }: { company: Company; onOpen: () => void
         </div>
         <div>
           <dt className="label-caps text-brass">Importe</dt>
-          <dd className="mt-1 font-medium text-brass-light tnum">{formatMoney(company.stats.month_amount, company.currency)}</dd>
+          <dd className="mt-1 font-medium text-brass-light tnum">
+            {formatMoney(company.stats.month_amount, company.currency)}
+          </dd>
         </div>
       </dl>
       <p className="mt-3 text-[0.8125rem] text-ink-3">
@@ -154,19 +174,30 @@ function CompanyDetail({ id, onClose }: { id: string; onClose: () => void }) {
             </dl>
             {c.description && <p className="whitespace-pre-line text-ink-2">{c.description}</p>}
             <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-              <Button size="sm" icon={<Pencil className="size-3.5" aria-hidden="true" />} onClick={() => setEditing(true)}>
+              <Button
+                size="sm"
+                icon={<Pencil className="size-3.5" aria-hidden="true" />}
+                onClick={() => setEditing(true)}
+              >
                 Editar
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
                 loading={archive.isPending}
-                icon={c.status === 'active' ? <Archive className="size-3.5" aria-hidden="true" /> : <ArchiveRestore className="size-3.5" aria-hidden="true" />}
+                icon={
+                  c.status === 'active' ? (
+                    <Archive className="size-3.5" aria-hidden="true" />
+                  ) : (
+                    <ArchiveRestore className="size-3.5" aria-hidden="true" />
+                  )
+                }
                 onClick={() =>
                   archive.mutate(
                     { id: c.id, archived: c.status === 'active' },
                     {
-                      onSuccess: (saved) => toast(saved.status === 'archived' ? 'Empresa archivada.' : 'Empresa restaurada.'),
+                      onSuccess: (saved) =>
+                        toast(saved.status === 'archived' ? 'Empresa archivada.' : 'Empresa restaurada.'),
                       onError: (error) => toast(errorMessage(error), 'error'),
                     },
                   )
@@ -174,7 +205,13 @@ function CompanyDetail({ id, onClose }: { id: string; onClose: () => void }) {
               >
                 {c.status === 'active' ? 'Archivar' : 'Restaurar'}
               </Button>
-              <Button size="sm" variant="danger" className="ml-auto" icon={<Trash2 className="size-3.5" aria-hidden="true" />} onClick={() => setDeleting(true)}>
+              <Button
+                size="sm"
+                variant="danger"
+                className="ml-auto"
+                icon={<Trash2 className="size-3.5" aria-hidden="true" />}
+                onClick={() => setDeleting(true)}
+              >
                 Eliminar
               </Button>
             </div>
@@ -189,7 +226,8 @@ function CompanyDetail({ id, onClose }: { id: string; onClose: () => void }) {
           title="¿Eliminar la empresa?"
           message={
             <p>
-              Se eliminarán sus {c.stats.tasks_count} actividades y todas sus horas registradas. Si solo quieres ocultarla, archívala.
+              Se eliminarán sus {c.stats.tasks_count} actividades y todas sus horas registradas. Si solo quieres
+              ocultarla, archívala.
             </p>
           }
           typeToConfirm={c.name}

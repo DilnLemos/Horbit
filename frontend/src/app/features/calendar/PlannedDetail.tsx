@@ -55,7 +55,13 @@ export function PlannedDetail({ event, onClose }: { event: PlannedEvent; onClose
 
   return (
     <>
-      <Dialog open onClose={onClose} title={event.title} size="sm" description={`${formatDateLong(day)} · ${formatTimeRange(event.starts_at, event.ends_at, tz, timeFormat)}`}>
+      <Dialog
+        open
+        onClose={onClose}
+        title={event.title}
+        size="sm"
+        description={`${formatDateLong(day)} · ${formatTimeRange(event.starts_at, event.ends_at, tz, timeFormat)}`}
+      >
         <div className="flex flex-col gap-4">
           <dl className="grid gap-2 text-[0.9375rem]">
             <div className="flex gap-2">
@@ -134,17 +140,29 @@ export function PlannedDetail({ event, onClose }: { event: PlannedEvent; onClose
                   Iniciar cronómetro
                 </Button>
               </div>
-              {!ended && <p className="text-[0.8125rem] text-ink-3">Podrás registrarlo como hecho cuando termine el bloque.</p>}
+              {!ended && (
+                <p className="text-[0.8125rem] text-ink-3">Podrás registrarlo como hecho cuando termine el bloque.</p>
+              )}
               {running && <p className="text-[0.8125rem] text-ink-3">Ya hay un cronómetro en marcha.</p>}
               <FormError message={convert.error ? errorMessage(convert.error) : null} />
             </div>
           )}
 
           <div className="flex gap-2 border-t border-line pt-4">
-            <Button size="sm" variant="ghost" icon={<Pencil className="size-3.5" aria-hidden="true" />} onClick={() => setEditing(true)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Pencil className="size-3.5" aria-hidden="true" />}
+              onClick={() => setEditing(true)}
+            >
               Editar
             </Button>
-            <Button size="sm" variant="ghost" icon={<Trash2 className="size-3.5" aria-hidden="true" />} onClick={() => setDeleting(true)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Trash2 className="size-3.5" aria-hidden="true" />}
+              onClick={() => setDeleting(true)}
+            >
               Eliminar
             </Button>
           </div>
@@ -155,7 +173,11 @@ export function PlannedDetail({ event, onClose }: { event: PlannedEvent; onClose
         open={deleting}
         onClose={() => setDeleting(false)}
         title="¿Eliminar el bloque planificado?"
-        message={converted ? 'El registro de tiempo que se creó a partir de él se conserva.' : 'No afecta a tus horas registradas.'}
+        message={
+          converted
+            ? 'El registro de tiempo que se creó a partir de él se conserva.'
+            : 'No afecta a tus horas registradas.'
+        }
         confirmLabel="Eliminar"
         loading={del.isPending}
         error={del.error ? errorMessage(del.error) : null}

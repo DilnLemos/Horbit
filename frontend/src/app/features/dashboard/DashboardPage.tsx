@@ -49,7 +49,7 @@ export default function DashboardPage() {
         actions={
           <>
             <PeriodPicker from={from} to={to} onChange={(a, b) => setParams({ from: a, to: b }, { replace: true })} />
-            <ButtonLink to="/app/activities?log=1" variant="secondary" className="hidden sm:inline-flex">
+            <ButtonLink to="/app/activities?log=1" variant="secondary">
               <Plus className="size-4" aria-hidden="true" /> Registrar horas
             </ButtonLink>
           </>
@@ -71,12 +71,21 @@ export default function DashboardPage() {
           <h2 id="eph-title" className="label-caps text-ink-2">
             Efemérides · últimos 7 días
           </h2>
-          <Link to="/app/calendar?view=week" className="text-[0.8125rem] text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+          <Link
+            to="/app/calendar?view=week"
+            className="text-[0.8125rem] text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+          >
             Abrir calendario
           </Link>
         </div>
         {strip.data ? (
-          <EphemerisStrip from={stripFrom} to={today} entries={strip.data.entries} planned={strip.data.planned} today={today} />
+          <EphemerisStrip
+            from={stripFrom}
+            to={today}
+            entries={strip.data.entries}
+            planned={strip.data.planned}
+            today={today}
+          />
         ) : strip.isError ? (
           <ErrorState message={errorMessage(strip.error)} onRetry={() => void strip.refetch()} />
         ) : (
@@ -99,7 +108,10 @@ export default function DashboardPage() {
               title="Próximos bloques planificados"
               id="upcoming-title"
               action={
-                <Link to="/app/calendar?view=week" className="text-[0.8125rem] text-ink-2 hover:text-ink hover:underline">
+                <Link
+                  to="/app/calendar?view=week"
+                  className="text-[0.8125rem] text-ink-2 hover:text-ink hover:underline"
+                >
                   Planificar
                 </Link>
               }
@@ -118,7 +130,13 @@ export default function DashboardPage() {
             <Panel title="Actividades por estado" id="status-title">
               <StatusCounts data={dashboard.data} />
               {!noCompanies && (
-                <Button variant="ghost" size="sm" className="mt-3 -ml-3" onClick={() => openStart()} icon={<Clock3 className="size-4" aria-hidden="true" />}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-3 -ml-3"
+                  onClick={() => openStart()}
+                  icon={<Clock3 className="size-4" aria-hidden="true" />}
+                >
                   Iniciar cronómetro
                 </Button>
               )}
@@ -130,7 +148,17 @@ export default function DashboardPage() {
   );
 }
 
-function Panel({ title, id, action, children }: { title: string; id: string; action?: ReactNode; children: ReactNode }) {
+function Panel({
+  title,
+  id,
+  action,
+  children,
+}: {
+  title: string;
+  id: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section aria-labelledby={id} className="min-w-0 rounded-xl border border-line p-5">
       <div className="mb-4 flex items-baseline justify-between gap-3">
@@ -153,7 +181,10 @@ function Kpis({ data }: { data: Dashboard }) {
   return (
     <dl className="grid grid-cols-2 border-y border-line lg:grid-cols-4">
       {items.map((item, i) => (
-        <div key={item.label} className={`px-1 py-4 sm:px-5 ${i % 2 === 1 ? 'border-l border-line' : ''} ${i === 2 ? 'max-lg:border-t lg:border-l' : ''}`}>
+        <div
+          key={item.label}
+          className={`border-line px-1 py-4 sm:px-5 ${i % 2 === 1 ? 'border-l' : ''} ${i === 2 ? 'max-lg:border-t lg:border-l' : ''}`}
+        >
           <dt className="label-caps text-ink-3">{item.label}</dt>
           <dd className="mt-2 text-[1.75rem] font-semibold leading-none tracking-[-0.02em] tnum">{item.value}</dd>
         </div>
@@ -162,15 +193,22 @@ function Kpis({ data }: { data: Dashboard }) {
         <dt className="label-caps text-brass">Ingresos del período</dt>
         <dd className="mt-2 flex flex-col gap-1">
           {data.totals.amounts.length === 0 ? (
-            <span className="text-[1.75rem] font-semibold leading-none tracking-[-0.02em] text-brass-light tnum">{formatMoney('0', 'COP')}</span>
+            <span className="text-[1.75rem] font-semibold leading-none tracking-[-0.02em] text-brass-light tnum">
+              {formatMoney('0', 'COP')}
+            </span>
           ) : (
             data.totals.amounts.map((a) => (
-              <span key={a.currency} className="text-[1.75rem] font-semibold leading-none tracking-[-0.02em] text-brass-light tnum">
+              <span
+                key={a.currency}
+                className="text-[1.75rem] font-semibold leading-none tracking-[-0.02em] text-brass-light tnum"
+              >
                 {formatMoney(a.amount, a.currency)}
               </span>
             ))
           )}
-          <span className="text-[0.8125rem] text-ink-3 tnum">{formatDuration(data.totals.duration_seconds)} facturables</span>
+          <span className="text-[0.8125rem] text-ink-3 tnum">
+            {formatDuration(data.totals.duration_seconds)} facturables
+          </span>
         </dd>
       </div>
     </dl>
@@ -205,7 +243,12 @@ function DailyBars({ data }: { data: Dashboard }) {
       </div>
       <div className="relative h-48">
         {ticks.map((t) => (
-          <span key={t} className="absolute inset-x-0 border-t border-line" style={{ bottom: `${(t / top) * 100}%` }} aria-hidden="true" />
+          <span
+            key={t}
+            className="absolute inset-x-0 border-t border-line"
+            style={{ bottom: `${(t / top) * 100}%` }}
+            aria-hidden="true"
+          />
         ))}
         <ol className="absolute inset-0 flex items-end gap-[2px]" aria-label="Horas por día">
           {data.daily.map((d) => (
@@ -217,7 +260,10 @@ function DailyBars({ data }: { data: Dashboard }) {
             >
               <span
                 className="w-full rounded-t-[3px] bg-ink-2/70 transition-colors duration-120 group-hover:bg-ink group-focus-visible:bg-ink"
-                style={{ height: `${(d.duration_seconds / 3600 / top) * 100}%`, minHeight: d.duration_seconds > 0 ? 2 : 0 }}
+                style={{
+                  height: `${(d.duration_seconds / 3600 / top) * 100}%`,
+                  minHeight: d.duration_seconds > 0 ? 2 : 0,
+                }}
               />
               <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-md border border-line-strong bg-raised px-2 py-1 text-[0.75rem] whitespace-nowrap shadow-float group-hover:block group-focus-visible:block tnum">
                 {formatDayMonth(d.date)} · {formatDuration(d.duration_seconds)}
@@ -247,7 +293,10 @@ function ByCompany({ data }: { data: Dashboard }) {
       {rows.map((row) => (
         <li key={row.company.id}>
           <div className="flex items-baseline gap-3 text-[0.9375rem]">
-            <Link to={`/app/companies?id=${row.company.id}`} className="flex min-w-0 flex-1 items-center gap-2 hover:underline">
+            <Link
+              to={`/app/companies?id=${row.company.id}`}
+              className="flex min-w-0 flex-1 items-center gap-2 hover:underline"
+            >
               <CompanyDot color={row.company.color} />
               <span className="truncate">{row.company.name}</span>
             </Link>
@@ -255,7 +304,10 @@ function ByCompany({ data }: { data: Dashboard }) {
             <span className="w-28 text-right font-medium tnum">{formatMoney(row.amount, row.company.currency)}</span>
           </div>
           <div className="mt-1.5 h-1.5 rounded-full bg-surface" aria-hidden="true">
-            <div className="h-full rounded-full" style={{ width: `${(row.duration_seconds / max) * 100}%`, background: row.company.color }} />
+            <div
+              className="h-full rounded-full"
+              style={{ width: `${(row.duration_seconds / max) * 100}%`, background: row.company.color }}
+            />
           </div>
         </li>
       ))}
@@ -271,7 +323,10 @@ function Upcoming({ data }: { data: Dashboard }) {
         const day = localDate(event.starts_at, tz);
         return (
           <li key={event.id}>
-            <Link to={`/app/calendar?view=day&date=${day}`} className="flex items-center gap-4 py-3 hover:bg-surface/60">
+            <Link
+              to={`/app/calendar?view=day&date=${day}`}
+              className="flex items-center gap-4 py-3 hover:bg-surface/60"
+            >
               <span className="w-16 shrink-0 text-[0.8125rem] text-ink-3 tnum">
                 <span className="capitalize">{formatWeekdayShort(day)}</span> {formatDayMonth(day)}
               </span>
@@ -282,7 +337,9 @@ function Upcoming({ data }: { data: Dashboard }) {
                   {event.company?.name ?? 'Sin empresa'}
                 </span>
               </span>
-              <span className="text-[0.8125rem] text-ink-2 tnum">{formatTimeRange(event.starts_at, event.ends_at, tz, timeFormat)}</span>
+              <span className="text-[0.8125rem] text-ink-2 tnum">
+                {formatTimeRange(event.starts_at, event.ends_at, tz, timeFormat)}
+              </span>
             </Link>
           </li>
         );
@@ -296,7 +353,11 @@ function StatusCounts({ data }: { data: Dashboard }) {
     <ul className="divide-y divide-line">
       {TASK_STATUSES.map((status) => (
         <li key={status}>
-          <Link to={`/app/activities?status=${status}`} className="flex items-center justify-between py-2.5 hover:bg-surface/60" aria-label={`${STATUS_LABELS[status]}: ${data.tasks_by_status[status]}`}>
+          <Link
+            to={`/app/activities?status=${status}`}
+            className="flex items-center justify-between py-2.5 hover:bg-surface/60"
+            aria-label={`${STATUS_LABELS[status]}: ${data.tasks_by_status[status]}`}
+          >
             <StatusPill status={status} />
             <span className="font-semibold tnum">{data.tasks_by_status[status]}</span>
           </Link>
@@ -320,7 +381,9 @@ function Onboarding() {
       <ol className="mt-4 grid gap-5 sm:grid-cols-3">
         {steps.map((s) => (
           <li key={s.n} className="flex gap-3">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full border border-brass/60 text-[0.8125rem] font-semibold text-brass-light tnum">{s.n}</span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-full border border-brass/60 text-[0.8125rem] font-semibold text-brass-light tnum">
+              {s.n}
+            </span>
             <div>
               <p className="font-semibold">{s.title}</p>
               <p className="mt-0.5 text-[0.875rem] text-ink-2">{s.text}</p>

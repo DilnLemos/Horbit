@@ -26,7 +26,9 @@ const schema = z.object({
   end: z.string().min(1, 'Indica la hora de fin.'),
   notes: z.string().max(2000, 'Máximo 2000 caracteres.'),
   billable: z.boolean(),
-  rate: z.string().refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
+  rate: z
+    .string()
+    .refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
 });
 type Values = z.infer<typeof schema>;
 
@@ -38,7 +40,15 @@ export interface EntryDefaults {
 }
 
 /** Registrar o editar horas a mano, con vista previa del importe calculada por el backend. */
-export function EntryDialog({ entry, defaults = {}, onClose }: { entry?: TimeEntry; defaults?: EntryDefaults; onClose: () => void }) {
+export function EntryDialog({
+  entry,
+  defaults = {},
+  onClose,
+}: {
+  entry?: TimeEntry;
+  defaults?: EntryDefaults;
+  onClose: () => void;
+}) {
   const { tz } = usePrefs();
   const tasks = useTasks({ limit: 200 });
   const save = useSaveEntry();
@@ -72,7 +82,10 @@ export function EntryDialog({ entry, defaults = {}, onClose }: { entry?: TimeEnt
   const selectable = useMemo(
     () =>
       (tasks.data?.items ?? []).filter(
-        (t) => t.id === entry?.task.id || t.id === defaults.taskId || (t.company.status === 'active' && t.status !== 'cancelled'),
+        (t) =>
+          t.id === entry?.task.id ||
+          t.id === defaults.taskId ||
+          (t.company.status === 'active' && t.status !== 'cancelled'),
       ),
     [tasks.data, entry, defaults.taskId],
   );
@@ -82,7 +95,12 @@ export function EntryDialog({ entry, defaults = {}, onClose }: { entry?: TimeEnt
   const rate = values.rate?.trim() ? parseMoneyInput(values.rate) : null;
   const quoteBody = useDebounced(
     values.task_id && interval
-      ? { task_id: values.task_id, started_at: interval.started_at, ended_at: interval.ended_at, ...(rate ? { hourly_rate: rate } : {}) }
+      ? {
+          task_id: values.task_id,
+          started_at: interval.started_at,
+          ended_at: interval.ended_at,
+          ...(rate ? { hourly_rate: rate } : {}),
+        }
       : null,
   );
   const quote = useQuote(quoteBody);
@@ -107,9 +125,7 @@ export function EntryDialog({ entry, defaults = {}, onClose }: { entry?: TimeEnt
           onClose();
         },
         onError: (error) =>
-          setFormError(
-            applyApiErrors(error, setError, { started_at: 'start', ended_at: 'end', hourly_rate: 'rate' }),
-          ),
+          setFormError(applyApiErrors(error, setError, { started_at: 'start', ended_at: 'end', hourly_rate: 'rate' })),
       },
     );
   }
@@ -131,7 +147,12 @@ export function EntryDialog({ entry, defaults = {}, onClose }: { entry?: TimeEnt
         </>
       }
     >
-      <form id="entry-form" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 sm:grid-cols-6" noValidate>
+      <form
+        id="entry-form"
+        onSubmit={handleSubmit(onSubmit)}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-6"
+        noValidate
+      >
         <Field label="Actividad" error={e.task_id?.message} className="sm:col-span-6">
           {(a) => <TaskSelect {...a} {...register('task_id')} tasks={selectable} />}
         </Field>
@@ -153,9 +174,21 @@ export function EntryDialog({ entry, defaults = {}, onClose }: { entry?: TimeEnt
           label="Tarifa por hora (opcional)"
           error={e.rate?.message}
           className="sm:col-span-3"
-          hint={selectedTask ? `Si la dejas vacía: ${formatMoney(selectedTask.effective_hourly_rate, selectedTask.company.currency)}` : undefined}
+          hint={
+            selectedTask
+              ? `Si la dejas vacía: ${formatMoney(selectedTask.effective_hourly_rate, selectedTask.company.currency)}`
+              : undefined
+          }
         >
-          {(a) => <Input {...a} inputMode="decimal" autoComplete="off" placeholder="Tarifa de la actividad" {...register('rate')} />}
+          {(a) => (
+            <Input
+              {...a}
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="Tarifa de la actividad"
+              {...register('rate')}
+            />
+          )}
         </Field>
         <div className="flex items-end pb-2.5 sm:col-span-3">
           <Checkbox label="Facturable" {...register('billable')} />
@@ -199,10 +232,16 @@ function QuotePreview({
 }) {
   if (error) return <p className="rounded-lg border border-danger/35 px-4 py-3 text-[0.875rem] text-danger">{error}</p>;
   if (duration === undefined) {
-    return <p className="rounded-lg border border-dashed border-line-strong px-4 py-3 text-[0.875rem] text-ink-3">Completa actividad, fecha y horas para ver la duración y el importe.</p>;
+    return (
+      <p className="rounded-lg border border-dashed border-line-strong px-4 py-3 text-[0.875rem] text-ink-3">
+        Completa actividad, fecha y horas para ver la duración y el importe.
+      </p>
+    );
   }
   return (
-    <dl className={`grid grid-cols-3 rounded-lg border border-line bg-surface px-4 py-3 transition-opacity duration-120 ${loading ? 'opacity-60' : ''}`}>
+    <dl
+      className={`grid grid-cols-3 rounded-lg border border-line bg-surface px-4 py-3 transition-opacity duration-120 ${loading ? 'opacity-60' : ''}`}
+    >
       <div>
         <dt className="label-caps text-ink-3">Duración</dt>
         <dd className="mt-1 font-semibold tnum">{formatDuration(duration)}</dd>
@@ -213,7 +252,9 @@ function QuotePreview({
       </div>
       <div className="text-right">
         <dt className="label-caps text-brass">Importe</dt>
-        <dd className={`mt-1 font-semibold tnum ${billable ? 'text-brass-light' : 'text-ink-3 line-through'}`}>{amount}</dd>
+        <dd className={`mt-1 font-semibold tnum ${billable ? 'text-brass-light' : 'text-ink-3 line-through'}`}>
+          {amount}
+        </dd>
       </div>
     </dl>
   );

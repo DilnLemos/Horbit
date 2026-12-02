@@ -17,14 +17,22 @@ function LiveDot() {
 export function TimerBlock() {
   const { running, elapsed, loading, openStart, stop, stopping, requestDiscard } = useTimerControls();
 
-  if (loading) return <Skeleton className="h-[124px] rounded-xl" />;
+  if (loading) return <Skeleton className="h-[183px] rounded-xl" />;
 
   if (!running) {
     return (
       <section aria-label="Cronómetro" className="rounded-xl border border-line bg-surface p-4">
         <p className="label-caps text-ink-3">Cronómetro</p>
         <p className="mt-2 font-semibold tracking-[-0.01em] text-ink-3 tnum text-[1.75rem] leading-none">00:00:00</p>
-        <Button variant="primary" size="sm" className="mt-3.5 w-full" icon={<Play className="size-3.5" aria-hidden="true" />} onClick={() => openStart()}>
+        <p className="mt-2.5 text-[0.875rem] font-medium text-ink-2">Sin actividad en curso</p>
+        <p className="mt-0.5 text-[0.8125rem] text-ink-3">Elige una actividad y empieza.</p>
+        <Button
+          variant="primary"
+          size="sm"
+          className="mt-3.5 w-full"
+          icon={<Play className="size-3.5" aria-hidden="true" />}
+          onClick={() => openStart()}
+        >
           Iniciar cronómetro
         </Button>
       </section>
@@ -40,7 +48,11 @@ export function TimerBlock() {
           <Trash2 className="size-3.5" aria-hidden="true" />
         </IconButton>
       </div>
-      <p role="timer" aria-label="Tiempo transcurrido" className="mt-2 font-semibold tracking-[-0.01em] text-brass-light tnum text-[1.75rem] leading-none">
+      <p
+        role="timer"
+        aria-label="Tiempo transcurrido"
+        className="mt-2 font-semibold tracking-[-0.01em] text-brass-light tnum text-[1.75rem] leading-none"
+      >
         {formatTimer(elapsed)}
       </p>
       <p className="mt-2.5 truncate text-[0.875rem] font-medium text-ink" title={running.task.title}>
@@ -50,7 +62,14 @@ export function TimerBlock() {
         <CompanyDot color={running.company.color} />
         {running.company.name}
       </p>
-      <Button variant="primary" size="sm" className="mt-3.5 w-full" loading={stopping} icon={<Square className="size-3 fill-current" aria-hidden="true" />} onClick={stop}>
+      <Button
+        variant="primary"
+        size="sm"
+        className="mt-3.5 w-full"
+        loading={stopping}
+        icon={<Square className="size-3 fill-current" aria-hidden="true" />}
+        onClick={stop}
+      >
         Detener y guardar
       </Button>
     </section>
@@ -63,14 +82,25 @@ export function MobileTimerBar({ onOpen }: { onOpen: () => void }) {
   if (!running) return null;
   return (
     <div className="flex items-center gap-3 border-t border-brass/40 bg-brass-deep px-4 py-2">
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Ver cronómetro: ${running.task.title}`}>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        aria-label={`Ver cronómetro: ${running.task.title}`}
+      >
         <LiveDot />
         <span role="timer" className="font-semibold text-brass-light tnum">
           {formatTimer(elapsed)}
         </span>
         <span className="truncate text-[0.875rem] text-ink-2">{running.task.title}</span>
       </button>
-      <Button variant="primary" size="sm" onClick={stop} loading={stopping} icon={<Square className="size-3 fill-current" aria-hidden="true" />}>
+      <Button
+        variant="primary"
+        size="sm"
+        onClick={stop}
+        loading={stopping}
+        icon={<Square className="size-3 fill-current" aria-hidden="true" />}
+      >
         Detener
       </Button>
     </div>
@@ -104,7 +134,11 @@ export function TimerScreen({ onClose }: { onClose: () => void }) {
       <p className="flex items-center gap-2 label-caps text-brass-light">
         <LiveDot /> En marcha
       </p>
-      <p role="timer" aria-label="Tiempo transcurrido" className="font-semibold text-brass-light tnum text-[3.5rem] leading-none tracking-[-0.02em]">
+      <p
+        role="timer"
+        aria-label="Tiempo transcurrido"
+        className="font-semibold text-brass-light tnum text-[3.5rem] leading-none tracking-[-0.02em]"
+      >
         {formatTimer(elapsed)}
       </p>
       <div>
@@ -114,7 +148,13 @@ export function TimerScreen({ onClose }: { onClose: () => void }) {
           {running.company.name}
         </p>
       </div>
-      <Button variant="primary" className="w-full max-w-xs" onClick={stop} loading={stopping} icon={<Square className="size-3.5 fill-current" aria-hidden="true" />}>
+      <Button
+        variant="primary"
+        className="w-full max-w-xs"
+        onClick={stop}
+        loading={stopping}
+        icon={<Square className="size-3.5 fill-current" aria-hidden="true" />}
+      >
         Detener y guardar
       </Button>
       <Button variant="ghost" size="sm" onClick={requestDiscard}>

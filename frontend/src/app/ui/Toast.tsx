@@ -49,7 +49,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <CircleAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
             )}
             <p className="flex-1 text-[0.875rem]">{t.message}</p>
-            <button type="button" onClick={() => dismiss(t.id)} aria-label="Cerrar aviso" className="text-ink-3 hover:text-ink">
+            <button
+              type="button"
+              onClick={() => dismiss(t.id)}
+              aria-label="Cerrar aviso"
+              className="text-ink-3 hover:text-ink"
+            >
               <X className="size-4" aria-hidden="true" />
             </button>
           </div>

@@ -124,7 +124,11 @@ function ProfileForm() {
           <Field label="Nombre completo" error={e.full_name?.message} className="sm:col-span-2">
             {(a) => <Input {...a} {...register('full_name')} autoComplete="name" maxLength={120} />}
           </Field>
-          <Field label="Documento de identidad (opcional)" error={e.document_id?.message} hint="Cédula o NIT con el que cobras.">
+          <Field
+            label="Documento de identidad (opcional)"
+            error={e.document_id?.message}
+            hint="Cédula o NIT con el que cobras."
+          >
             {(a) => <Input {...a} {...register('document_id')} maxLength={40} />}
           </Field>
           <Field label="Correo" hint="El correo de acceso no se puede cambiar.">

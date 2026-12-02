@@ -64,7 +64,7 @@ const longDate = new Intl.DateTimeFormat('es-CO', {
 });
 const shortDay = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', weekday: 'short' });
 const monthYear = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', month: 'long', year: 'numeric' });
-const dayMonth = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+const shortMonth = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', month: 'short' });
 
 function utcDate(date: DateStr): Date {
   const [y, m, d] = date.split('-').map(Number);
@@ -90,9 +90,9 @@ export function formatMonthYear(date: DateStr): string {
   return capitalize(monthYear.format(utcDate(date)));
 }
 
-/** "26 nov". */
+/** "26 nov" (sin el «de» que añade es-CO, para que quepa en columnas estrechas). */
 export function formatDayMonth(date: DateStr): string {
-  return dayMonth.format(utcDate(date)).replace('.', '');
+  return `${Number(date.slice(8))} ${shortMonth.format(utcDate(date)).replace('.', '')}`;
 }
 
 const timeFormatters = new Map<string, Intl.DateTimeFormat>();

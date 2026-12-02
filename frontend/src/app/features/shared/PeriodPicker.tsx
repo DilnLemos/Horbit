@@ -40,7 +40,12 @@ export function PeriodPicker({ from, to, onChange }: Props) {
     <div className="flex flex-wrap items-end gap-2">
       <label className="flex flex-col gap-1 text-[0.8125rem] font-medium text-ink-2">
         <span className="sr-only">Periodo</span>
-        <Select value={custom ? 'custom' : preset} onChange={(e) => choose(e.target.value as PeriodPreset)} className="w-44" aria-label="Periodo">
+        <Select
+          value={custom ? 'custom' : preset}
+          onChange={(e) => choose(e.target.value as PeriodPreset)}
+          className="w-44"
+          aria-label="Periodo"
+        >
           {(Object.keys(PERIOD_LABELS) as PeriodPreset[]).map((p) => (
             <option key={p} value={p}>
               {PERIOD_LABELS[p]}
@@ -50,8 +55,24 @@ export function PeriodPicker({ from, to, onChange }: Props) {
       </label>
       {custom && (
         <form onSubmit={apply} className="flex flex-wrap items-end gap-2">
-          <Input type="date" aria-label="Desde" value={draft.from} max={draft.to} onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))} className="w-40" required />
-          <Input type="date" aria-label="Hasta" value={draft.to} min={draft.from} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} className="w-40" required />
+          <Input
+            type="date"
+            aria-label="Desde"
+            value={draft.from}
+            max={draft.to}
+            onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
+            className="w-40"
+            required
+          />
+          <Input
+            type="date"
+            aria-label="Hasta"
+            value={draft.to}
+            min={draft.from}
+            onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
+            className="w-40"
+            required
+          />
           <Button type="submit">Aplicar</Button>
         </form>
       )}

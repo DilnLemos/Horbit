@@ -47,7 +47,8 @@ export function TimeGrid({ days, today, entries, planned, onOpenPlanned, onOpenE
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const focusMin = days.includes(today) ? Math.max(0, nowMin - 120) : 7 * 60;
+    // Hoy, a partir de media mañana, se centra en la hora actual; si no, en las 7:00.
+    const focusMin = days.includes(today) && nowMin > 10 * 60 ? nowMin - 180 : 7 * 60;
     el.scrollTop = (focusMin / 60) * HOUR_PX;
     // Solo al cambiar el rango visible.
   }, [days.join()]);
@@ -57,106 +58,136 @@ export function TimeGrid({ days, today, entries, planned, onOpenPlanned, onOpenE
     const rect = event.currentTarget.getBoundingClientRect();
     const minute = Math.max(0, Math.min(23 * 60 + 30, Math.floor(((event.clientY - rect.top) / HOUR_PX) * 2) * 30));
     const end = Math.min(minute + 60, 23 * 60 + 59);
-    onCreateAt(day, `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`, `${pad(Math.floor(end / 60))}:${pad(end % 60)}`);
+    onCreateAt(
+      day,
+      `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`,
+      `${pad(Math.floor(end / 60))}:${pad(end % 60)}`,
+    );
   }
 
   const single = days.length === 1;
   const cols = { gridTemplateColumns: `3.25rem repeat(${days.length}, minmax(${single ? '0' : '5.5rem'}, 1fr))` };
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-line">
-      <div className={single ? '' : 'min-w-[680px]'}>
-        <div className="grid border-b border-line bg-rail" style={cols}>
-          <div />
-          {days.map((day) => (
-            <div key={day} className="border-l border-line px-2 py-2 text-center">
-              {onOpenDay ? (
-                <button type="button" onClick={() => onOpenDay(day)} className="group inline-flex flex-col items-center rounded-md px-2 hover:bg-surface">
+    <div className="overflow-hidden rounded-xl border border-line">
+      <div ref={scroller} className="max-h-[70dvh] overflow-auto overscroll-contain">
+        <div className={single ? '' : 'min-w-[680px]'}>
+          <div className="sticky top-0 z-20 grid border-b border-line bg-rail" style={cols}>
+            <div />
+            {days.map((day) => (
+              <div key={day} className="border-l border-line px-2 py-2 text-center">
+                {onOpenDay ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenDay(day)}
+                    className="group inline-flex flex-col items-center rounded-md px-2 hover:bg-surface"
+                  >
+                    <DayHead day={day} today={today} />
+                  </button>
+                ) : (
                   <DayHead day={day} today={today} />
-                </button>
-              ) : (
-                <DayHead day={day} today={today} />
-              )}
-            </div>
-          ))}
-        </div>
-        <div ref={scroller} className="max-h-[68dvh] overflow-y-auto overscroll-contain">
-          <div className="relative grid" style={{ ...cols, height: GRID_PX }}>
-            <div className="relative" aria-hidden="true">
-              {Array.from({ length: 23 }, (_, i) => i + 1).map((h) => (
-                <span key={h} className="absolute right-2 -translate-y-1/2 text-[0.75rem] text-ink-3 tnum" style={{ top: h * HOUR_PX }}>
-                  {pad(h)}:00
-                </span>
-              ))}
-            </div>
-            {days.map((day) => {
-              const plan = layoutColumns(segmentsForDay(day, planned, (p) => ({ start: p.starts_at, end: p.ends_at }), tz));
-              const work = layoutColumns(segmentsForDay(day, entries, (e) => ({ start: e.started_at, end: e.ended_at }), tz));
-              return (
-                <div
-                  key={day}
-                  className={`relative cursor-cell border-l border-line ${day === today ? 'bg-surface/50' : ''}`}
-                  style={{
-                    backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR_PX - 1}px, rgb(34 43 69) ${HOUR_PX - 1}px, rgb(34 43 69) ${HOUR_PX}px)`,
-                  }}
-                  onClick={(e) => handleCreate(day, e)}
-                >
-                  {plan.map(({ segment: s, column, columns }) => {
-                    const color = s.item.company?.color ?? '#8C95B0';
-                    const height = ((s.endMin - s.startMin) / 60) * HOUR_PX;
-                    return (
-                      <button
-                        key={`p-${s.item.id}`}
-                        type="button"
-                        onClick={() => onOpenPlanned(s.item)}
-                        aria-label={`Planificado: ${s.item.title}, ${formatTimeRange(s.item.starts_at, s.item.ends_at, tz, timeFormat)}${s.item.converted_entry_id ? ', ya registrado' : ''}`}
-                        className="absolute overflow-hidden rounded-md border border-dashed px-1.5 py-1 text-left text-[0.75rem] leading-tight text-ink transition-colors duration-120 hover:brightness-125"
-                        style={{
-                          top: (s.startMin / 60) * HOUR_PX + 1,
-                          height: Math.max(height - 2, 18),
-                          left: `calc(${(column / columns) * 100}% + 2px)`,
-                          width: `calc(${100 / columns}% - 4px)`,
-                          borderColor: color,
-                          background: withAlpha(color, s.item.converted_entry_id ? 0.05 : 0.12),
-                          opacity: s.item.converted_entry_id ? 0.65 : 1,
-                        }}
+                )}
+              </div>
+            ))}
+          </div>
+          <div>
+            <div className="relative grid" style={{ ...cols, height: GRID_PX }}>
+              <div className="relative" aria-hidden="true">
+                {Array.from({ length: 23 }, (_, i) => i + 1).map((h) => (
+                  <span
+                    key={h}
+                    className="absolute right-2 -translate-y-1/2 text-[0.75rem] text-ink-3 tnum"
+                    style={{ top: h * HOUR_PX }}
+                  >
+                    {pad(h)}:00
+                  </span>
+                ))}
+              </div>
+              {days.map((day) => {
+                const plan = layoutColumns(
+                  segmentsForDay(day, planned, (p) => ({ start: p.starts_at, end: p.ends_at }), tz),
+                );
+                const work = layoutColumns(
+                  segmentsForDay(day, entries, (e) => ({ start: e.started_at, end: e.ended_at }), tz),
+                );
+                return (
+                  <div
+                    key={day}
+                    className={`relative cursor-cell border-l border-line ${day === today ? 'bg-surface/50' : ''}`}
+                    style={{
+                      backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR_PX - 1}px, rgb(34 43 69) ${HOUR_PX - 1}px, rgb(34 43 69) ${HOUR_PX}px)`,
+                    }}
+                    onClick={(e) => handleCreate(day, e)}
+                  >
+                    {plan.map(({ segment: s, column, columns }) => {
+                      const color = s.item.company?.color ?? '#8C95B0';
+                      const height = ((s.endMin - s.startMin) / 60) * HOUR_PX;
+                      return (
+                        <button
+                          key={`p-${s.item.id}`}
+                          type="button"
+                          onClick={() => onOpenPlanned(s.item)}
+                          aria-label={`Planificado: ${s.item.title}, ${formatTimeRange(s.item.starts_at, s.item.ends_at, tz, timeFormat)}${s.item.converted_entry_id ? ', ya registrado' : ''}`}
+                          className="absolute flex flex-col items-stretch justify-start overflow-hidden rounded-md border border-dashed px-1.5 py-1 text-left text-[0.75rem] leading-tight text-ink transition-[filter] duration-120 hover:brightness-125"
+                          style={{
+                            top: (s.startMin / 60) * HOUR_PX + 1,
+                            height: Math.max(height - 2, 18),
+                            left: `calc(${(column / columns) * 100}% + 2px)`,
+                            width: `calc(${100 / columns}% - 4px)`,
+                            borderColor: color,
+                            background: withAlpha(color, s.item.converted_entry_id ? 0.05 : 0.12),
+                            opacity: s.item.converted_entry_id ? 0.65 : 1,
+                          }}
+                        >
+                          <span className="block truncate font-medium">{s.item.title}</span>
+                          {height > 34 && (
+                            <span className="block truncate text-ink-2 tnum">
+                              {formatTimeRange(s.item.starts_at, s.item.ends_at, tz, timeFormat)}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                    {work.map(({ segment: s, column, columns }) => {
+                      const height = ((s.endMin - s.startMin) / 60) * HOUR_PX;
+                      const running = !s.item.ended_at;
+                      return (
+                        <button
+                          key={`w-${s.item.id}`}
+                          type="button"
+                          onClick={() => onOpenEntry(s.item)}
+                          aria-label={`Trabajado: ${s.item.task.title}, ${s.item.company.name}, ${formatTimeRange(s.item.started_at, s.item.ended_at, tz, timeFormat)}${s.item.duration_seconds ? `, ${formatDuration(s.item.duration_seconds)}` : ''}`}
+                          className={`absolute flex flex-col items-stretch justify-start overflow-hidden rounded-[5px] px-1.5 py-1 text-left text-[0.75rem] leading-tight font-medium text-ground shadow-[0_1px_0_rgb(0_0_0/0.25)] transition-[filter] duration-120 hover:brightness-110 ${running ? 'outline-2 outline-offset-1 outline-brass' : ''}`}
+                          style={{
+                            top: (s.startMin / 60) * HOUR_PX + 1,
+                            height: Math.max(height - 2, 6),
+                            left: `calc(32% + ${(column / columns) * 68}% )`,
+                            width: `calc(${68 / columns}% - 4px)`,
+                            background: s.item.company.color,
+                          }}
+                        >
+                          {height > 18 && <span className="block truncate">{s.item.task.title}</span>}
+                          {height > 34 && (
+                            <span className="block truncate opacity-75 tnum">
+                              {formatTimeRange(s.item.started_at, s.item.ended_at, tz, timeFormat)}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                    {day === today && (
+                      <span
+                        className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-brass"
+                        style={{ top: (nowMin / 60) * HOUR_PX }}
+                        aria-hidden="true"
                       >
-                        <span className="block truncate font-medium">{s.item.title}</span>
-                        {height > 34 && <span className="block truncate text-ink-2 tnum">{formatTimeRange(s.item.starts_at, s.item.ends_at, tz, timeFormat)}</span>}
-                      </button>
-                    );
-                  })}
-                  {work.map(({ segment: s, column, columns }) => {
-                    const height = ((s.endMin - s.startMin) / 60) * HOUR_PX;
-                    const running = !s.item.ended_at;
-                    return (
-                      <button
-                        key={`w-${s.item.id}`}
-                        type="button"
-                        onClick={() => onOpenEntry(s.item)}
-                        aria-label={`Trabajado: ${s.item.task.title}, ${s.item.company.name}, ${formatTimeRange(s.item.started_at, s.item.ended_at, tz, timeFormat)}${s.item.duration_seconds ? `, ${formatDuration(s.item.duration_seconds)}` : ''}`}
-                        className={`absolute overflow-hidden rounded-[5px] px-1.5 py-1 text-left text-[0.75rem] leading-tight font-medium text-ground shadow-[0_1px_0_rgb(0_0_0/0.25)] transition-[filter] duration-120 hover:brightness-110 ${running ? 'outline-2 outline-offset-1 outline-brass' : ''}`}
-                        style={{
-                          top: (s.startMin / 60) * HOUR_PX + 1,
-                          height: Math.max(height - 2, 6),
-                          left: `calc(32% + ${(column / columns) * 68}% )`,
-                          width: `calc(${68 / columns}% - 4px)`,
-                          background: s.item.company.color,
-                        }}
-                      >
-                        {height > 18 && <span className="block truncate">{s.item.task.title}</span>}
-                        {height > 34 && <span className="block truncate opacity-75 tnum">{formatTimeRange(s.item.started_at, s.item.ended_at, tz, timeFormat)}</span>}
-                      </button>
-                    );
-                  })}
-                  {day === today && (
-                    <span className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-brass" style={{ top: (nowMin / 60) * HOUR_PX }} aria-hidden="true">
-                      <span className="absolute -top-[3px] -left-1 size-2 rounded-full bg-brass" />
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+                        <span className="absolute -top-[3px] -left-1 size-2 rounded-full bg-brass" />
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -169,7 +200,9 @@ function DayHead({ day, today }: { day: DateStr; today: DateStr }) {
   return (
     <>
       <span className={`label-caps ${isToday ? 'text-brass' : 'text-ink-3'}`}>{formatWeekdayShort(day)}</span>
-      <span className={`text-lg leading-tight font-semibold tnum ${isToday ? 'text-brass-light' : ''}`}>{Number(day.slice(8))}</span>
+      <span className={`text-lg leading-tight font-semibold tnum ${isToday ? 'text-brass-light' : ''}`}>
+        {Number(day.slice(8))}
+      </span>
     </>
   );
 }

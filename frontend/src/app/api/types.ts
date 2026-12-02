@@ -6,13 +6,7 @@ export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'delivered' |
 export type TimeFormat = '24h' | '12h';
 export type CalendarView = 'month' | 'week' | 'day';
 
-export const TASK_STATUSES: TaskStatus[] = [
-  'pending',
-  'in_progress',
-  'completed',
-  'delivered',
-  'cancelled',
-];
+export const TASK_STATUSES: TaskStatus[] = ['pending', 'in_progress', 'completed', 'delivered', 'cancelled'];
 export const CURRENCIES: Currency[] = ['COP', 'USD', 'EUR'];
 
 export interface Preferences {

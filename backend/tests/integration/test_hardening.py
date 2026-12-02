@@ -165,3 +165,13 @@ def test_huge_offset_and_out_of_range_dates_are_rejected(user_client: TestClient
     assert res.status_code == 422
     res = user_client.get(f"{API}/dashboard", params={"from": "9999-12-01", "to": "9999-12-31"})
     assert res.status_code == 422
+
+
+def test_invalid_email_message_is_in_spanish(client: TestClient) -> None:
+    response = client.post(
+        f"{API}/auth/register",
+        json={"email": "ana@example.test", "password": "una-clave-larga", "full_name": "Ana"},
+    )
+    assert response.status_code == 422
+    details = response.json()["error"]["details"]
+    assert details == [{"field": "email", "message": "Escribe un correo electrónico válido."}]

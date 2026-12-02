@@ -25,7 +25,9 @@ describe('segmentsForDay', () => {
   });
 
   it('ignora lo que no toca el día', () => {
-    expect(segmentsForDay('2026-03-07', [{ start: '2026-03-05T14:00:00Z', end: '2026-03-05T15:00:00Z' }], iv, tz)).toEqual([]);
+    expect(
+      segmentsForDay('2026-03-07', [{ start: '2026-03-05T14:00:00Z', end: '2026-03-05T15:00:00Z' }], iv, tz),
+    ).toEqual([]);
   });
 });
 

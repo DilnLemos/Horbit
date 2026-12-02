@@ -11,7 +11,11 @@ export const PERIOD_LABELS: Record<PeriodPreset, string> = {
 };
 
 /** Rango de fechas (inclusive) de un periodo predefinido, relativo a «hoy» en la zona del usuario. */
-export function presetRange(preset: Exclude<PeriodPreset, 'custom'>, today: DateStr, weekStart: WeekStart): [DateStr, DateStr] {
+export function presetRange(
+  preset: Exclude<PeriodPreset, 'custom'>,
+  today: DateStr,
+  weekStart: WeekStart,
+): [DateStr, DateStr] {
   switch (preset) {
     case 'this_week': {
       const from = startOfWeek(today, weekStart);

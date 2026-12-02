@@ -4,6 +4,7 @@ import { api, errorMessage } from '../../api/client';
 import { invalidateWork } from '../../api/hooks';
 import { TASK_STATUSES, type Task, type TaskStatus } from '../../api/types';
 import { STATUS_LABELS } from '../../lib/format';
+import { CHEVRON } from '../../ui/Field';
 import { useToast } from '../../ui/Toast';
 
 const tone: Record<TaskStatus, string> = {
@@ -40,7 +41,8 @@ export function StatusSelect({ task }: { task: Task }) {
       value={task.status}
       disabled={mutation.isPending}
       onChange={(e) => mutation.mutate(e.target.value as TaskStatus)}
-      className={`touch-target h-7 cursor-pointer appearance-none rounded-full border-0 px-3 text-[0.8125rem] font-medium transition-colors duration-120 ${tone[task.status]}`}
+      className={`touch-target h-7 cursor-pointer appearance-none rounded-full border-0 bg-[length:14px] bg-[right_0.5rem_center] bg-no-repeat pr-7 pl-3 text-[0.8125rem] font-medium transition-colors duration-120 hover:brightness-125 ${tone[task.status]}`}
+      style={{ backgroundImage: CHEVRON }}
     >
       {TASK_STATUSES.map((s) => (
         <option key={s} value={s} className="bg-raised text-ink">

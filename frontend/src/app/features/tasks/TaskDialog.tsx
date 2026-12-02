@@ -22,7 +22,9 @@ const schema = z
     title: z.string().trim().min(1, 'Escribe el nombre de la actividad.').max(200, 'Máximo 200 caracteres.'),
     description: z.string().max(5000, 'Máximo 5000 caracteres.'),
     status: z.enum(TASK_STATUSES as [string, ...string[]]),
-    rate: z.string().refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
+    rate: z
+      .string()
+      .refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
     due_date: z.string(),
     apply_rate: z.boolean(),
     log_now: z.boolean(),
@@ -120,7 +122,9 @@ export function TaskDialog({
     return (
       <Dialog open onClose={onClose} title="Nueva actividad" size="sm">
         <div className="flex flex-col items-start gap-4">
-          <p className="text-ink-2">Cada actividad pertenece a una empresa. Crea primero la empresa a la que le vas a facturar.</p>
+          <p className="text-ink-2">
+            Cada actividad pertenece a una empresa. Crea primero la empresa a la que le vas a facturar.
+          </p>
           <ButtonLink to="/app/companies?new=1" variant="primary" onClick={onClose}>
             Crear empresa
           </ButtonLink>
@@ -145,12 +149,19 @@ export function TaskDialog({
         </>
       }
     >
-      <form id="task-form" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
+      <form
+        id="task-form"
+        onSubmit={handleSubmit(onSubmit)}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        noValidate
+      >
         <Field label="Empresa" error={e.company_id?.message}>
           {(a) => (
             <Select {...a} {...register('company_id')}>
               <option value="">Elige una empresa</option>
-              {task && task.company.status === 'archived' && <option value={task.company.id}>{task.company.name} (archivada)</option>}
+              {task && task.company.status === 'archived' && (
+                <option value={task.company.id}>{task.company.name} (archivada)</option>
+              )}
               {companies.data?.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -173,13 +184,22 @@ export function TaskDialog({
         <Field label="Actividad" error={e.title?.message} className="sm:col-span-2">
           {(a) => <Input {...a} {...register('title')} maxLength={200} placeholder="Ej.: Rediseño del checkout" />}
         </Field>
-        <Field label="Descripción (opcional)" error={e.description?.message} className="sm:col-span-2" hint="Aparece en la cuenta de cobro.">
+        <Field
+          label="Descripción (opcional)"
+          error={e.description?.message}
+          className="sm:col-span-2"
+          hint="Aparece en la cuenta de cobro."
+        >
           {(a) => <Textarea {...a} rows={3} {...register('description')} />}
         </Field>
         <Field
           label="Tarifa por hora (opcional)"
           error={e.rate?.message}
-          hint={company ? `Vacía = tarifa de la empresa (${formatMoney(company.default_hourly_rate, company.currency)})` : undefined}
+          hint={
+            company
+              ? `Vacía = tarifa de la empresa (${formatMoney(company.default_hourly_rate, company.currency)})`
+              : undefined
+          }
         >
           {(a) => <Input {...a} inputMode="decimal" autoComplete="off" {...register('rate')} />}
         </Field>
@@ -190,7 +210,9 @@ export function TaskDialog({
         {task && rateChanged && (
           <div className="rounded-lg border border-line bg-surface px-4 py-3 sm:col-span-2">
             <Checkbox label="Aplicar la nueva tarifa también a las horas ya registradas" {...register('apply_rate')} />
-            <p className="mt-1.5 pl-6.5 text-[0.8125rem] text-ink-3">Si no lo marcas, las horas existentes conservan la tarifa con la que se registraron.</p>
+            <p className="mt-1.5 pl-6.5 text-[0.8125rem] text-ink-3">
+              Si no lo marcas, las horas existentes conservan la tarifa con la que se registraron.
+            </p>
           </div>
         )}
 
@@ -207,7 +229,11 @@ export function TaskDialog({
                 <Field label="Inicio" error={e.log_start?.message}>
                   {(a) => <Input {...a} type="time" {...register('log_start')} />}
                 </Field>
-                <Field label="Fin" error={e.log_end?.message} hint={interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}>
+                <Field
+                  label="Fin"
+                  error={e.log_end?.message}
+                  hint={interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}
+                >
                   {(a) => <Input {...a} type="time" {...register('log_end')} />}
                 </Field>
               </div>

@@ -33,7 +33,15 @@ export interface PlannedDefaults {
 }
 
 /** Planificar (o editar) un bloque de trabajo en el calendario. */
-export function PlannedDialog({ event, defaults = {}, onClose }: { event?: PlannedEvent; defaults?: PlannedDefaults; onClose: () => void }) {
+export function PlannedDialog({
+  event,
+  defaults = {},
+  onClose,
+}: {
+  event?: PlannedEvent;
+  defaults?: PlannedDefaults;
+  onClose: () => void;
+}) {
   const { tz } = usePrefs();
   const companies = useCompanies('active');
   const tasks = useTasks({ status: ['pending', 'in_progress'], limit: 200 });
@@ -64,7 +72,9 @@ export function PlannedDialog({ event, defaults = {}, onClose }: { event?: Plann
         },
   });
   const values = useWatch({ control });
-  const companyTasks = (tasks.data?.items ?? []).filter((t) => !values.company_id || t.company.id === values.company_id);
+  const companyTasks = (tasks.data?.items ?? []).filter(
+    (t) => !values.company_id || t.company.id === values.company_id,
+  );
   const interval = wallInterval(values.date ?? '', values.start ?? '', values.end ?? '', tz);
 
   function onSubmit(v: Values) {
@@ -109,9 +119,16 @@ export function PlannedDialog({ event, defaults = {}, onClose }: { event?: Plann
         </>
       }
     >
-      <form id="planned-form" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 sm:grid-cols-6" noValidate>
+      <form
+        id="planned-form"
+        onSubmit={handleSubmit(onSubmit)}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-6"
+        noValidate
+      >
         <Field label="Qué vas a hacer" error={e.title?.message} className="sm:col-span-6">
-          {(a) => <Input {...a} {...register('title')} maxLength={200} placeholder="Ej.: Maquetar el formulario de pago" />}
+          {(a) => (
+            <Input {...a} {...register('title')} maxLength={200} placeholder="Ej.: Maquetar el formulario de pago" />
+          )}
         </Field>
         <Field label="Fecha" error={e.date?.message} className="sm:col-span-2">
           {(a) => <Input {...a} type="date" {...register('date')} />}
@@ -119,7 +136,12 @@ export function PlannedDialog({ event, defaults = {}, onClose }: { event?: Plann
         <Field label="Inicio" error={e.start?.message} className="sm:col-span-2">
           {(a) => <Input {...a} type="time" {...register('start')} />}
         </Field>
-        <Field label="Fin" error={e.end?.message} className="sm:col-span-2" hint={interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}>
+        <Field
+          label="Fin"
+          error={e.end?.message}
+          className="sm:col-span-2"
+          hint={interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}
+        >
           {(a) => <Input {...a} type="time" {...register('end')} />}
         </Field>
         <Field label="Empresa (opcional)" error={e.company_id?.message} className="sm:col-span-3">

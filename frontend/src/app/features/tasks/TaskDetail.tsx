@@ -27,7 +27,13 @@ export function TaskDetail({ taskId, onClose }: { taskId: string; onClose: () =>
   const t = task.data;
   return (
     <>
-      <Dialog open onClose={onClose} title={t?.title ?? 'Actividad'} size="lg" description={t ? <CompanyName company={t.company} /> : undefined}>
+      <Dialog
+        open
+        onClose={onClose}
+        title={t?.title ?? 'Actividad'}
+        size="lg"
+        description={t ? <CompanyName company={t.company} /> : undefined}
+      >
         {task.isError ? (
           <ErrorState message={errorMessage(task.error)} onRetry={() => void task.refetch()} />
         ) : !t ? (
@@ -85,7 +91,11 @@ function TaskBody({ task, onEdit, onDelete }: { task: Task; onEdit: () => void; 
       <dl className="grid grid-cols-2 border-y border-line sm:grid-cols-4">
         <Stat label="Horas" value={formatDuration(task.tracked_seconds)} />
         <Stat label="Importe" value={formatMoney(task.amount, currency)} brass />
-        <Stat label="Tarifa" value={`${formatMoney(task.effective_hourly_rate, currency)}/h`} hint={task.hourly_rate ? 'De la actividad' : 'De la empresa'} />
+        <Stat
+          label="Tarifa"
+          value={`${formatMoney(task.effective_hourly_rate, currency)}/h`}
+          hint={task.hourly_rate ? 'De la actividad' : 'De la empresa'}
+        />
         <Stat label="Fecha límite" value={task.due_date ? formatDate(task.due_date) : 'Sin fecha'} />
       </dl>
 
@@ -101,7 +111,12 @@ function TaskBody({ task, onEdit, onDelete }: { task: Task; onEdit: () => void; 
         >
           {isRunning ? 'Cronómetro en marcha' : 'Iniciar cronómetro'}
         </Button>
-        <Button size="sm" icon={<Plus className="size-3.5" aria-hidden="true" />} onClick={() => setLogging(true)} disabled={task.company.status === 'archived'}>
+        <Button
+          size="sm"
+          icon={<Plus className="size-3.5" aria-hidden="true" />}
+          onClick={() => setLogging(true)}
+          disabled={task.company.status === 'archived'}
+        >
           Registrar horas
         </Button>
       </div>
@@ -140,17 +155,29 @@ function TaskEntries({ task }: { task: Task }) {
       ) : !entries.data ? (
         <Skeleton className="h-24" />
       ) : entries.data.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line-strong px-4 py-5 text-center text-ink-3">Aún no hay horas registradas en esta actividad.</p>
+        <p className="rounded-lg border border-dashed border-line-strong px-4 py-5 text-center text-ink-3">
+          Aún no hay horas registradas en esta actividad.
+        </p>
       ) : (
         <div className="-mx-1 overflow-x-auto">
           <table className="w-full min-w-[560px] text-[0.875rem]">
             <thead>
               <tr className="border-b border-line text-left text-ink-3">
-                <th scope="col" className="py-2 pr-3 pl-1 font-medium">Fecha</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Horario</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">Duración</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">Importe</th>
-                <th scope="col" className="py-2 pr-1 text-right font-medium"><span className="sr-only">Acciones</span></th>
+                <th scope="col" className="py-2 pr-3 pl-1 font-medium">
+                  Fecha
+                </th>
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Horario
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">
+                  Duración
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">
+                  Importe
+                </th>
+                <th scope="col" className="py-2 pr-1 text-right font-medium">
+                  <span className="sr-only">Acciones</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -159,11 +186,23 @@ function TaskEntries({ task }: { task: Task }) {
                   <td className="py-2.5 pr-3 pl-1 tnum">{formatDate(localDate(entry.started_at, tz))}</td>
                   <td className="py-2.5 pr-3 text-ink-2 tnum">
                     {formatTimeRange(entry.started_at, entry.ended_at, tz, timeFormat)}
-                    {entry.notes && <p className="mt-0.5 max-w-xs truncate text-[0.8125rem] text-ink-3" title={entry.notes}>{entry.notes}</p>}
+                    {entry.notes && (
+                      <p className="mt-0.5 max-w-xs truncate text-[0.8125rem] text-ink-3" title={entry.notes}>
+                        {entry.notes}
+                      </p>
+                    )}
                   </td>
-                  <td className="py-2.5 pr-3 text-right tnum">{entry.duration_seconds !== null ? formatClock(entry.duration_seconds) : 'En curso'}</td>
                   <td className="py-2.5 pr-3 text-right tnum">
-                    {entry.amount === null ? '—' : entry.billable ? formatMoney(entry.amount, entry.company.currency) : <span className="text-ink-3">No facturable</span>}
+                    {entry.duration_seconds !== null ? formatClock(entry.duration_seconds) : 'En curso'}
+                  </td>
+                  <td className="py-2.5 pr-3 text-right tnum">
+                    {entry.amount === null ? (
+                      '—'
+                    ) : entry.billable ? (
+                      formatMoney(entry.amount, entry.company.currency)
+                    ) : (
+                      <span className="text-ink-3">No facturable</span>
+                    )}
                   </td>
                   <td className="py-1.5 pr-1 text-right whitespace-nowrap">
                     {entry.ended_at && (
@@ -188,7 +227,11 @@ function TaskEntries({ task }: { task: Task }) {
         open={!!deleting}
         onClose={() => setDeleting(null)}
         title="¿Eliminar el registro?"
-        message={deleting?.duration_seconds ? `Se eliminarán ${formatDuration(deleting.duration_seconds)} de esta actividad.` : ''}
+        message={
+          deleting?.duration_seconds
+            ? `Se eliminarán ${formatDuration(deleting.duration_seconds)} de esta actividad.`
+            : ''
+        }
         confirmLabel="Eliminar"
         loading={del.isPending}
         error={del.error ? errorMessage(del.error) : null}

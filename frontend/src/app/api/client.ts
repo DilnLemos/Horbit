@@ -56,10 +56,13 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     response = await fetch(`${API_BASE}${path}${buildQuery(query)}`, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? { Accept: 'application/json' } : {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
+      headers:
+        body === undefined
+          ? { Accept: 'application/json' }
+          : {
+              Accept: 'application/json',
+              'Content-Type': 'application/json',
+            },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
     });
@@ -72,8 +75,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const data: unknown = await response.json().catch(() => null);
   if (response.ok) return data as T;
 
-  const err = (data as { error?: { code?: string; message?: string; details?: ErrorDetail[] } } | null)
-    ?.error;
+  const err = (data as { error?: { code?: string; message?: string; details?: ErrorDetail[] } } | null)?.error;
   const apiError = new ApiError(
     response.status,
     err?.code ?? 'unknown_error',

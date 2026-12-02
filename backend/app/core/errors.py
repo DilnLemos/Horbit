@@ -114,6 +114,9 @@ _PYDANTIC_MESSAGES: dict[str, str] = {
 
 
 def _translate(err: dict[str, Any]) -> str:
+    # email-validator explica el fallo en inglés; al usuario le basta saber qué corregir.
+    if str(err.get("msg", "")).startswith("value is not a valid email address"):
+        return "Escribe un correo electrónico válido."
     template = _PYDANTIC_MESSAGES.get(err.get("type", ""))
     if template is None:
         return str(err.get("msg", "Valor inválido."))

@@ -30,6 +30,10 @@ export function Dialog({ open, onClose, title, description, children, footer, si
     if (!el.open) {
       opener.current = document.activeElement;
       el.showModal();
+      // El foco empieza en el primer campo del formulario, no en el botón de cerrar.
+      el.querySelector<HTMLElement>(
+        '[data-autofocus], form input:not([type=hidden]):not([disabled]), form select, form textarea',
+      )?.focus();
     }
     // Al cerrarse (o desmontarse) devuelve el foco a quien lo abrió.
     return () => {
@@ -65,7 +69,9 @@ export function Dialog({ open, onClose, title, description, children, footer, si
             </IconButton>
           </header>
           <div className="overflow-y-auto px-6 py-5">{children}</div>
-          {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">{footer}</footer>}
+          {footer && (
+            <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">{footer}</footer>
+          )}
         </div>
       )}
     </dialog>
