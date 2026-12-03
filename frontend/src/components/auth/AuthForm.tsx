@@ -127,7 +127,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
         setDone(
           <>
             Tu contraseña se actualizó.{' '}
-            <a href="/login" className="font-semibold text-ink underline">
+            <a href="/login" className="font-semibold text-ink underline underline-offset-4">
               Inicia sesión
             </a>
             .
@@ -149,12 +149,9 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
 
   if (mode === 'reset' && !token) {
     return (
-      <p
-        role="alert"
-        className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-[0.9375rem] text-[#ffb4b2]"
-      >
+      <p role="alert" className="rounded-[16px] bg-danger-soft px-4 py-3.5 text-[0.9375rem] text-danger">
         El enlace no es válido.{' '}
-        <a href="/forgot-password" className="font-semibold text-ink underline">
+        <a href="/forgot-password" className="font-semibold text-ink underline underline-offset-4">
           Solicita uno nuevo
         </a>
         .
@@ -164,25 +161,22 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
 
   if (done) {
     return (
-      <p
-        role="status"
-        className="rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-[0.9375rem] text-ink"
-      >
+      <p role="status" className="rounded-[16px] bg-success-soft px-4 py-3.5 text-[0.9375rem] text-ink">
         {done}
       </p>
     );
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       {fields.map((f) => {
         const error = errors[f.name];
         const describedBy = [error ? `auth-${f.name}-error` : null, f.hint && !error ? `auth-${f.name}-hint` : null]
           .filter(Boolean)
           .join(' ');
         return (
-          <div key={f.name} className="flex flex-col gap-1.5">
-            <label htmlFor={`auth-${f.name}`} className="text-[0.8125rem] font-medium text-ink-2">
+          <div key={f.name} className="flex flex-col gap-2">
+            <label htmlFor={`auth-${f.name}`} className="text-[0.8125rem] font-medium text-ink">
               {f.label}
             </label>
             <input
@@ -194,17 +188,24 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
               onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
               aria-invalid={!!error}
               aria-describedby={describedBy || undefined}
-              className="field h-11"
+              className="field"
               maxLength={f.type === 'password' ? 128 : 254}
               required
             />
             {f.hint && !error && (
-              <p id={`auth-${f.name}-hint`} className="text-[0.8125rem] text-ink-3">
+              <p id={`auth-${f.name}-hint`} className="text-[0.75rem] text-ink-2">
                 {f.hint}
               </p>
             )}
             {error && (
-              <p id={`auth-${f.name}-error`} className="text-[0.8125rem] text-danger">
+              <p
+                id={`auth-${f.name}-error`}
+                className="flex items-start gap-1.5 text-[0.75rem] text-danger motion-safe:animate-[drop-in_200ms_var(--ease-out-expo)]"
+              >
+                <svg className="mt-px size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
+                  <path d="M12 8v4M12 16h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
                 {error}
               </p>
             )}
@@ -214,16 +215,13 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
       {mode === 'login' && (
         <a
           href="/forgot-password"
-          className="-mt-1 self-end text-[0.8125rem] text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+          className="touch-target inline-flex items-center self-center rounded-full px-2 py-1 text-[0.8125rem] font-medium text-ink underline underline-offset-4 transition-colors duration-120 hover:text-ink-2"
         >
           ¿Olvidaste tu contraseña?
         </a>
       )}
       {formError && (
-        <p
-          role="alert"
-          className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-[0.875rem] text-[#ffb4b2]"
-        >
+        <p role="alert" className="rounded-[16px] bg-danger-soft px-4 py-3 text-[0.875rem] text-danger">
           {formError}
         </p>
       )}
@@ -231,12 +229,27 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
         type="submit"
         disabled={pending}
         aria-busy={pending || undefined}
-        className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brass px-4 font-semibold text-on-brass transition-[background-color,transform] duration-120 ease-out-expo hover:bg-brass-light active:scale-[0.98] disabled:opacity-60"
+        className="group mt-1 inline-flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-action px-6 text-[0.9375rem] font-semibold text-on-action transition-[background-color,transform] duration-160 ease-[var(--ease-out-expo)] hover:bg-action-hover active:scale-[0.97] disabled:opacity-60"
       >
-        {pending && (
-          <svg className="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        {pending ? (
+          <svg className="size-[18px] motion-safe:animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2" />
+            <circle cx="12" cy="3.5" r="2.6" fill="#FF5A1F" />
+          </svg>
+        ) : (
+          <svg
+            className="size-[18px] transition-transform duration-160 ease-[var(--ease-out-expo)] group-hover:translate-x-0.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M5 12h14M13 6l6 6-6 6"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         )}
         {SUBMIT[mode]}

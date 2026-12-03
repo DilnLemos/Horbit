@@ -27,9 +27,14 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
     // Hallazgo H-04 del validador: antes salía la 404 genérica de Astro, en inglés.
     const response = await page.goto('/app/no-existe');
     expect(response?.status()).toBe(404);
-    await expect(page.getByRole('heading', { level: 1, name: 'Esta página no existe' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Ir a mi panel' })).toHaveAttribute('href', '/app/dashboard');
-    await expect(page.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('heading', { level: 1, name: /se salió de órbita/i })).toBeVisible();
+    await expect(page.getByText('/app/no-existe')).toBeVisible();
+    const routes = page.getByRole('navigation', { name: 'Rutas de regreso' });
+    await expect(routes.getByRole('link', { name: /Ir al dashboard/ })).toHaveAttribute('href', '/app/dashboard');
+    await expect(routes.getByRole('link', { name: /Página de inicio/ })).toHaveAttribute('href', '/');
+    // Devolver el planeta a su órbita anuncia el resultado.
+    await page.getByRole('button', { name: 'Devolver el planeta a su órbita' }).click();
+    await expect(page.getByRole('status')).toContainText('volvió a su órbita');
     await audit(page);
   });
 

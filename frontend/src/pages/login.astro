@@ -3,7 +3,12 @@ import AuthLayout from '../layouts/AuthLayout.astro';
 import AuthForm from '../components/auth/AuthForm';
 ---
 
-<AuthLayout title="Iniciar sesión · Horbit" heading="Inicia sesión" lead="Retoma tus horas donde las dejaste.">
+<AuthLayout
+  title="Iniciar sesión · Horbit"
+  heading="Inicia sesión"
+  lead="Tus horas, tus empresas y tus cuentas de cobro te esperan."
+  tagline={['Cada empresa', 'es un planeta.']}
+>
   <AuthForm mode="login" client:only="react" />
-  <p slot="footer">¿No tienes cuenta? <a href="/register" class="font-semibold text-ink underline-offset-4 hover:underline">Crea una gratis</a></p>
+  <p slot="footer">¿No tienes cuenta? <a href="/register" class="ml-1 font-medium text-ink underline underline-offset-4 hover:text-ink-2">Crea una gratis</a></p>
 </AuthLayout>

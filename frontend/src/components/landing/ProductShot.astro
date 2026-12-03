@@ -1,0 +1,216 @@
+---
+import Logo from '../space/Logo.astro';
+import OrbitSystem from '../space/OrbitSystem.astro';
+
+/**
+ * Captura del producto: el dashboard real de Horbit (marco espacial + hoja). Se dibuja a un
+ * ancho fijo (1120 px en escritorio, 360 px en móvil) y se escala al contenedor solo con CSS:
+ * tan(atan2(100cqw, W)) es la razón ancho disponible / ancho de diseño. Para el lector de
+ * pantalla es una imagen con su descripción.
+ */
+const NAV = ['Dashboard', 'Actividades', 'Calendario', 'Empresas', 'Reportes', 'Configuración'];
+const KPIS = [
+  { label: 'Hoy', value: ['4', 'h', '12', 'min'], note: 'En 3 registros' },
+  { label: 'Esta semana', value: ['19', 'h', '57', 'min'], note: 'Lun 30 nov – hoy' },
+  { label: 'Este mes', value: ['12', 'h', '27', 'min'], note: 'Desde el 1 de diciembre' },
+];
+const COMPANIES = [
+  { name: 'Estudio Norte', color: '#6F7CFF', hours: '8 h 30 min', amount: '$ 765.000', pct: 100 },
+  { name: 'Café Lumbre', color: '#2FD9B9', hours: '5 h 15 min', amount: '$ 420.000', pct: 62 },
+  { name: 'Andes Legal', color: '#FFC633', hours: '3 h 30 min', amount: '$ 420.000', pct: 41 },
+  { name: 'Pétalo Studio', color: '#FF8AD0', hours: '2 h 42 min', amount: '$ 189.000', pct: 32 },
+];
+const icon = (d: string) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-[18px]">${d}</svg>`;
+const NAV_ICONS = [
+  icon('<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>'),
+  icon('<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>'),
+  icon('<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>'),
+  icon('<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>'),
+  icon('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>'),
+  icon('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'),
+];
+---
+
+<div
+  class="product-shot relative mx-auto aspect-[360/560] w-full max-w-[1120px] overflow-hidden rounded-t-[28px] [container-type:inline-size] md:aspect-[1120/560]"
+  role="img"
+  aria-label="El dashboard de Horbit: horas de hoy, de la semana y del mes, ingresos del período, tus empresas como planetas en órbita y las horas por empresa."
+  data-product-shot
+>
+  <!-- Móvil -->
+  <div class="space shot-canvas absolute top-0 left-0 w-[360px] bg-[#07070b] text-ink md:hidden" style="--w: 360px" aria-hidden="true">
+    <div class="flex items-center justify-between px-4 py-3.5">
+      <Logo class="[&_.display]:text-[1.25rem] [&_svg]:size-6" />
+      <span class="grid size-8 place-items-center rounded-full bg-[#c5a6ff] text-[0.6875rem] font-semibold text-[#0d0d12]">VR</span>
+    </div>
+    <div class="paper rounded-t-[24px] bg-ground px-4 pt-5 pb-6">
+      <p class="display text-[2.5rem]">Dashboard</p>
+      <p class="mt-1 text-[0.75rem] text-ink-2">Miércoles, 2 de diciembre</p>
+      <div class="mt-4 flex gap-2 text-[0.75rem] font-semibold">
+        <span class="flex-1 rounded-full border-[1.5px] border-ink bg-surface px-3.5 py-2 font-medium">Esta semana ▾</span>
+        <span class="rounded-full bg-[#0d0d12] px-4 py-2 text-white">+ Registrar</span>
+      </div>
+      <div class="mt-3 grid grid-cols-2 gap-2.5">
+        {
+          KPIS.map((k) => (
+            <div class="rounded-[16px] bg-surface p-3">
+              <p class="text-[0.6875rem] text-ink-2">{k.label}</p>
+              <p class="numeral mt-0.5 flex items-baseline gap-0.5 text-[1.75rem]">
+                <span>{k.value[0]}</span>
+                <span class="text-[0.45em] font-bold">{k.value[1]}</span>
+                <span>{k.value[2]}</span>
+                <span class="text-[0.45em] font-bold">{k.value[3]}</span>
+              </p>
+            </div>
+          ))
+        }
+        <div class="space rounded-[16px] bg-[#0d0d12] p-3">
+          <p class="text-[0.6875rem] text-ink-2">Ingresos del período</p>
+          <p class="numeral mt-0.5 flex items-baseline gap-0.5 text-[1.75rem]"><span class="text-[0.45em] font-bold">$</span><span>1.794.000</span></p>
+        </div>
+      </div>
+      <div class="space relative mt-3 overflow-hidden rounded-[20px] bg-[#15151d] pt-4">
+        <p class="px-4 text-[0.875rem] font-semibold">Tu órbita</p>
+        <p class="px-4 text-[0.6875rem] text-ink-3">19 h 57 min en 4 empresas</p>
+        <OrbitSystem
+          width={320}
+          height={170}
+          cx={160}
+          cy={95}
+          tilt={-12}
+          k={0.4}
+          sun={14}
+          rings={[
+            { r: 55, dur: 60 },
+            { r: 95, dur: 84 },
+            { r: 135, dur: 110 },
+          ]}
+          bodies={[
+            { ring: 0, angle: 200, size: 16, color: '#6F7CFF' },
+            { ring: 1, angle: 20, size: 14, color: '#2FD9B9' },
+            { ring: 1, angle: 210, size: 11, color: '#FFC633' },
+            { ring: 2, angle: 110, size: 10, color: '#FF8AD0', live: true },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Escritorio -->
+  <div class="space shot-canvas absolute top-0 left-0 hidden h-[760px] w-[1120px] bg-[#07070b] p-3 pb-0 text-ink md:flex" style="--w: 1120px" aria-hidden="true">
+    <aside class="flex w-[200px] shrink-0 flex-col gap-6 px-3 pt-4">
+      <Logo class="[&_.display]:text-[1.375rem] [&_svg]:size-7" />
+      <ul class="flex flex-col gap-1">
+        {
+          NAV.map((label, i) => (
+            <li
+              class:list={[
+                'flex h-10 items-center gap-3 rounded-full px-3.5 text-[0.875rem]',
+                i === 0 ? 'bg-star-100 font-semibold text-[#0d0d12]' : 'text-ink',
+              ]}
+            >
+              <Fragment set:html={NAV_ICONS[i]} />
+              {label}
+            </li>
+          ))
+        }
+      </ul>
+    </aside>
+    <div class="paper flex-1 rounded-t-[28px] bg-ground px-8 pt-8">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <p class="display text-[3.25rem]">Dashboard</p>
+          <p class="mt-1 text-[0.8125rem] text-ink-2">Miércoles, 2 de diciembre de 2026</p>
+        </div>
+        <div class="flex items-center gap-2 pb-1 text-[0.8125rem] font-semibold">
+          <span class="rounded-full border-[1.5px] border-ink bg-surface px-3.5 py-2 font-medium">Esta semana ▾</span>
+          <span class="rounded-full border-[1.5px] border-ink bg-surface px-3.5 py-2">Planificar</span>
+          <span class="rounded-full bg-[#0d0d12] px-4 py-2 text-white">+ Registrar horas</span>
+        </div>
+      </div>
+      <div class="mt-6 grid grid-cols-4 gap-3">
+        {
+          KPIS.map((k) => (
+            <div class="rounded-[20px] bg-surface p-4">
+              <p class="text-[0.75rem] text-ink-2">{k.label}</p>
+              <p class="numeral mt-1 flex items-baseline gap-1 text-[2.5rem]">
+                <span>{k.value[0]}</span>
+                <span class="text-[0.42em] font-bold">{k.value[1]}</span>
+                <span>{k.value[2]}</span>
+                <span class="text-[0.42em] font-bold">{k.value[3]}</span>
+              </p>
+              <p class="mt-1 text-[0.6875rem] text-ink-3">{k.note}</p>
+            </div>
+          ))
+        }
+        <div class="space rounded-[20px] bg-[#0d0d12] p-4">
+          <p class="text-[0.75rem] text-ink-2">Ingresos del período</p>
+          <p class="numeral mt-1 flex items-baseline gap-1 text-[2.5rem]"><span class="text-[0.42em] font-bold">$</span><span>1.794.000</span></p>
+          <p class="mt-1 text-[0.6875rem] text-ink-3">COP · esta semana</p>
+        </div>
+      </div>
+      <div class="mt-4 grid grid-cols-[1fr_1.05fr] gap-4">
+        <div class="space relative overflow-hidden rounded-[28px] bg-[#15151d] pt-5">
+          <p class="px-5 text-[0.9375rem] font-semibold">Tu órbita</p>
+          <p class="px-5 text-[0.6875rem] text-ink-3">Esta semana · 19 h 57 min en 4 empresas</p>
+          <OrbitSystem
+            width={520}
+            height={300}
+            cx={260}
+            cy={150}
+            tilt={-12}
+            k={0.4}
+            sun={22}
+            rings={[
+              { r: 90, dur: 60 },
+              { r: 150, dur: 84 },
+              { r: 205, dur: 110 },
+            ]}
+            bodies={[
+              { ring: 0, angle: 40, size: 26, color: '#6F7CFF', label: 'Estudio Norte', note: '8 h 30 min' },
+              { ring: 1, angle: 160, size: 22, color: '#2FD9B9' },
+              { ring: 1, angle: -30, size: 18, color: '#FFC633' },
+              { ring: 2, angle: 120, size: 16, color: '#FF8AD0', live: true },
+            ]}
+          />
+        </div>
+        <div class="rounded-[20px] bg-surface p-5">
+          <div class="flex items-baseline justify-between">
+            <p class="text-[0.9375rem] font-semibold">Por empresa</p>
+            <p class="text-[0.75rem] font-medium underline underline-offset-4">Ver reportes</p>
+          </div>
+          <ul class="mt-4 flex flex-col gap-4">
+            {
+              COMPANIES.map((c) => (
+                <li class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5">
+                  <span class="flex items-center gap-2.5 text-[0.875rem] font-medium">
+                    <span class="planet size-3.5" style={`--c:${c.color}`} />
+                    {c.name}
+                  </span>
+                  <span class="numeral text-right text-[1.25rem]">{c.hours}</span>
+                  <span class="h-2.5 overflow-hidden rounded-full bg-sunken">
+                    <span class="block h-full rounded-full border-[1.5px] border-ink" style={`width:${c.pct}%;background:${c.color}`} />
+                  </span>
+                  <span class="text-right text-[0.75rem] text-ink-2">{c.amount}</span>
+                </li>
+              ))
+            }
+          </ul>
+          <div class="mt-4 flex items-baseline justify-between border-t border-line pt-3 text-[0.8125rem] font-semibold">
+            <span>Total</span>
+            <span class="numeral text-[1.25rem]">19 h 57 min</span>
+            <span>$ 1.794.000</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .shot-canvas {
+    transform-origin: 0 0;
+    transform: scale(tan(atan2(100cqw, var(--w))));
+  }
+</style>
