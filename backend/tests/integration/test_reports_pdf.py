@@ -148,3 +148,43 @@ def test_pdf_report_number_bounds(user_client: TestClient) -> None:  # AC-PDF-07
         assert f"N{ok}°" in pdf_text(res.content)[1]
     for bad in ("0", "-1", "10000", "abc"):
         assert get_pdf(user_client, company["id"], number=bad).status_code == 422, bad
+
+
+def test_pdf_embeds_geist_and_renders_non_winansi_chars(user_client: TestClient) -> None:
+    # «ñ» está en WinAnsi; «€» y «→» solo se dibujan gracias a la fuente TTF incrustada.
+    company = create_company(user_client, "Compañía → Señor €")
+    task = create_task(user_client, company["id"], "Diseño ñandú → €uro")
+    create_entry(user_client, task["id"], at("2026-03-05", "09:00"), at("2026-03-05", "10:00"))
+    res = get_pdf(user_client, company["id"])
+    assert res.status_code == 200
+    _, text = pdf_text(res.content)
+    assert "Compañía → Señor €" in text
+    assert "Diseño ñandú → €uro" in text
+    reader = PdfReader(io.BytesIO(res.content))
+    fonts: set[str] = set()
+    for page in reader.pages:
+        for ref in page["/Resources"]["/Font"].values():
+            font = ref.get_object()
+            fonts.add(str(font["/BaseFont"]))
+    assert any(name.endswith("+Geist-Regular") or name.endswith("+Geist") for name in fonts), fonts
+    assert any("Geist-Bold" in name for name in fonts), fonts
+
+
+def test_pdf_long_name_is_truncated_with_the_embedded_font(user_client: TestClient) -> None:
+    company = create_company(user_client, "Empresa → " + "Muy larga " * 10)
+    res = get_pdf(user_client, company["id"])
+    assert res.status_code == 200
+    assert "…" in pdf_text(res.content)[0][0]
+
+
+def test_pdf_emoji_does_not_break_generation(user_client: TestClient) -> None:
+    # Comportamiento documentado: Geist no incluye emoji; el carácter se dibuja como glifo
+    # «sin definir» (.notdef) y el resto del texto sigue siendo legible.
+    company = create_company(user_client, "Estudio 🚀 Solar")
+    task = create_task(user_client, company["id"], "Lanzamiento 🎉 final")
+    create_entry(user_client, task["id"], at("2026-03-05", "09:00"), at("2026-03-05", "10:00"))
+    res = get_pdf(user_client, company["id"])
+    assert res.status_code == 200
+    assert res.content.startswith(b"%PDF")
+    _, text = pdf_text(res.content)
+    assert "Estudio" in text and "Solar" in text and "Lanzamiento" in text

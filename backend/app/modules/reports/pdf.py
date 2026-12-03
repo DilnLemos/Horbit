@@ -6,6 +6,7 @@ son exactamente los del reporte.
 
 import math
 from io import BytesIO
+from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
@@ -14,7 +15,9 @@ from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     KeepTogether,
@@ -40,6 +43,18 @@ RULE = colors.HexColor("#D0D3DC")
 ZEBRA = colors.HexColor("#F1F2F6")
 TAGLINE = "Cada hora cuenta."
 
+# Geist (la fuente de la interfaz, SIL OFL; licencia en fonts/OFL.txt) incrustada como TTF
+# estático. A diferencia de Helvetica (WinAnsi), cubre latín extendido, €, →, etc. Un carácter
+# que Geist no tenga (p. ej. un emoji) se dibuja como el glifo «sin definir» (.notdef): el PDF
+# se genera igual, solo que ese carácter no es legible.
+FONTS_DIR = Path(__file__).resolve().parent / "fonts"
+FONT = "Geist"
+FONT_BOLD = "Geist-Bold"
+pdfmetrics.registerFont(TTFont(FONT, str(FONTS_DIR / "Geist-Regular.ttf")))
+pdfmetrics.registerFont(TTFont(FONT_BOLD, str(FONTS_DIR / "Geist-Bold.ttf")))
+# Hace que <b>…</b> en los Paragraph use la variante Bold.
+pdfmetrics.registerFontFamily(FONT, normal=FONT, bold=FONT_BOLD, italic=FONT, boldItalic=FONT_BOLD)
+
 PAGE_W, PAGE_H = LETTER
 MARGIN_X = 18 * mm
 TOP = 30 * mm
@@ -53,39 +68,37 @@ DISCLAIMER = (
 )
 
 _styles = {
-    "title": ParagraphStyle(
-        "title", fontName="Helvetica-Bold", fontSize=17, leading=21, textColor=INK
-    ),
-    "meta": ParagraphStyle("meta", fontName="Helvetica", fontSize=9, leading=13, textColor=MUTED),
+    "title": ParagraphStyle("title", fontName=FONT_BOLD, fontSize=17, leading=21, textColor=INK),
+    "meta": ParagraphStyle("meta", fontName=FONT, fontSize=9, leading=13, textColor=MUTED),
     "h2": ParagraphStyle(
-        "h2", fontName="Helvetica-Bold", fontSize=11, leading=14, textColor=INK, spaceAfter=6
+        "h2", fontName=FONT_BOLD, fontSize=11, leading=14, textColor=INK, spaceAfter=6
     ),
     "label": ParagraphStyle(
-        "label", fontName="Helvetica-Bold", fontSize=7.5, leading=10, textColor=ACCENT
+        "label", fontName=FONT_BOLD, fontSize=7.5, leading=10, textColor=ACCENT
     ),
-    "body": ParagraphStyle("body", fontName="Helvetica", fontSize=9, leading=12, textColor=INK),
-    "cell": ParagraphStyle("cell", fontName="Helvetica", fontSize=8, leading=10, textColor=INK),
+    "body": ParagraphStyle("body", fontName=FONT, fontSize=9, leading=12, textColor=INK),
+    "cell": ParagraphStyle("cell", fontName=FONT, fontSize=8, leading=10, textColor=INK),
     "cell_small": ParagraphStyle(
-        "cell_small", fontName="Helvetica", fontSize=7, leading=9, textColor=MUTED
+        "cell_small", fontName=FONT, fontSize=7, leading=9, textColor=MUTED
     ),
     "cell_right": ParagraphStyle(
         "cell_right",
-        fontName="Helvetica",
+        fontName=FONT,
         fontSize=8,
         leading=10,
         textColor=INK,
         alignment=TA_RIGHT,
     ),
-    "note": ParagraphStyle("note", fontName="Helvetica", fontSize=7.5, leading=10, textColor=MUTED),
+    "note": ParagraphStyle("note", fontName=FONT, fontSize=7.5, leading=10, textColor=MUTED),
     "total_label": ParagraphStyle(
-        "total_label", fontName="Helvetica", fontSize=9, leading=12, textColor=MUTED
+        "total_label", fontName=FONT, fontSize=9, leading=12, textColor=MUTED
     ),
     "total_value": ParagraphStyle(
-        "total_value", fontName="Helvetica-Bold", fontSize=9, leading=12, alignment=TA_RIGHT
+        "total_value", fontName=FONT_BOLD, fontSize=9, leading=12, alignment=TA_RIGHT
     ),
     "grand_value": ParagraphStyle(
         "grand_value",
-        fontName="Helvetica-Bold",
+        fontName=FONT_BOLD,
         fontSize=16,
         leading=20,
         alignment=TA_RIGHT,
@@ -115,7 +128,7 @@ def draw_logo(c: canvas.Canvas, x: float, y: float, size: float = 22) -> None:
     c.circle(rx * math.cos(angle), ry * math.sin(angle), size * 0.075, stroke=0, fill=1)
     c.restoreState()
     c.setFillColor(INK)
-    c.setFont("Helvetica-Bold", size * 0.72)
+    c.setFont(FONT_BOLD, size * 0.72)
     c.drawString(x + size + 6, y + size * 0.26, "HORBIT")
 
 
@@ -124,6 +137,7 @@ def _canvas_class(footer_left: str) -> type[canvas.Canvas]:
         """Dibuja el pie con "Página X de Y" cuando ya se conoce el total de páginas."""
 
         def __init__(self, *args: Any, **kwargs: Any) -> None:
+            kwargs.setdefault("initialFontName", FONT)  # sin Helvetica residual en el PDF
             super().__init__(*args, **kwargs)
             self._pages: list[dict[str, Any]] = []
 
@@ -144,7 +158,7 @@ def _canvas_class(footer_left: str) -> type[canvas.Canvas]:
             self.setStrokeColor(INK)
             self.setLineWidth(0.8)
             self.line(MARGIN_X, 17 * mm, PAGE_W - MARGIN_X, 17 * mm)
-            self.setFont("Helvetica", 7)
+            self.setFont(FONT, 7)
             self.setFillColor(MUTED)
             self.drawString(MARGIN_X, 12.5 * mm, DISCLAIMER)
             self.drawString(MARGIN_X, 8.5 * mm, footer_left)
@@ -173,15 +187,15 @@ def _header(c: canvas.Canvas, _doc: Any, subtitle: str, number: int | None = Non
     if number is not None:
         # Marca «N{n}°» arriba a la derecha; el texto de la cabecera se desplaza a su izquierda.
         mark = f"N{number}°"
-        c.setFont("Helvetica-Bold", 14)
+        c.setFont(FONT_BOLD, 14)
         c.setFillColor(INK)
         c.drawRightString(right, PAGE_H - 17 * mm, mark)
-        right -= stringWidth(mark, "Helvetica-Bold", 14) + 10
+        right -= stringWidth(mark, FONT_BOLD, 14) + 10
         sub_width = min(sub_width, right - (MARGIN_X + 60 * mm))
-    c.setFont("Helvetica", 8)
+    c.setFont(FONT, 8)
     c.setFillColor(MUTED)
     c.drawRightString(right, PAGE_H - 13 * mm, TAGLINE)
-    c.drawRightString(right, PAGE_H - 17 * mm, _fit(subtitle, "Helvetica", 8, sub_width))
+    c.drawRightString(right, PAGE_H - 17 * mm, _fit(subtitle, FONT, 8, sub_width))
     c.setStrokeColor(INK)
     c.setLineWidth(1)
     c.line(MARGIN_X, PAGE_H - 23 * mm, PAGE_W - MARGIN_X, PAGE_H - 23 * mm)
@@ -191,7 +205,7 @@ def _header(c: canvas.Canvas, _doc: Any, subtitle: str, number: int | None = Non
 def _table_style(numeric_from: int, rows: int, header_rows: int = 1) -> TableStyle:
     commands: list[tuple[Any, ...]] = [
         ("BACKGROUND", (0, 0), (-1, header_rows - 1), ACCENT_SOFT),
-        ("FONTNAME", (0, 0), (-1, header_rows - 1), "Helvetica-Bold"),
+        ("FONTNAME", (0, 0), (-1, header_rows - 1), FONT_BOLD),
         ("FONTSIZE", (0, 0), (-1, -1), 8),
         ("TEXTCOLOR", (0, 0), (-1, -1), INK),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -267,7 +281,7 @@ def render_report_pdf(report: ReportOut, number: int | None = None) -> bytes:
                 _info_block("Período", [period_text]),
             ]
         ],
-        colWidths=[CONTENT_W * 0.38, CONTENT_W * 0.38, CONTENT_W * 0.24],
+        colWidths=[CONTENT_W * 0.36, CONTENT_W * 0.36, CONTENT_W * 0.28],
     )
     info.setStyle(
         TableStyle(

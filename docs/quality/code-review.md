@@ -94,7 +94,7 @@ Cada corrección lleva su test de regresión en `backend/tests/integration/test_
 | H-4 | Corregido | Los próximos eventos excluyen `converted_entry_id IS NOT NULL`. |
 | H-5 | Aceptado | El volumen por usuario y año, del orden de miles de registros, es manejable. Se vigilará la sustitución por agregados SQL si se miden tiempos altos. |
 | H-6 | Sin cambios | El orden ya usa `id` como desempate. Que una actividad editada cambie de página es el comportamiento esperado al ordenar por `updated_at`. |
-| H-7 | Parcial | La cabecera recorta los textos largos con «…» (`_fit`). Los caracteres fuera de WinAnsi (emoji) siguen sin soporte con Helvetica: queda como limitación conocida en `PROJECT_STATUS.md`. |
+| H-7 | Resuelto | PDF con Geist TTF incrustada (F1-01). Antes: la cabecera recorta los textos largos con «…» (`_fit`). Con Geist se dibujan acentos, `€` y `→`; los emoji salen como recuadro sin romper el PDF. |
 | H-8 | Sin cambios | La zona se valida al guardarla (`is_valid_timezone`), así que el respaldo solo cubre datos corruptos. |
 | H-9 | Corregido | `get_db` hace `rollback()` explícito ante cualquier excepción. |
 
