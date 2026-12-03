@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 
-import { ApiError, UNAUTHORIZED_EVENT } from './api/client';
+import { ApiError, sessionEnded, UNAUTHORIZED_EVENT } from './api/client';
 import { useMe } from './api/hooks';
 import type { User } from './api/types';
 import { ErrorState, OrbitGlyph } from './ui/misc';
@@ -14,6 +14,7 @@ export function useUser(): User {
 }
 
 function goToLogin() {
+  if (sessionEnded()) return;
   const next = window.location.pathname + window.location.search;
   window.location.replace(`/login?next=${encodeURIComponent(next)}`);
 }

@@ -26,6 +26,20 @@ export class ApiError extends Error {
 
 export const UNAUTHORIZED_EVENT = 'horbit:unauthorized';
 
+let ended = false;
+
+/**
+ * La sesión terminó a propósito (cuenta eliminada) y la página ya navega a otra parte: un 401
+ * tardío de una consulta en curso no debe redirigir al login.
+ */
+export function endSession(): void {
+  ended = true;
+}
+
+export function sessionEnded(): boolean {
+  return ended;
+}
+
 type Query = Record<string, string | number | boolean | null | undefined | string[]>;
 
 export function buildQuery(query?: Query): string {
@@ -74,7 +88,7 @@ async function fail(response: Response, quietUnauthorized = false): Promise<neve
     err?.message ?? 'Ocurrió un error inesperado. Inténtalo de nuevo.',
     err?.details ?? [],
   );
-  if (response.status === 401 && !quietUnauthorized && typeof window !== 'undefined') {
+  if (response.status === 401 && !quietUnauthorized && !ended && typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
   }
   throw apiError;

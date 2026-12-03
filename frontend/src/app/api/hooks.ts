@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
-import { api } from './client';
+import { saveBlob } from '../lib/download';
+import { api, apiFile, endSession } from './client';
 import type {
   CalendarData,
   Company,
@@ -94,6 +95,30 @@ export function useLogout() {
     onSettled: () => {
       qc.clear();
       window.location.assign('/login');
+    },
+  });
+}
+
+/** Descarga el ZIP con todos los datos del usuario (L-09). */
+export function useExportData() {
+  return useMutation({
+    mutationFn: () => apiFile('/me/export'),
+    onSuccess: ({ blob, filename }) => saveBlob(blob, filename ?? 'horbit-datos.zip'),
+  });
+}
+
+/**
+ * Elimina la cuenta (L-09). Al confirmarse, la sesión ya no existe: se vacía la caché y se
+ * navega con recarga completa a la portada, sin pasar por el login.
+ */
+export function useDeleteAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (password: string) => api<void>('/me', { method: 'DELETE', body: { password } }),
+    onSuccess: () => {
+      endSession();
+      qc.clear();
+      window.location.replace('/');
     },
   });
 }

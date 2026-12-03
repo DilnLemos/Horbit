@@ -1,15 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Clock3, FileText, LockKeyhole, LogOut, UserRound } from 'lucide-react';
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { Check, Clock3, Download, FileText, LockKeyhole, LogOut, Trash2, TriangleAlert, UserRound } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { z } from 'zod';
 
-import { useChangePassword, useLogout, useUpdateProfile } from '../../api/hooks';
+import { ApiError, errorMessage } from '../../api/client';
+import { useChangePassword, useDeleteAccount, useExportData, useLogout, useUpdateProfile } from '../../api/hooks';
 import { CURRENCIES, type CalendarView, type Currency, type TimeFormat } from '../../api/types';
 import { applyApiErrors, useDocumentTitle } from '../../lib/forms';
 import { moneyToInput, parseMoneyInput } from '../../lib/money';
 import { useUser } from '../../session';
 import { Button } from '../../ui/Button';
+import { ConfirmDialog } from '../../ui/Dialog';
 import { Field, FormError, Input, Select } from '../../ui/Field';
 import { PageHeader } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
@@ -19,7 +21,9 @@ const SECTIONS = [
   { id: 'cobro', label: 'Cobro', icon: FileText },
   { id: 'tiempo', label: 'Tiempo y calendario', icon: Clock3 },
   { id: 'contrasena', label: 'Contraseña', icon: LockKeyhole },
+  { id: 'datos', label: 'Tus datos', icon: Download },
   { id: 'sesion', label: 'Sesión', icon: LogOut },
+  { id: 'peligro', label: 'Zona de peligro', icon: TriangleAlert },
 ] as const;
 
 export default function SettingsPage() {
@@ -39,8 +43,8 @@ export default function SettingsPage() {
                   aria-current={active === id ? 'location' : undefined}
                   className={`flex h-10 items-center gap-3 rounded-full border-[1.5px] px-4 text-[0.875rem] transition-colors duration-120 ${
                     active === id
-                      ? 'border-ink bg-surface font-medium text-ink'
-                      : 'border-transparent text-ink-2 hover:text-ink'
+                      ? `${id === 'peligro' ? 'border-danger text-danger' : 'border-ink text-ink'} bg-surface font-medium`
+                      : `border-transparent ${id === 'peligro' ? 'text-danger' : 'text-ink-2 hover:text-ink'}`
                   }`}
                 >
                   <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
@@ -53,6 +57,7 @@ export default function SettingsPage() {
         <div className="flex min-w-0 flex-col gap-5">
           <ProfileForm />
           <PasswordForm />
+          <DataSection />
           <Section id="sesion" title="Sesión">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="text-[0.9375rem] text-ink-2">
@@ -68,6 +73,7 @@ export default function SettingsPage() {
               </Button>
             </div>
           </Section>
+          <DangerZone />
         </div>
       </div>
     </div>
@@ -100,20 +106,28 @@ function Section({
   id,
   title,
   description,
+  tone = 'default',
   children,
 }: {
   id: string;
   title: string;
   description?: string;
+  /** `danger`: acciones irreversibles; borde y título en el color de peligro. */
+  tone?: 'default' | 'danger';
   children: ReactNode;
 }) {
+  const danger = tone === 'danger';
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="scroll-mt-6 rounded-[var(--radius-space)] bg-surface p-5 sm:p-7"
+      className={`scroll-mt-6 rounded-[var(--radius-space)] bg-surface p-5 sm:p-7 ${danger ? 'border-[1.5px] border-danger/60' : ''}`}
     >
-      <h2 id={`${id}-title`} className="text-[1.375rem] leading-tight font-semibold tracking-[-0.01em]">
+      <h2
+        id={`${id}-title`}
+        className={`flex items-center gap-2.5 text-[1.375rem] leading-tight font-semibold tracking-[-0.01em] ${danger ? 'text-danger' : ''}`}
+      >
+        {danger && <TriangleAlert className="size-[22px] shrink-0" strokeWidth={1.75} aria-hidden="true" />}
         {title}
       </h2>
       {description && <p className="mt-1 text-[0.8125rem] text-ink-2">{description}</p>}
@@ -422,5 +436,149 @@ function PasswordForm() {
         </div>
       </form>
     </Section>
+  );
+}
+
+/** Exportación de los datos del usuario (L-09): un ZIP con un CSV por tabla. */
+function DataSection() {
+  const exportData = useExportData();
+  const toast = useToast();
+  return (
+    <Section
+      id="datos"
+      title="Tus datos"
+      description="Una copia de todo lo que guardas en Horbit, cuando la necesites."
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="max-w-[52ch] text-[0.9375rem] text-ink-2">
+            Descarga un ZIP con tu perfil, empresas, actividades, registros de tiempo y bloques planificados en archivos
+            CSV. Se abren en Excel, Google Sheets o Numbers.
+          </p>
+          <Button
+            onClick={() => exportData.mutate(undefined, { onSuccess: () => toast('Tus datos se descargaron.') })}
+            loading={exportData.isPending}
+            icon={<Download className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
+          >
+            Descargar mis datos
+          </Button>
+        </div>
+        <FormError message={exportData.error ? errorMessage(exportData.error) : null} />
+      </div>
+    </Section>
+  );
+}
+
+/**
+ * Eliminar la cuenta (L-09, derecho de supresión). Exige escribir el correo y la contraseña
+ * actual; el servidor borra todo en una transacción y la página vuelve a la portada.
+ */
+function DangerZone() {
+  const user = useUser();
+  const remove = useDeleteAccount();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState<string>();
+  const [error, setError] = useState<string | null>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
+
+  function close() {
+    if (remove.isPending) return;
+    setOpen(false);
+    setPassword('');
+    setPasswordError(undefined);
+    setError(null);
+    remove.reset();
+  }
+
+  function focusPassword() {
+    passwordInput.current?.focus();
+    passwordInput.current?.select();
+  }
+
+  function confirm() {
+    setError(null);
+    if (!password) {
+      setPasswordError('Escribe tu contraseña para continuar.');
+      focusPassword();
+      return;
+    }
+    setPasswordError(undefined);
+    remove.mutate(password, {
+      onError: (err) => {
+        if (err instanceof ApiError && err.code === 'invalid_current_password') {
+          setPasswordError(err.fieldMessage('password') ?? err.message);
+          focusPassword();
+        } else if (err instanceof ApiError && err.status === 429) {
+          setError('Demasiados intentos con una contraseña incorrecta. Espera unos minutos e inténtalo de nuevo.');
+        } else {
+          setError(errorMessage(err));
+        }
+      },
+    });
+  }
+
+  return (
+    <>
+      <Section id="peligro" title="Zona de peligro" tone="danger" description="Acciones que no se pueden deshacer.">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-[52ch] text-[0.9375rem] text-ink-2">
+            <h3 className="text-[1rem] font-semibold text-ink">Eliminar cuenta</h3>
+            <p className="mt-1">
+              Borra para siempre tu cuenta y todo lo que guardaste: empresas, actividades, registros de tiempo y bloques
+              planificados. Si quieres conservarlos,{' '}
+              <a href="#datos" className="font-medium text-ink underline underline-offset-4 hover:text-ink-2">
+                descarga tus datos
+              </a>{' '}
+              antes.
+            </p>
+          </div>
+          <Button
+            variant="danger"
+            onClick={() => setOpen(true)}
+            icon={<Trash2 className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
+          >
+            Eliminar cuenta
+          </Button>
+        </div>
+      </Section>
+      <ConfirmDialog
+        open={open}
+        onClose={close}
+        onConfirm={confirm}
+        title="¿Eliminar tu cuenta?"
+        confirmLabel="Eliminar cuenta"
+        loading={remove.isPending}
+        typeToConfirm={user.email}
+        error={error}
+        message={
+          // El formulario solo da contexto a los gestores de contraseñas y el foco inicial; Enter no
+          // elimina nada: la acción exige escribir el correo y pulsar el botón.
+          <form onSubmit={(e) => e.preventDefault()} noValidate className="flex flex-col gap-4">
+            <p>
+              Se borrarán para siempre tu perfil, tus empresas, actividades, registros de tiempo y bloques planificados,
+              y se cerrarán todas tus sesiones.{' '}
+              <strong className="font-semibold text-danger">No se puede deshacer.</strong>
+            </p>
+            <Field label="Tu contraseña actual" error={passwordError}>
+              {(a) => (
+                <Input
+                  {...a}
+                  ref={passwordInput}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (passwordError) setPasswordError(undefined);
+                  }}
+                />
+              )}
+            </Field>
+            <input type="email" name="username" autoComplete="username" value={user.email} readOnly hidden />
+          </form>
+        }
+      />
+    </>
   );
 }

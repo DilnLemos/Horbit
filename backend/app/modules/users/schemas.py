@@ -51,6 +51,11 @@ class UserUpdate(RequestModel):
     preferences: PreferencesUpdate | None = None
 
 
+class DeleteAccountIn(RequestModel):
+    # Sin longitud mínima: una contraseña corta simplemente no coincide.
+    password: str = Field(min_length=1, max_length=128)
+
+
 def user_out(user: User) -> UserOut:
     return UserOut(
         id=user.id,

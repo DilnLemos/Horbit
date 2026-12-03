@@ -4,6 +4,7 @@ import { useState, type SubmitEvent, type ReactNode } from 'react';
 
 import { apiFile, errorMessage } from '../../api/client';
 import type { Report } from '../../api/types';
+import { saveBlob } from '../../lib/download';
 import { formatDate, formatDuration, formatMoney, plural } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -25,17 +26,6 @@ function expectedFilename(report: Report): string {
       .replace(/^-+|-+$/g, '')
       .slice(0, 40) || 'empresa';
   return `horbit-cuenta-de-cobro-${slug}-${report.period.from}_${report.period.to}.pdf`;
-}
-
-function saveBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 const NUMBER_ERROR = 'Escribe el número de reporte, de 1 a 9999.';

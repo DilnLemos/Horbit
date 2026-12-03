@@ -82,7 +82,7 @@ interface PlannedEvent {
 ## Autenticación — `/auth`
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| POST | `/auth/register` | `{email, password, full_name}` | `201 User` + cookie · `409 email_taken` |
+| POST | `/auth/register` | `{email, password, full_name, accept_terms: true}` | `201 User` + cookie · `409 email_taken` · `422 validation_error` (campo `accept_terms`) si falta o no es `true` |
 | POST | `/auth/login` | `{email, password}` | `200 User` + cookie · `401 invalid_credentials` · `429` |
 | POST | `/auth/logout` | — | `204`, borra cookie y sesión |
 | GET | `/auth/me` | — | `200 User` · `401` |
@@ -92,10 +92,23 @@ interface PlannedEvent {
 
 Contraseña: 8–128 caracteres. Nombre: 1–120. Correo válido, normalizado a minúsculas.
 
+`accept_terms` (obligatorio, solo `true`) es la autorización expresa de tratamiento de datos (Ley 1581/2012). Si falta o vale otra cosa:
+
+```json
+{"error": {"code": "validation_error", "message": "Revisa los campos marcados.",
+  "details": [{"field": "accept_terms", "message": "Debes aceptar la política de tratamiento de datos y los términos para crear tu cuenta."}]}}
+```
+
+El servidor guarda `terms_accepted_at` y `terms_version` (no se exponen en `User`).
+
 ## Perfil — `/me`
 | PATCH | `/me` | `{full_name?, document_id?, default_hourly_rate?, currency?, timezone?, preferences?}` | `200 User` |
+| DELETE | `/me` | `{password}` | `204`, borra la cuenta con todos sus datos y la cookie · `422 invalid_current_password` (campo `password`) · `429` tras 10 fallos en 15 min (cupo compartido con `/auth/password/change`) |
+| GET | `/me/export` | — | `200 application/zip` `horbit-datos-AAAA-MM-DD.zip` (fecha en la zona del usuario) con `perfil.csv`, `empresas.csv`, `actividades.csv`, `registros.csv`, `planificados.csv` |
 
 `timezone` debe ser un identificador IANA válido.
+
+Exportación: CSV en UTF-8 con BOM (Excel abre bien las tildes), separador coma, encabezados en español. Dinero como decimal con punto (`50000.50`; importes en la unidad de la moneda, como en el resto de la API). Cada instante va en dos columnas: ISO-8601 UTC y la hora local en la zona del usuario (`Inicio (UTC)`, `Inicio (America/Bogota)`). Las referencias llevan id y nombre. Los textos libres que empiezan por `=`, `+`, `-`, `@`, tabulador o retorno de carro llevan un apóstrofo delante para que Excel no los ejecute como fórmula. Nunca incluye el hash de la contraseña ni tokens.
 
 ## Empresas — `/companies`
 | Método | Ruta | Cuerpo / query | Respuesta |
