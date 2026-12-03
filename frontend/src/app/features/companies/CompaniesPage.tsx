@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowRight, FileText, ListChecks, Mail, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
@@ -8,14 +8,15 @@ import {
   useCompanies,
   useCompany,
   useDeleteCompany,
+  useTasks,
   type CompanyStatusFilter,
 } from '../../api/hooks';
 import type { Company } from '../../api/types';
 import { formatDuration, formatMoney, plural } from '../../lib/format';
 import { useDocumentTitle } from '../../lib/forms';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink, IconButton } from '../../ui/Button';
 import { ConfirmDialog, Dialog } from '../../ui/Dialog';
-import { CompanyDot, EmptyState, ErrorState, PageHeader, Segmented, Skeleton } from '../../ui/misc';
+import { EmptyState, ErrorState, Figure, PageHeader, PhaseGlyph, Planet, Segmented, Skeleton } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
 import { CompanyDialog } from './CompanyDialog';
 
@@ -39,32 +40,39 @@ export default function CompaniesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Empresas"
-        subtitle="A quién le facturas, con su tarifa y moneda."
+        subtitle="A quién le facturas, con su tarifa por hora y moneda."
         actions={
           <Button
             variant="primary"
             onClick={() => set('new', '1')}
-            icon={<Plus className="size-4" aria-hidden="true" />}
+            icon={<Plus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
           >
             Nueva empresa
           </Button>
         }
       />
-      <Segmented
-        label="Mostrar"
-        value={status}
-        onChange={(v) => set('status', v === 'active' ? null : v, true)}
-        options={[
-          { value: 'active', label: 'Activas' },
-          { value: 'archived', label: 'Archivadas' },
-          { value: 'all', label: 'Todas' },
-        ]}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          label="Mostrar"
+          value={status}
+          onChange={(v) => set('status', v === 'active' ? null : v, true)}
+          options={[
+            { value: 'active', label: 'Activas' },
+            { value: 'archived', label: 'Archivadas' },
+            { value: 'all', label: 'Todas' },
+          ]}
+        />
+        <p className="text-[0.8125rem] text-ink-2">Ordenadas por horas este mes</p>
+      </div>
 
       {companies.isError ? (
         <ErrorState message={errorMessage(companies.error)} onRetry={() => void companies.refetch()} />
       ) : !companies.data ? (
-        <Skeleton className="h-48" />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-[268px] rounded-[var(--radius-card)]" />
+          ))}
+        </div>
       ) : companies.data.length === 0 ? (
         status === 'archived' ? (
           <EmptyState title="No hay empresas archivadas">
@@ -87,12 +95,29 @@ export default function CompaniesPage() {
           </EmptyState>
         )
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {companies.data.map((company) => (
-            <li key={company.id}>
-              <CompanyCard company={company} onOpen={() => set('id', company.id)} />
+        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {[...companies.data]
+            .sort((a, b) => b.stats.month_seconds - a.stats.month_seconds)
+            .map((company) => (
+              <li key={company.id}>
+                <CompanyCard company={company} onOpen={() => set('id', company.id)} />
+              </li>
+            ))}
+          {status !== 'archived' && (
+            <li>
+              <button
+                type="button"
+                onClick={() => set('new', '1')}
+                className="group flex h-full min-h-[240px] w-full flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border-[1.5px] border-dashed border-ink p-6 text-center transition-colors duration-120 hover:bg-surface"
+              >
+                <span className="grid size-14 place-items-center rounded-full border-[1.5px] border-ink bg-surface transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover:rotate-90 motion-reduce:group-hover:rotate-0">
+                  <Plus className="size-6" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <span className="text-[1.0625rem] font-semibold">Nueva empresa</span>
+                <span className="text-[0.8125rem] text-ink-2">Tarifa, moneda y color de su planeta.</span>
+              </button>
             </li>
-          ))}
+          )}
         </ul>
       )}
 
@@ -103,47 +128,64 @@ export default function CompaniesPage() {
 }
 
 function CompanyCard({ company, onOpen }: { company: Company; onOpen: () => void }) {
+  const open = company.stats.open_tasks_count;
   return (
     <article
-      className={`flex h-full flex-col rounded-xl border border-line p-5 transition-colors duration-120 hover:border-line-strong ${company.status === 'archived' ? 'opacity-70' : ''}`}
+      className={`group relative flex h-full flex-col rounded-[var(--radius-card)] border-[1.5px] border-transparent bg-surface p-6 transition-colors duration-120 hover:border-ink ${
+        company.status === 'archived' ? 'opacity-75' : ''
+      }`}
     >
-      <div className="flex items-start gap-3">
-        <CompanyDot color={company.color} className="mt-2 size-2.5" />
+      <div className="flex items-start gap-3.5">
+        <Planet color={company.color} className="size-12" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-semibold">
-            <button type="button" onClick={onOpen} className="max-w-full truncate text-left hover:underline">
+          <h2 className="truncate text-[1.375rem] leading-tight font-semibold tracking-[-0.01em]">
+            {/* El nombre abre la ficha; la tarjeta entera es su zona de clic. */}
+            <button
+              type="button"
+              onClick={onOpen}
+              className="max-w-full truncate text-left after:absolute after:inset-0 after:rounded-[var(--radius-card)] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-solar"
+            >
               {company.name}
             </button>
           </h2>
-          <p className="text-[0.8125rem] text-ink-3">
-            {company.tax_id ? `NIT ${company.tax_id} · ` : ''}
-            {company.currency}
+          <p className="mt-0.5 truncate text-[0.8125rem] text-ink-2">
+            {company.tax_id ? `NIT ${company.tax_id}` : 'Sin identificación'}
             {company.status === 'archived' ? ' · Archivada' : ''}
           </p>
         </div>
       </div>
-      <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-[0.875rem]">
+      <p className="mt-5 flex items-baseline gap-2">
+        <Figure
+          value={`${formatMoney(company.default_hourly_rate, company.currency)} / h`}
+          className="text-[2.75rem]"
+          unitClassName="text-[0.5em] mx-1"
+        />
+        <span className="rounded-full bg-sunken px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-2">
+          {company.currency}
+        </span>
+      </p>
+      <dl className="mt-4 grid grid-cols-2 gap-3 rounded-[16px] bg-ground px-4 py-3">
         <div>
-          <dt className="label-caps text-ink-3">Tarifa</dt>
-          <dd className="mt-1 font-medium tnum">{formatMoney(company.default_hourly_rate, company.currency)}</dd>
+          <dt className="text-[0.6875rem] text-ink-2">Horas este mes</dt>
+          <dd className="mt-0.5 text-[0.9375rem] font-medium tnum">{formatDuration(company.stats.month_seconds)}</dd>
         </div>
         <div>
-          <dt className="label-caps text-ink-3">Este mes</dt>
-          <dd className="mt-1 tnum">{formatDuration(company.stats.month_seconds)}</dd>
-        </div>
-        <div>
-          <dt className="label-caps text-brass">Importe</dt>
-          <dd className="mt-1 font-medium text-brass-light tnum">
+          <dt className="text-[0.6875rem] text-ink-2">Importe este mes</dt>
+          <dd className="mt-0.5 text-[0.9375rem] font-medium tnum">
             {formatMoney(company.stats.month_amount, company.currency)}
           </dd>
         </div>
       </dl>
-      <p className="mt-3 text-[0.8125rem] text-ink-3">
-        <Link to={`/app/activities?company=${company.id}`} className="hover:text-ink hover:underline">
-          {company.stats.open_tasks_count} {company.stats.open_tasks_count === 1 ? 'abierta' : 'abiertas'} de{' '}
-          {plural(company.stats.tasks_count, 'actividad', 'actividades')}
-        </Link>
-      </p>
+      <Link
+        to={`/app/activities?company=${company.id}`}
+        className="relative z-10 mt-2 flex min-h-11 items-center gap-2 text-[0.8125rem] text-ink-2 hover:text-ink"
+      >
+        <ListChecks className="size-4" strokeWidth={1.75} aria-hidden="true" />
+        <span className="flex-1">
+          {open === 0 ? 'Sin actividades activas' : plural(open, 'actividad activa', 'actividades activas')}
+        </span>
+        <ArrowRight className="size-[18px] text-ink" strokeWidth={1.75} aria-hidden="true" />
+      </Link>
     </article>
   );
 }
@@ -159,62 +201,115 @@ function CompanyDetail({ id, onClose }: { id: string; onClose: () => void }) {
 
   return (
     <>
-      <Dialog open onClose={onClose} title={c?.name ?? 'Empresa'} size="md">
+      <Dialog
+        open
+        onClose={onClose}
+        variant="panel"
+        title={c?.name ?? 'Empresa'}
+        header={(titleId, close) => (
+          <header className="space relative m-3 mb-2 overflow-hidden rounded-[24px] bg-surface px-6 pt-4 pb-6">
+            <div className="relative z-10 flex items-center gap-1">
+              {c && (
+                <>
+                  <IconButton label="Editar empresa" onClick={() => setEditing(true)} className="hover:bg-white/10">
+                    <Pencil className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                  </IconButton>
+                  <IconButton
+                    label={c.status === 'active' ? 'Archivar empresa' : 'Restaurar empresa'}
+                    className="hover:bg-white/10"
+                    disabled={archive.isPending}
+                    onClick={() =>
+                      archive.mutate(
+                        { id: c.id, archived: c.status === 'active' },
+                        {
+                          onSuccess: (saved) =>
+                            toast(saved.status === 'archived' ? 'Empresa archivada.' : 'Empresa restaurada.'),
+                          onError: (error) => toast(errorMessage(error), 'error'),
+                        },
+                      )
+                    }
+                  >
+                    {c.status === 'active' ? (
+                      <Archive className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <ArchiveRestore className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </IconButton>
+                </>
+              )}
+              <span className="ml-auto [&_button]:hover:bg-white/10">{close}</span>
+            </div>
+            {c && (
+              <div className="pointer-events-none absolute top-6 right-5 size-36" aria-hidden="true">
+                <svg className="absolute inset-0 size-full" viewBox="0 0 144 144" fill="none">
+                  <ellipse cx="72" cy="66" rx="70" ry="22" transform="rotate(-24 72 66)" stroke="#80818F" />
+                  <circle cx="133" cy="40" r="5" fill="#F5F5F7" />
+                </svg>
+                <Planet color={c.color} className="absolute top-[36px] left-[36px] size-[64px]" edge="transparent" />
+              </div>
+            )}
+            <h2 id={titleId} className="display relative mt-10 max-w-[70%] text-[2.75rem] break-words">
+              {c?.name ?? 'Empresa'}
+            </h2>
+            {c && (
+              <p className="relative mt-1 text-[0.8125rem] text-ink-2">
+                {c.tax_id ? `NIT ${c.tax_id}` : 'Sin identificación'}
+                {c.status === 'archived' ? ' · Archivada' : ''}
+              </p>
+            )}
+          </header>
+        )}
+      >
         {company.isError ? (
           <ErrorState message={errorMessage(company.error)} onRetry={() => void company.refetch()} />
         ) : !c ? (
           <Skeleton className="h-40" />
         ) : (
           <div className="flex flex-col gap-5">
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[0.9375rem]">
-              <Row label="Identificación" value={c.tax_id ?? '—'} />
-              <Row label="Correo" value={c.email ?? '—'} />
-              <Row label="Tarifa por hora" value={formatMoney(c.default_hourly_rate, c.currency)} />
-              <Row label="Moneda" value={c.currency} />
-              <Row label="Horas este mes" value={formatDuration(c.stats.month_seconds)} />
-              <Row label="Importe este mes" value={formatMoney(c.stats.month_amount, c.currency)} />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[0.9375rem]">
+              <span className="inline-flex min-w-0 items-center gap-2.5">
+                <Mail className="size-[18px] shrink-0 text-ink-2" strokeWidth={1.75} aria-hidden="true" />
+                <span className="truncate">{c.email ?? 'Sin correo'}</span>
+              </span>
+              <span className="text-[0.75rem] text-ink-2">Aparece en la cuenta de cobro</span>
+            </div>
+            <dl className="grid grid-cols-3 gap-2.5">
+              <MiniStat
+                label="Tarifa"
+                value={`${formatMoney(c.default_hourly_rate, c.currency)} / h`}
+                note={c.currency}
+              />
+              <MiniStat label="Horas este mes" value={formatDuration(c.stats.month_seconds)} note="Este mes" />
+              <MiniStat
+                label="Importe este mes"
+                value={formatMoney(c.stats.month_amount, c.currency)}
+                note={c.currency}
+                dark
+              />
             </dl>
             {c.description && <p className="whitespace-pre-line text-ink-2">{c.description}</p>}
-            <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-              <Button
-                size="sm"
-                icon={<Pencil className="size-3.5" aria-hidden="true" />}
-                onClick={() => setEditing(true)}
+            <div className="grid grid-cols-2 gap-3">
+              <ButtonLink
+                to={`/app/activities?company=${c.id}&new=1`}
+                variant="primary"
+                className={c.status === 'archived' ? 'pointer-events-none opacity-45' : ''}
+                aria-disabled={c.status === 'archived' || undefined}
               >
-                Editar
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                loading={archive.isPending}
-                icon={
-                  c.status === 'active' ? (
-                    <Archive className="size-3.5" aria-hidden="true" />
-                  ) : (
-                    <ArchiveRestore className="size-3.5" aria-hidden="true" />
-                  )
-                }
-                onClick={() =>
-                  archive.mutate(
-                    { id: c.id, archived: c.status === 'active' },
-                    {
-                      onSuccess: (saved) =>
-                        toast(saved.status === 'archived' ? 'Empresa archivada.' : 'Empresa restaurada.'),
-                      onError: (error) => toast(errorMessage(error), 'error'),
-                    },
-                  )
-                }
-              >
-                {c.status === 'active' ? 'Archivar' : 'Restaurar'}
-              </Button>
+                <Plus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" /> Nueva actividad
+              </ButtonLink>
+              <ButtonLink to={`/app/reports?company=${c.id}`} variant="secondary">
+                <FileText className="size-[18px]" strokeWidth={1.75} aria-hidden="true" /> Ver reporte
+              </ButtonLink>
+            </div>
+            <CompanyTasks companyId={c.id} />
+            <div className="border-t border-line pt-4">
               <Button
                 size="sm"
                 variant="danger"
-                className="ml-auto"
-                icon={<Trash2 className="size-3.5" aria-hidden="true" />}
+                icon={<Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />}
                 onClick={() => setDeleting(true)}
               >
-                Eliminar
+                Eliminar empresa
               </Button>
             </div>
           </div>
@@ -258,11 +353,72 @@ function CompanyDetail({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function MiniStat({
+  label,
+  value,
+  note,
+  dark = false,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  dark?: boolean;
+}) {
   return (
-    <div className="min-w-0">
-      <dt className="text-[0.8125rem] text-ink-3">{label}</dt>
-      <dd className="truncate tnum">{value}</dd>
+    <div className={`min-w-0 rounded-[16px] px-3.5 pt-3 pb-2.5 ${dark ? 'space bg-[#0d0d12]' : 'bg-ground'}`}>
+      <dt className="truncate text-[0.6875rem] font-medium text-ink-2">{label}</dt>
+      <dd className="mt-1">
+        <Figure value={value} className="text-[1.625rem]" unitClassName="text-[0.55em] mx-0.5" />
+      </dd>
+      <dd className="mt-0.5 text-[0.6875rem] text-ink-3">{note}</dd>
     </div>
+  );
+}
+
+const TASKS_LIMIT = 30;
+
+/** Actividades de la empresa con su fase y horas. */
+function CompanyTasks({ companyId }: { companyId: string }) {
+  const tasks = useTasks({ company_id: companyId, limit: TASKS_LIMIT, offset: 0 });
+  const items = tasks.data?.items ?? [];
+  const active = items.filter((t) => t.status === 'pending' || t.status === 'in_progress').length;
+  const delivered = items.filter((t) => t.status === 'delivered').length;
+  return (
+    <section aria-labelledby="company-tasks">
+      <div className="flex items-baseline justify-between gap-3 border-b border-line pb-3">
+        <h3 id="company-tasks" className="text-[1.0625rem] font-semibold">
+          Actividades
+        </h3>
+        {tasks.data && (
+          <span className="text-[0.8125rem] text-ink-2">
+            {plural(active, 'activa', 'activas')} · {plural(delivered, 'entregada', 'entregadas')}
+          </span>
+        )}
+      </div>
+      {tasks.isError ? (
+        <div className="mt-3">
+          <ErrorState message={errorMessage(tasks.error)} onRetry={() => void tasks.refetch()} />
+        </div>
+      ) : !tasks.data ? (
+        <Skeleton className="mt-3 h-24" />
+      ) : items.length === 0 ? (
+        <p className="py-4 text-[0.875rem] text-ink-2">Aún no tiene actividades.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {items.map((t) => (
+            <li key={t.id}>
+              <Link
+                to={`/app/activities?id=${t.id}`}
+                className={`flex items-center gap-3 py-3 text-[0.9375rem] hover:underline ${t.status === 'cancelled' ? 'text-ink-3' : ''}`}
+              >
+                <PhaseGlyph status={t.status} />
+                <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                <span className="tnum">{formatDuration(t.tracked_seconds)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -112,7 +112,7 @@ export function PlannedDialog({
       description="Lo planificado no suma horas ni dinero hasta que lo conviertes en un registro."
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button variant="primary" type="submit" form="planned-form" loading={save.isPending}>

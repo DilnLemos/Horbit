@@ -43,7 +43,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   return (
     <div className="grid min-h-dvh place-items-center" role="status" aria-label="Cargando tu cuenta">
-      <OrbitGlyph className="size-12 animate-pulse" />
+      <OrbitGlyph className="size-12 motion-safe:animate-pulse" onSpace />
     </div>
   );
 }

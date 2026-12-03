@@ -49,20 +49,13 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, query, quietUnauthorized = false, signal } = options;
-  let response: Response;
+async function send(path: string, options: RequestOptions, accept: string): Promise<Response> {
+  const { method = 'GET', body, query, signal } = options;
   try {
-    response = await fetch(`${API_BASE}${path}${buildQuery(query)}`, {
+    return await fetch(`${API_BASE}${path}${buildQuery(query)}`, {
       method,
       credentials: 'same-origin',
-      headers:
-        body === undefined
-          ? { Accept: 'application/json' }
-          : {
-              Accept: 'application/json',
-              'Content-Type': 'application/json',
-            },
+      headers: body === undefined ? { Accept: accept } : { Accept: accept, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
     });
@@ -70,11 +63,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     if ((error as Error).name === 'AbortError') throw error;
     throw new ApiError(0, 'network_error', 'No pudimos conectar con el servidor. Revisa tu conexión.');
   }
+}
 
-  if (response.status === 204) return undefined as T;
+async function fail(response: Response, quietUnauthorized = false): Promise<never> {
   const data: unknown = await response.json().catch(() => null);
-  if (response.ok) return data as T;
-
   const err = (data as { error?: { code?: string; message?: string; details?: ErrorDetail[] } } | null)?.error;
   const apiError = new ApiError(
     response.status,
@@ -86,6 +78,24 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
   }
   throw apiError;
+}
+
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await send(path, options, 'application/json');
+  if (response.status === 204) return undefined as T;
+  if (!response.ok) return fail(response, options.quietUnauthorized);
+  return (await response.json().catch(() => null)) as T;
+}
+
+/** Descarga un archivo (p. ej. la cuenta de cobro en PDF) con los mismos errores tipados que `api`. */
+export async function apiFile(
+  path: string,
+  options: RequestOptions = {},
+): Promise<{ blob: Blob; filename: string | null }> {
+  const response = await send(path, options, '*/*');
+  if (!response.ok) return fail(response, options.quietUnauthorized);
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  return { blob: await response.blob(), filename: /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? null };
 }
 
 export function errorMessage(error: unknown): string {

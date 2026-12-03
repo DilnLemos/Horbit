@@ -3,7 +3,7 @@ import { formatTime, formatWeekdayShort, plural } from '../../lib/format';
 import { segmentsForDay } from '../../lib/timeline';
 import { daysBetween, type DateStr } from '../../lib/zoned';
 import { usePrefs } from '../../session';
-import { withAlpha } from './TimeGrid';
+import { stickerFill, stickerTint } from '../../lib/stickers';
 
 const MAX_ITEMS = 3;
 
@@ -27,11 +27,11 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
   const weekdays = days.slice(0, 7);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line">
-      <div className="grid grid-cols-7 border-b border-line bg-rail" aria-hidden="true">
+    <div className="overflow-hidden rounded-[var(--radius-card)] bg-surface">
+      <div className="grid grid-cols-7 border-b border-line" aria-hidden="true">
         {weekdays.map((d) => (
-          <span key={d} className="label-caps px-2 py-2 text-center text-ink-3">
-            {formatWeekdayShort(d)}
+          <span key={d} className="px-2 py-3 text-center text-[0.75rem] font-medium text-ink-2 capitalize">
+            {formatWeekdayShort(d).replace('.', '')}
           </span>
         ))}
       </div>
@@ -50,14 +50,18 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
           return (
             <li
               key={day}
-              className={`min-h-[6.5rem] border-line p-1.5 sm:min-h-[7.5rem] ${i % 7 ? 'border-l' : ''} ${i >= 7 ? 'border-t' : ''} ${outside ? 'bg-ground' : 'bg-surface/30'}`}
+              className={`min-h-[6.5rem] border-line p-1.5 sm:min-h-[7.5rem] ${i % 7 ? 'border-l' : ''} ${i >= 7 ? 'border-t' : ''} ${isToday ? 'bg-solar-soft' : outside ? 'bg-ground' : ''}`}
             >
               <button
                 type="button"
                 onClick={() => onOpenDay(day)}
                 aria-label={`Ver el día ${Number(day.slice(8))}${items.length ? `, ${plural(items.length, 'elemento', 'elementos')}` : ''}`}
-                className={`grid size-7 place-items-center rounded-full text-[0.8125rem] font-semibold tnum transition-colors duration-120 hover:bg-raised ${
-                  isToday ? 'bg-brass text-on-brass hover:bg-brass-light' : outside ? 'text-ink-3' : 'text-ink'
+                className={`touch-target grid size-8 place-items-center rounded-full text-[0.875rem] font-semibold tnum transition-colors duration-120 ${
+                  isToday
+                    ? 'bg-solar text-[#0d0d12]'
+                    : outside
+                      ? 'text-ink-3 hover:bg-sunken'
+                      : 'text-ink hover:bg-sunken'
                 }`}
               >
                 {Number(day.slice(8))}
@@ -69,14 +73,15 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
                       <button
                         type="button"
                         onClick={() => onOpenPlanned(item.event)}
-                        className="block w-full truncate rounded-[4px] border border-dashed px-1.5 py-0.5 text-left text-[0.75rem] text-ink hover:brightness-125"
+                        className="block w-full truncate rounded-[8px] border-[1.5px] border-dashed border-ink px-1.5 py-0.5 text-left text-[0.75rem] text-[#0d0d12] transition-transform duration-120 active:scale-[0.98]"
                         style={{
-                          borderColor: item.event.company?.color ?? '#8C95B0',
-                          background: withAlpha(item.event.company?.color ?? '#8C95B0', 0.1),
+                          background: item.event.company
+                            ? stickerTint(item.event.company.color)
+                            : 'var(--color-sunken)',
                         }}
                       >
                         <span className="sr-only">Planificado: </span>
-                        <span className="text-ink-2 tnum max-sm:sr-only">
+                        <span className="text-[#3f4150] tnum max-sm:sr-only">
                           {formatTime(item.event.starts_at, tz, timeFormat)}{' '}
                         </span>
                         {item.event.title}
@@ -87,11 +92,15 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
                       <button
                         type="button"
                         onClick={() => onOpenEntry(item.entry)}
-                        className="block w-full truncate rounded-[4px] px-1.5 py-0.5 text-left text-[0.75rem] font-medium text-ground hover:brightness-110"
-                        style={{ background: item.entry.company.color }}
+                        className="block w-full truncate rounded-[8px] border-[1.5px] border-ink px-1.5 py-0.5 text-left text-[0.75rem] font-semibold text-[#0d0d12] transition-transform duration-120 active:scale-[0.98]"
+                        style={{
+                          background: item.entry.ended_at
+                            ? stickerFill(item.entry.company.color)
+                            : 'var(--color-solar)',
+                        }}
                       >
                         <span className="sr-only">Trabajado: </span>
-                        <span className="opacity-75 tnum max-sm:sr-only">
+                        <span className="font-normal tnum max-sm:sr-only">
                           {formatTime(item.entry.started_at, tz, timeFormat)}{' '}
                         </span>
                         {item.entry.task.title}
@@ -104,7 +113,7 @@ export function MonthView({ from, to, month, today, entries, planned, onOpenDay,
                     <button
                       type="button"
                       onClick={() => onOpenDay(day)}
-                      className="px-1.5 text-[0.75rem] text-ink-2 hover:text-ink hover:underline"
+                      className="px-1.5 text-[0.75rem] font-medium text-ink-2 hover:text-ink hover:underline"
                     >
                       {items.length - MAX_ITEMS} más
                     </button>

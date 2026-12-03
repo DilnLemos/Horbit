@@ -1,11 +1,11 @@
-import { ChevronLeft, ChevronRight, Play, Plus, Search } from 'lucide-react';
+import { Building2, CalendarDays, ChevronLeft, ChevronRight, Play, Plus, Search, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { errorMessage } from '../../api/client';
 import { useCompanies, useTasks } from '../../api/hooks';
 import { TASK_STATUSES, type Task, type TaskStatus } from '../../api/types';
-import { formatDate, formatDuration, formatMoney, STATUS_LABELS } from '../../lib/format';
+import { formatDayMonth, formatDuration, formatMoney, formatTimer, STATUS_LABELS } from '../../lib/format';
 import { useDocumentTitle } from '../../lib/forms';
 import { useDebounced } from '../../lib/useDebounced';
 import { Button, IconButton } from '../../ui/Button';
@@ -15,7 +15,7 @@ import { EntryDialog } from '../entries/EntryDialog';
 import { StatusSelect } from '../tasks/StatusSelect';
 import { TaskDetail } from '../tasks/TaskDetail';
 import { TaskDialog } from '../tasks/TaskDialog';
-import { useTimerControls } from '../timer/TimerProvider';
+import { useTimerControls, useTimerElapsed } from '../timer/TimerProvider';
 
 const PAGE = 50;
 
@@ -50,7 +50,7 @@ export default function ActivitiesPage() {
     limit: PAGE,
     offset: page * PAGE,
   });
-  const { openStart, running } = useTimerControls();
+  const { openStart, running, stop, stopping } = useTimerControls();
 
   const openId = params.get('id');
   const creating = params.get('new') === '1';
@@ -70,13 +70,16 @@ export default function ActivitiesPage() {
         subtitle="Lo que haces para cada empresa, con sus horas e importe."
         actions={
           <>
-            <Button onClick={() => update({ log: '1' }, false)} icon={<Plus className="size-4" aria-hidden="true" />}>
+            <Button
+              onClick={() => update({ log: '1' }, false)}
+              icon={<Plus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
+            >
               Registrar horas
             </Button>
             <Button
               variant="primary"
               onClick={() => update({ new: '1' }, false)}
-              icon={<Plus className="size-4" aria-hidden="true" />}
+              icon={<Plus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
             >
               Nueva actividad
             </Button>
@@ -89,7 +92,8 @@ export default function ActivitiesPage() {
           <label className="relative min-w-[14rem] flex-1">
             <span className="sr-only">Buscar actividades</span>
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"
+              className="pointer-events-none absolute top-1/2 left-5 size-[18px] -translate-y-1/2 text-ink-2"
+              strokeWidth={1.75}
               aria-hidden="true"
             />
             <Input
@@ -97,26 +101,37 @@ export default function ActivitiesPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar por nombre o descripción"
-              className="pl-9"
+              className="rounded-full pl-12"
               maxLength={200}
             />
           </label>
-          <Select
-            aria-label="Empresa"
-            value={companyId}
-            onChange={(e) => update({ company: e.target.value || null, page: null })}
-            className="w-auto min-w-[12rem]"
-          >
-            <option value="">Todas las empresas</option>
-            {companies.data?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {c.status === 'archived' ? ' (archivada)' : ''}
-              </option>
-            ))}
-          </Select>
+          <label className="relative w-full sm:w-auto">
+            <span className="sr-only">Empresa</span>
+            <Building2
+              className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <Select
+              aria-label="Empresa"
+              value={companyId}
+              onChange={(e) => update({ company: e.target.value || null, page: null })}
+              className="min-w-[15rem] rounded-full pl-11 text-[0.875rem]"
+            >
+              <option value="">Todas las empresas</option>
+              {companies.data?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                  {c.status === 'archived' ? ' (archivada)' : ''}
+                </option>
+              ))}
+            </Select>
+          </label>
         </div>
-        <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap items-center gap-2">
+          <span className="mr-2 text-[0.8125rem] text-ink-2" aria-hidden="true">
+            Estado
+          </span>
           {TASK_STATUSES.map((status) => {
             const active = statuses.includes(status);
             return (
@@ -125,10 +140,8 @@ export default function ActivitiesPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleStatus(status)}
-                className={`touch-target h-8 rounded-full border px-3.5 text-[0.8125rem] font-medium transition-colors duration-120 ${
-                  active
-                    ? 'border-ink-2 bg-raised text-ink'
-                    : 'border-line text-ink-2 hover:border-line-strong hover:text-ink'
+                className={`touch-target inline-flex h-9 items-center gap-2 rounded-full border-[1.5px] px-4 text-[0.8125rem] font-medium transition-colors duration-120 ${
+                  active ? 'border-ink bg-action text-on-action' : 'border-ink bg-surface text-ink hover:bg-sunken'
                 }`}
               >
                 {STATUS_LABELS[status]}
@@ -142,7 +155,7 @@ export default function ActivitiesPage() {
                 setQuery('');
                 update({ status: [], company: null, q: null, page: null });
               }}
-              className="h-8 px-2 text-[0.8125rem] text-ink-3 underline-offset-4 hover:text-ink hover:underline"
+              className="h-9 px-2 text-[0.8125rem] font-medium underline underline-offset-4 hover:text-ink-2"
             >
               Limpiar filtros
             </button>
@@ -155,7 +168,7 @@ export default function ActivitiesPage() {
       ) : !tasks.data ? (
         <div className="flex flex-col gap-2" role="status" aria-label="Cargando actividades">
           {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-14" />
+            <Skeleton key={i} className="h-[68px] rounded-[16px]" />
           ))}
         </div>
       ) : tasks.data.items.length === 0 ? (
@@ -191,26 +204,35 @@ export default function ActivitiesPage() {
             runningTaskId={running?.task.id}
             onOpen={(id) => update({ id }, false)}
             onStart={(id) => openStart({ taskId: id })}
+            onStop={stop}
+            stopping={stopping}
           />
           {total > PAGE && (
             <nav aria-label="Paginación" className="flex items-center justify-between gap-3 text-[0.875rem] text-ink-2">
               <span className="tnum">
-                {page * PAGE + 1}–{Math.min(total, (page + 1) * PAGE)} de {total}
+                Mostrando {page * PAGE + 1}–{Math.min(total, (page + 1) * PAGE)} de {total} actividades
               </span>
-              <span className="flex gap-1">
+              <span className="flex items-center gap-2">
                 <IconButton
                   label="Página anterior"
+                  outlined
+                  className="size-11"
                   disabled={page === 0}
                   onClick={() => update({ page: String(page - 1) })}
                 >
-                  <ChevronLeft className="size-4" aria-hidden="true" />
+                  <ChevronLeft className="size-5" strokeWidth={1.75} aria-hidden="true" />
                 </IconButton>
+                <span className="font-medium text-ink tnum">
+                  Página {page + 1} de {Math.ceil(total / PAGE)}
+                </span>
                 <IconButton
                   label="Página siguiente"
+                  outlined
+                  className="size-11"
                   disabled={(page + 1) * PAGE >= total}
                   onClick={() => update({ page: String(page + 1) })}
                 >
-                  <ChevronRight className="size-4" aria-hidden="true" />
+                  <ChevronRight className="size-5" strokeWidth={1.75} aria-hidden="true" />
                 </IconButton>
               </span>
             </nav>
@@ -231,40 +253,107 @@ export default function ActivitiesPage() {
   );
 }
 
+function RunningTime() {
+  const elapsed = useTimerElapsed();
+  return (
+    <span className="inline-flex items-center gap-2 font-semibold text-solar-text tnum" role="timer">
+      <span
+        className="size-2 rounded-full bg-solar motion-safe:animate-[pulse-dot_2s_var(--ease-in-out)_infinite]"
+        aria-hidden="true"
+      />
+      {formatTimer(elapsed)}
+    </span>
+  );
+}
+
+function TimerAction({
+  task,
+  isRunning,
+  anyRunning,
+  onStart,
+  onStop,
+  stopping,
+}: {
+  task: Task;
+  isRunning: boolean;
+  anyRunning: boolean;
+  onStart: (id: string) => void;
+  onStop: () => void;
+  stopping: boolean;
+}) {
+  if (isRunning) {
+    return (
+      <IconButton
+        label={`Detener y guardar ${task.title}`}
+        onClick={onStop}
+        disabled={stopping}
+        className="size-11 bg-action text-on-action hover:bg-action-hover"
+      >
+        <Square className="size-4" strokeWidth={2} aria-hidden="true" />
+      </IconButton>
+    );
+  }
+  return (
+    <IconButton
+      label={`Iniciar cronómetro en ${task.title}`}
+      onClick={() => onStart(task.id)}
+      disabled={task.company.status === 'archived' || anyRunning}
+      className="size-11 border-[1.5px] border-transparent hover:border-ink hover:bg-surface"
+    >
+      <Play className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+    </IconButton>
+  );
+}
+
+function DueDate({ date }: { date: string | null }) {
+  return (
+    <span className="inline-flex items-center gap-2 text-[0.8125rem] text-ink-2 tnum">
+      <CalendarDays className="size-4 text-ink-3" strokeWidth={1.75} aria-hidden="true" />
+      {date ? formatDayMonth(date) : 'Sin fecha'}
+    </span>
+  );
+}
+
+/** Filas «billete»: cada actividad es una tarjeta blanca dentro de la tabla. */
 function TaskTable({
   tasks,
   runningTaskId,
   onOpen,
   onStart,
+  onStop,
+  stopping,
 }: {
   tasks: Task[];
   runningTaskId?: string;
   onOpen: (id: string) => void;
   onStart: (id: string) => void;
+  onStop: () => void;
+  stopping: boolean;
 }) {
+  const cell = 'bg-surface py-3.5 transition-colors duration-120 group-hover:bg-paper-0';
   return (
     <>
-      {/* Escritorio y tableta: tabla con reglas */}
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full table-fixed text-[0.9375rem]">
+      {/* Escritorio y tableta: tabla con filas-tarjeta */}
+      <div className="-mt-2 hidden overflow-x-auto md:block">
+        <table className="w-full table-fixed border-separate border-spacing-y-2 text-[0.9375rem]">
           <thead>
-            <tr className="border-b border-line-strong text-left">
-              <th scope="col" className="label-caps py-2.5 pr-4 text-ink-3">
-                Actividad
-              </th>
-              <th scope="col" className="label-caps w-40 py-2.5 pr-4 text-ink-3">
+            <tr className="text-left text-[0.75rem] font-medium text-ink-2">
+              <th scope="col" className="w-48 px-4 py-2 font-medium">
                 Estado
               </th>
-              <th scope="col" className="label-caps w-32 py-2.5 pr-4 text-right text-ink-3">
+              <th scope="col" className="py-2 pr-4 font-medium">
+                Actividad
+              </th>
+              <th scope="col" className="w-32 py-2 pr-4 font-medium max-lg:hidden">
+                Fecha límite
+              </th>
+              <th scope="col" className="w-32 py-2 pr-4 text-right font-medium">
                 Horas
               </th>
-              <th scope="col" className="label-caps w-40 py-2.5 pr-4 text-right text-ink-3">
+              <th scope="col" className="w-36 py-2 pr-4 text-right font-medium">
                 Importe
               </th>
-              <th scope="col" className="label-caps w-28 py-2.5 pr-4 text-ink-3 max-lg:hidden">
-                Límite
-              </th>
-              <th scope="col" className="w-28 py-2.5">
+              <th scope="col" className="w-20 py-2">
                 <span className="sr-only">Cronómetro</span>
               </th>
             </tr>
@@ -273,11 +362,15 @@ function TaskTable({
             {tasks.map((task) => {
               const isRunning = task.id === runningTaskId;
               return (
-                <tr
-                  key={task.id}
-                  className={`border-b border-line transition-colors duration-120 hover:bg-surface/60 ${task.status === 'cancelled' ? 'text-ink-3' : ''}`}
-                >
-                  <td className="py-3 pr-4">
+                <tr key={task.id} className={`group ${task.status === 'cancelled' ? 'text-ink-3' : ''}`}>
+                  <td
+                    className={`${cell} rounded-l-[16px] px-4 ${isRunning ? 'shadow-[inset_1.5px_0_0_var(--color-solar),inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
+                  >
+                    <StatusSelect task={task} />
+                  </td>
+                  <td
+                    className={`${cell} pr-4 ${isRunning ? 'shadow-[inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
+                  >
                     <button
                       type="button"
                       onClick={() => onOpen(task.id)}
@@ -286,32 +379,38 @@ function TaskTable({
                     >
                       {task.title}
                     </button>
-                    <CompanyName company={task.company} className="mt-0.5 text-[0.8125rem] text-ink-2" />
+                    <CompanyName company={task.company} className="mt-1 text-[0.8125rem] text-ink-2" />
                   </td>
-                  <td className="py-3 pr-4">
-                    <StatusSelect task={task} />
+                  <td
+                    className={`${cell} pr-4 max-lg:hidden ${isRunning ? 'shadow-[inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
+                  >
+                    <DueDate date={task.due_date} />
                   </td>
-                  <td className="py-3 pr-4 text-right tnum">{formatDuration(task.tracked_seconds)}</td>
-                  <td className="py-3 pr-4 text-right font-medium tnum">
+                  <td
+                    className={`${cell} pr-4 text-right tnum ${isRunning ? 'shadow-[inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
+                  >
+                    {isRunning ? (
+                      <RunningTime />
+                    ) : (
+                      <span className="font-medium">{formatDuration(task.tracked_seconds)}</span>
+                    )}
+                  </td>
+                  <td
+                    className={`${cell} pr-4 text-right font-medium tnum ${isRunning ? 'shadow-[inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
+                  >
                     {formatMoney(task.amount, task.company.currency)}
                   </td>
-                  <td className="py-3 pr-4 text-ink-2 tnum max-lg:hidden">
-                    {task.due_date ? formatDate(task.due_date) : '—'}
-                  </td>
-                  <td className="py-3 text-right">
-                    {isRunning ? (
-                      <span className="label-caps inline-flex items-center gap-1.5 pr-2 text-brass-light">
-                        <span className="size-1.5 rounded-full bg-brass" aria-hidden="true" /> En marcha
-                      </span>
-                    ) : (
-                      <IconButton
-                        label={`Iniciar cronómetro en ${task.title}`}
-                        onClick={() => onStart(task.id)}
-                        disabled={task.company.status === 'archived' || !!runningTaskId}
-                      >
-                        <Play className="size-4" aria-hidden="true" />
-                      </IconButton>
-                    )}
+                  <td
+                    className={`${cell} rounded-r-[16px] pr-3 text-right ${isRunning ? 'shadow-[inset_-1.5px_0_0_var(--color-solar),inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
+                  >
+                    <TimerAction
+                      task={task}
+                      isRunning={isRunning}
+                      anyRunning={!!runningTaskId}
+                      onStart={onStart}
+                      onStop={onStop}
+                      stopping={stopping}
+                    />
                   </td>
                 </tr>
               );
@@ -320,37 +419,50 @@ function TaskTable({
         </table>
       </div>
 
-      {/* Móvil: lista */}
-      <ul className="divide-y divide-line border-y border-line md:hidden">
-        {tasks.map((task) => (
-          <li key={task.id} className="flex items-start gap-3 py-3">
-            <div className="min-w-0 flex-1">
-              <button
-                type="button"
-                onClick={() => onOpen(task.id)}
-                className="block max-w-full truncate text-left font-medium"
-              >
-                {task.title}
-              </button>
-              <CompanyName company={task.company} className="mt-0.5 text-[0.8125rem] text-ink-2" />
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-[0.8125rem]">
-                <StatusSelect task={task} />
-                <span className="text-ink-2 tnum">{formatDuration(task.tracked_seconds)}</span>
-                <span className="font-medium tnum">{formatMoney(task.amount, task.company.currency)}</span>
+      {/* Móvil: tarjetas */}
+      <ul className="flex flex-col gap-2.5 md:hidden">
+        {tasks.map((task) => {
+          const isRunning = task.id === runningTaskId;
+          return (
+            <li
+              key={task.id}
+              className={`rounded-[20px] border-[1.5px] bg-surface p-4 ${isRunning ? 'border-solar' : 'border-transparent'}`}
+            >
+              <div className="flex items-start gap-3">
+                <button
+                  type="button"
+                  onClick={() => onOpen(task.id)}
+                  className="touch-target min-w-0 flex-1 text-left text-[0.9375rem] leading-snug font-medium"
+                >
+                  {task.title}
+                </button>
+                <TimerAction
+                  task={task}
+                  isRunning={isRunning}
+                  anyRunning={!!runningTaskId}
+                  onStart={onStart}
+                  onStop={onStop}
+                  stopping={stopping}
+                />
               </div>
-            </div>
-            {task.id !== runningTaskId && (
-              <IconButton
-                label={`Iniciar cronómetro en ${task.title}`}
-                onClick={() => onStart(task.id)}
-                disabled={task.company.status === 'archived' || !!runningTaskId}
-                className="size-11"
-              >
-                <Play className="size-4" aria-hidden="true" />
-              </IconButton>
-            )}
-          </li>
-        ))}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <CompanyName company={task.company} className="text-[0.8125rem] text-ink-2" />
+                {isRunning ? (
+                  <RunningTime />
+                ) : (
+                  <span className="text-[0.9375rem] font-semibold tnum">{formatDuration(task.tracked_seconds)}</span>
+                )}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <StatusSelect task={task} />
+                <DueDate date={task.due_date} />
+                <span className="ml-auto text-[0.8125rem] font-medium tnum">
+                  {formatMoney(task.amount, task.company.currency)}
+                </span>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </>
   );

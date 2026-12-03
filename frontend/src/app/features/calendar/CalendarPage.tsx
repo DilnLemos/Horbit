@@ -75,7 +75,7 @@ export default function CalendarPage() {
           <Button
             variant="primary"
             onClick={() => setCreating({ date: view === 'month' ? today : date })}
-            icon={<CalendarPlus className="size-4" aria-hidden="true" />}
+            icon={<CalendarPlus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
           >
             Planificar bloque
           </Button>
@@ -83,24 +83,31 @@ export default function CalendarPage() {
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <IconButton
             label={view === 'month' ? 'Mes anterior' : view === 'week' ? 'Semana anterior' : 'Día anterior'}
+            outlined
+            className="size-11"
             onClick={() => step(-1)}
           >
-            <ChevronLeft className="size-4" aria-hidden="true" />
+            <ChevronLeft className="size-5" strokeWidth={1.75} aria-hidden="true" />
           </IconButton>
           <IconButton
             label={view === 'month' ? 'Mes siguiente' : view === 'week' ? 'Semana siguiente' : 'Día siguiente'}
+            outlined
+            className="size-11"
             onClick={() => step(1)}
           >
-            <ChevronRight className="size-4" aria-hidden="true" />
+            <ChevronRight className="size-5" strokeWidth={1.75} aria-hidden="true" />
           </IconButton>
-          <Button size="sm" variant="ghost" onClick={() => go(view, today)}>
+          <Button variant="secondary" onClick={() => go(view, today)} disabled={date === today && view !== 'month'}>
             Hoy
           </Button>
         </div>
-        <h2 className="min-w-0 flex-1 text-lg font-semibold tnum" aria-live="polite">
+        <h2
+          className="min-w-0 flex-1 text-[1.375rem] font-semibold tracking-[-0.01em] first-letter:uppercase tnum"
+          aria-live="polite"
+        >
           {title}
         </h2>
         <Segmented
@@ -118,7 +125,7 @@ export default function CalendarPage() {
       {calendar.isError ? (
         <ErrorState message={errorMessage(calendar.error)} onRetry={() => void calendar.refetch()} />
       ) : !calendar.data ? (
-        <Skeleton className="h-[60dvh]" />
+        <Skeleton className="h-[60dvh] rounded-[var(--radius-card)]" />
       ) : view === 'month' ? (
         <MonthView
           from={from}
@@ -144,7 +151,18 @@ export default function CalendarPage() {
         />
       )}
 
-      <p className="text-[0.8125rem] text-ink-3">Haz clic en un hueco de la rejilla para planificar a esa hora.</p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.8125rem] text-ink-2">
+        <span className="inline-flex items-center gap-2" aria-hidden="true">
+          <span className="h-3 w-5 rounded-[4px] border-[1.5px] border-ink bg-[#6f7cff]" /> Trabajado
+        </span>
+        <span className="inline-flex items-center gap-2" aria-hidden="true">
+          <span className="h-3 w-5 rounded-[4px] border-[1.5px] border-dashed border-ink bg-[#e3e6ff]" /> Planificado
+        </span>
+        <span className="inline-flex items-center gap-2" aria-hidden="true">
+          <span className="h-3 w-5 rounded-[4px] border-[1.5px] border-ink bg-solar" /> En marcha
+        </span>
+        <span className="sm:ml-auto">Haz clic en un hueco de la rejilla para planificar a esa hora.</span>
+      </div>
 
       {creating && <PlannedDialog defaults={creating} onClose={() => setCreating(null)} />}
       {currentPlanned && <PlannedDetail event={currentPlanned} onClose={() => setOpenPlanned(null)} />}

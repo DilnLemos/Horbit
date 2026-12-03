@@ -7,7 +7,7 @@ import type { PlannedEvent } from '../../api/types';
 import { formatDateLong, formatTimeRange } from '../../lib/format';
 import { localDate } from '../../lib/zoned';
 import { usePrefs } from '../../session';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { ConfirmDialog, Dialog } from '../../ui/Dialog';
 import { Field, FormError, Select } from '../../ui/Field';
 import { CompanyName } from '../../ui/misc';
@@ -60,33 +60,52 @@ export function PlannedDetail({ event, onClose }: { event: PlannedEvent; onClose
         onClose={onClose}
         title={event.title}
         size="sm"
-        description={`${formatDateLong(day)} · ${formatTimeRange(event.starts_at, event.ends_at, tz, timeFormat)}`}
+        eyebrow={
+          <span className="inline-flex h-8 items-center gap-2 rounded-full border-[1.5px] border-dashed border-ink px-3 text-[0.8125rem] font-medium">
+            Planificado
+          </span>
+        }
+        headerActions={
+          <>
+            <IconButton label="Editar bloque" onClick={() => setEditing(true)}>
+              <Pencil className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+            <IconButton label="Eliminar bloque" onClick={() => setDeleting(true)}>
+              <Trash2 className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+          </>
+        }
+        description={
+          <span className="first-letter:uppercase tnum">
+            {formatDateLong(day)} · {formatTimeRange(event.starts_at, event.ends_at, tz, timeFormat)}
+          </span>
+        }
       >
         <div className="flex flex-col gap-4">
-          <dl className="grid gap-2 text-[0.9375rem]">
+          <dl className="grid gap-2.5 rounded-[16px] bg-ground px-4 py-3.5 text-[0.9375rem]">
             <div className="flex gap-2">
-              <dt className="w-24 shrink-0 text-ink-3">Empresa</dt>
+              <dt className="w-24 shrink-0 text-ink-2">Empresa</dt>
               <dd className="min-w-0">{event.company ? <CompanyName company={event.company} /> : 'Sin empresa'}</dd>
             </div>
             <div className="flex gap-2">
-              <dt className="w-24 shrink-0 text-ink-3">Actividad</dt>
+              <dt className="w-24 shrink-0 text-ink-2">Actividad</dt>
               <dd className="min-w-0 truncate">{event.task?.title ?? 'Se creará con el título del bloque'}</dd>
             </div>
             {event.notes && (
               <div className="flex gap-2">
-                <dt className="w-24 shrink-0 text-ink-3">Nota</dt>
+                <dt className="w-24 shrink-0 text-ink-2">Nota</dt>
                 <dd className="whitespace-pre-line text-ink-2">{event.notes}</dd>
               </div>
             )}
           </dl>
 
           {converted ? (
-            <p className="flex items-center gap-2 rounded-lg border border-success/35 bg-success/10 px-3 py-2.5 text-[0.875rem] text-success">
+            <p className="flex items-center gap-2 rounded-[16px] bg-success-soft px-4 py-3 text-[0.875rem] font-medium text-success">
               <CircleCheck className="size-4" aria-hidden="true" /> Ya se convirtió en un registro de tiempo.
             </p>
           ) : (
-            <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-              <p className="label-caps text-ink-2">Convertir en trabajo real</p>
+            <div className="flex flex-col gap-3 rounded-[20px] border-[1.5px] border-ink p-4">
+              <p className="text-[1rem] font-semibold">Convertir en trabajo real</p>
               {needsTarget && (
                 <div className="grid gap-3">
                   <Field label="Actividad">
@@ -123,50 +142,29 @@ export function PlannedDetail({ event, onClose }: { event: PlannedEvent; onClose
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="primary"
-                  size="sm"
                   disabled={!ended || targetMissing}
                   loading={convert.isPending && convert.variables?.body.mode === 'log'}
                   onClick={() => run('log')}
-                  icon={<CircleCheck className="size-3.5" aria-hidden="true" />}
+                  icon={<CircleCheck className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
                 >
                   Registrar como hecho
                 </Button>
                 <Button
-                  size="sm"
                   disabled={!!running || targetMissing}
                   loading={convert.isPending && convert.variables?.body.mode === 'start_timer'}
                   onClick={() => run('start_timer')}
-                  icon={<Play className="size-3.5" aria-hidden="true" />}
+                  icon={<Play className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
                 >
                   Iniciar cronómetro
                 </Button>
               </div>
               {!ended && (
-                <p className="text-[0.8125rem] text-ink-3">Podrás registrarlo como hecho cuando termine el bloque.</p>
+                <p className="text-[0.8125rem] text-ink-2">Podrás registrarlo como hecho cuando termine el bloque.</p>
               )}
-              {running && <p className="text-[0.8125rem] text-ink-3">Ya hay un cronómetro en marcha.</p>}
+              {running && <p className="text-[0.8125rem] text-ink-2">Ya hay un cronómetro en marcha.</p>}
               <FormError message={convert.error ? errorMessage(convert.error) : null} />
             </div>
           )}
-
-          <div className="flex gap-2 border-t border-line pt-4">
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<Pencil className="size-3.5" aria-hidden="true" />}
-              onClick={() => setEditing(true)}
-            >
-              Editar
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<Trash2 className="size-3.5" aria-hidden="true" />}
-              onClick={() => setDeleting(true)}
-            >
-              Eliminar
-            </Button>
-          </div>
         </div>
       </Dialog>
       {editing && <PlannedDialog event={event} onClose={() => setEditing(false)} />}

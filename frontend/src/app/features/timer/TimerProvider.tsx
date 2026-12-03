@@ -183,7 +183,7 @@ function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: (
       footer={
         hasCompanies ? (
           <>
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="secondary" onClick={onClose}>
               Cancelar
             </Button>
             <Button variant="primary" type="submit" form="start-timer-form" loading={start.isPending}>
@@ -194,7 +194,7 @@ function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: (
       }
     >
       {companies.isPending ? (
-        <p className="text-ink-3">Cargando…</p>
+        <p className="text-ink-2">Cargando…</p>
       ) : !hasCompanies ? (
         <div className="flex flex-col items-start gap-4">
           <p className="text-ink-2">Para cronometrar necesitas al menos una empresa a la que facturar.</p>
@@ -311,7 +311,7 @@ function CorrectEndDialog({ entry, onClose }: { entry: TimeEntry; onClose: () =>
           <Button variant="danger" onClick={requestDiscard} className="mr-auto">
             Descartar
           </Button>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button variant="primary" type="submit" form="correct-end-form" loading={stop.isPending}>

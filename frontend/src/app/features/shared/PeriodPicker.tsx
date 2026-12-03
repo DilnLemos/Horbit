@@ -1,3 +1,4 @@
+import { CalendarDays } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 
 import { PERIOD_LABELS, detectPreset, presetRange, type PeriodPreset } from '../../lib/periods';
@@ -10,10 +11,11 @@ interface Props {
   from: DateStr;
   to: DateStr;
   onChange: (from: DateStr, to: DateStr) => void;
+  className?: string;
 }
 
 /** Selector de periodo: predefinidos + rango personalizado con fechas nativas. */
-export function PeriodPicker({ from, to, onChange }: Props) {
+export function PeriodPicker({ from, to, onChange, className = '' }: Props) {
   const { tz, weekStart } = usePrefs();
   const today = todayIn(tz);
   const preset = detectPreset(from, to, today, weekStart);
@@ -37,14 +39,19 @@ export function PeriodPicker({ from, to, onChange }: Props) {
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <label className="flex flex-col gap-1 text-[0.8125rem] font-medium text-ink-2">
-        <span className="sr-only">Periodo</span>
+    <div className={`flex flex-wrap items-end gap-2 ${className}`}>
+      <label className="relative flex min-w-0 flex-1 sm:flex-none">
+        <span className="sr-only">Período</span>
+        <CalendarDays
+          className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
         <Select
           value={custom ? 'custom' : preset}
           onChange={(e) => choose(e.target.value as PeriodPreset)}
-          className="w-44"
-          aria-label="Periodo"
+          className="min-h-11 w-full rounded-full py-2 pl-11 text-[0.875rem] sm:w-48"
+          aria-label="Período"
         >
           {(Object.keys(PERIOD_LABELS) as PeriodPreset[]).map((p) => (
             <option key={p} value={p}>
@@ -61,7 +68,7 @@ export function PeriodPicker({ from, to, onChange }: Props) {
             value={draft.from}
             max={draft.to}
             onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
-            className="w-40"
+            className="min-h-11 w-40 rounded-full py-2"
             required
           />
           <Input
@@ -70,7 +77,7 @@ export function PeriodPicker({ from, to, onChange }: Props) {
             value={draft.to}
             min={draft.from}
             onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
-            className="w-40"
+            className="min-h-11 w-40 rounded-full py-2"
             required
           />
           <Button type="submit">Aplicar</Button>

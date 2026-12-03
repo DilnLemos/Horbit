@@ -11,6 +11,7 @@ test('AC-SET-05: cambiar el nombre en Configuración se refleja en la barra late
   await saved;
 
   await page.reload();
-  await expect(page.getByText('Ana María Prueba', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('account-name')).toHaveText('Ana María Prueba');
   await expect(page.getByText('Ana Prueba', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
 });

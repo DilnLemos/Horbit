@@ -5,14 +5,15 @@ import { invalidateWork } from '../../api/hooks';
 import { TASK_STATUSES, type Task, type TaskStatus } from '../../api/types';
 import { STATUS_LABELS } from '../../lib/format';
 import { CHEVRON } from '../../ui/Field';
+import { PhaseGlyph } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
 
 const tone: Record<TaskStatus, string> = {
-  pending: 'text-ink-2 bg-ink-3/15',
-  in_progress: 'text-brass-light bg-brass/15',
-  completed: 'text-info bg-info/15',
-  delivered: 'text-success bg-success/15',
-  cancelled: 'text-danger bg-danger/15',
+  pending: 'border-line bg-surface text-ink',
+  in_progress: 'border-line bg-surface text-ink',
+  completed: 'border-line bg-surface text-ink',
+  delivered: 'border-success/50 bg-success-soft text-success',
+  cancelled: 'border-line bg-surface text-ink-3 line-through',
 };
 
 /**
@@ -36,19 +37,27 @@ export function StatusSelect({ task }: { task: Task }) {
   });
 
   return (
-    <select
-      aria-label={`Estado de ${task.title}`}
-      value={task.status}
-      disabled={mutation.isPending}
-      onChange={(e) => mutation.mutate(e.target.value as TaskStatus)}
-      className={`touch-target h-7 cursor-pointer appearance-none rounded-full border-0 bg-[length:14px] bg-[right_0.5rem_center] bg-no-repeat pr-7 pl-3 text-[0.8125rem] font-medium transition-colors duration-120 hover:brightness-125 ${tone[task.status]}`}
-      style={{ backgroundImage: CHEVRON }}
-    >
-      {TASK_STATUSES.map((s) => (
-        <option key={s} value={s} className="bg-raised text-ink">
-          {STATUS_LABELS[s]}
-        </option>
-      ))}
-    </select>
+    <span className="relative inline-flex">
+      <PhaseGlyph
+        status={task.status}
+        className={`pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 transition-transform duration-160 ${
+          task.status === 'delivered' ? '' : 'text-ink'
+        }`}
+      />
+      <select
+        aria-label={`Estado de ${task.title}`}
+        value={task.status}
+        disabled={mutation.isPending}
+        onChange={(e) => mutation.mutate(e.target.value as TaskStatus)}
+        className={`touch-target h-9 cursor-pointer appearance-none rounded-full border-[1.5px] bg-[length:14px] bg-[right_0.7rem_center] bg-no-repeat pr-8 pl-8 text-[0.8125rem] font-medium transition-colors duration-120 hover:border-ink disabled:opacity-60 ${tone[task.status]}`}
+        style={{ backgroundImage: CHEVRON }}
+      >
+        {TASK_STATUSES.map((s) => (
+          <option key={s} value={s}>
+            {STATUS_LABELS[s]}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }

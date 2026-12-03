@@ -145,7 +145,7 @@ export function TaskDialog({
       title={task ? 'Editar actividad' : 'Nueva actividad'}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button variant="primary" type="submit" form="task-form" loading={save.isPending}>
@@ -160,6 +160,9 @@ export function TaskDialog({
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
         noValidate
       >
+        <Field label="Actividad" error={e.title?.message} className="sm:col-span-2">
+          {(a) => <Input {...a} {...register('title')} maxLength={200} placeholder="Ej.: Rediseño del checkout" />}
+        </Field>
         <Field label="Empresa" error={e.company_id?.message}>
           {(a) => (
             <Select {...a} {...register('company_id')}>
@@ -186,9 +189,6 @@ export function TaskDialog({
             </Select>
           )}
         </Field>
-        <Field label="Actividad" error={e.title?.message} className="sm:col-span-2">
-          {(a) => <Input {...a} {...register('title')} maxLength={200} placeholder="Ej.: Rediseño del checkout" />}
-        </Field>
         <Field
           label="Descripción (opcional)"
           error={e.description?.message}
@@ -213,7 +213,7 @@ export function TaskDialog({
         </Field>
 
         {task && rateChanged && (
-          <div className="rounded-lg border border-line bg-surface px-4 py-3 sm:col-span-2">
+          <div className="rounded-[16px] bg-ground px-4 py-3.5 sm:col-span-2">
             <Checkbox label="Aplicar la nueva tarifa también a las horas ya registradas" {...register('apply_rate')} />
             <p className="mt-1.5 pl-6.5 text-[0.8125rem] text-ink-3">
               Si no lo marcas, las horas existentes conservan la tarifa con la que se registraron.
@@ -222,7 +222,7 @@ export function TaskDialog({
         )}
 
         {!task && (
-          <fieldset className="rounded-lg border border-line px-4 pt-3 pb-4 sm:col-span-2">
+          <fieldset className="rounded-[16px] border-[1.5px] border-line px-4 pt-3 pb-4 sm:col-span-2">
             <legend className="px-1">
               <Checkbox label="Registrar ya las horas trabajadas" {...register('log_now')} />
             </legend>

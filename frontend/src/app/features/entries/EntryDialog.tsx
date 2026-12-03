@@ -170,7 +170,7 @@ export function EntryDialog({
       title={entry ? 'Editar registro' : 'Registrar horas'}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button variant="primary" type="submit" form="entry-form" loading={save.isPending}>
@@ -269,29 +269,29 @@ function QuotePreview({
   rate?: string;
   billable: boolean;
 }) {
-  if (error) return <p className="rounded-lg border border-danger/35 px-4 py-3 text-[0.875rem] text-danger">{error}</p>;
+  if (error) return <p className="rounded-[16px] bg-danger-soft px-4 py-3 text-[0.875rem] text-danger">{error}</p>;
   if (duration === undefined) {
     return (
-      <p className="rounded-lg border border-dashed border-line-strong px-4 py-3 text-[0.875rem] text-ink-3">
+      <p className="rounded-[16px] border-[1.5px] border-dashed border-line-strong px-4 py-3 text-[0.875rem] text-ink-2">
         Completa actividad, fecha y horas para ver la duración y el importe.
       </p>
     );
   }
   return (
     <dl
-      className={`grid grid-cols-3 rounded-lg border border-line bg-surface px-4 py-3 transition-opacity duration-120 ${loading ? 'opacity-60' : ''}`}
+      className={`grid grid-cols-3 overflow-hidden rounded-[16px] bg-ground transition-opacity duration-120 ${loading ? 'opacity-60' : ''}`}
     >
-      <div>
-        <dt className="label-caps text-ink-3">Duración</dt>
-        <dd className="mt-1 font-semibold tnum">{formatDuration(duration)}</dd>
+      <div className="px-4 py-3">
+        <dt className="text-[0.75rem] font-medium text-ink-2">Duración</dt>
+        <dd className="mt-1 text-[1.0625rem] font-semibold tnum">{formatDuration(duration)}</dd>
       </div>
-      <div>
-        <dt className="label-caps text-ink-3">Tarifa</dt>
+      <div className="px-4 py-3">
+        <dt className="text-[0.75rem] font-medium text-ink-2">Tarifa</dt>
         <dd className="mt-1 tnum text-ink-2">{rate}</dd>
       </div>
-      <div className="text-right">
-        <dt className="label-caps text-brass">Importe</dt>
-        <dd className={`mt-1 font-semibold tnum ${billable ? 'text-brass-light' : 'text-ink-3 line-through'}`}>
+      <div className="space bg-[#0d0d12] px-4 py-3 text-right">
+        <dt className="text-[0.75rem] font-medium text-ink-2">Importe</dt>
+        <dd className={`mt-1 text-[1.0625rem] font-semibold tnum ${billable ? '' : 'text-ink-3 line-through'}`}>
           {amount}
         </dd>
       </div>
