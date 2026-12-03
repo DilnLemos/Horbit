@@ -2,6 +2,8 @@
 
 **Fecha:** 3 de diciembre de 2026 · **Estado de partida:** [`../PROJECT_STATUS.md`](../PROJECT_STATUS.md)
 
+Actualizado el 3 de diciembre de 2026.
+
 Este documento responde tres preguntas: si Horbit ya es un MVP desplegable, qué falta para lanzarlo y qué se puede construir después, incluida una propuesta de suscripciones para desbloquear funciones extra.
 
 Tamaños: **S** (≤ 1 día), **M** (2–4 días), **L** (1–2 semanas). Son estimaciones de orden de magnitud, no compromisos.
@@ -16,18 +18,13 @@ Lo que está listo:
 
 - Los ocho módulos del alcance (autenticación, empresas, actividades, tiempo, calendario, dashboard, reportes con PDF, configuración) más la landing.
 - La validación a ciegas dio **APTO**: 80/80 criterios de aceptación y aislamiento entre usuarios verificado.
-- Comprobado el 3 de diciembre de 2026 sobre el árbol de trabajo actual: **184 pruebas de backend** y **66 de frontend** pasan, y `npm run build` compila las 13 páginas.
+- Comprobado el 3 de diciembre de 2026: **213 pruebas de backend** y **88 de frontend** pasan, el E2E con axe pasa (16), y `npm run build` compila.
 
 Lo que impide abrirlo a usuarios reales (bloque 0, más abajo):
 
-1. **El rediseño 2026 no está cerrado.** Hay 52 archivos modificados sin commit. Falta la ronda de revisión obligatoria: E2E y axe, Playwright a varios tamaños y revisión de animaciones. El 3 de diciembre solo se ejecutaron las pruebas unitarias y la compilación, no el E2E.
+1. **El rediseño 2026 está cerrado y commiteado** (L-01). La ronda de revisión incluyó E2E con axe, pruebas unitarias y compilación.
 2. **No hay infraestructura de producción.** `docker-compose.yml` solo levanta PostgreSQL y Mailpit para desarrollo. No hay Dockerfile, proxy, CI, copias de seguridad ni monitorización.
-3. **Falta el cumplimiento legal mínimo en Colombia.** Horbit guarda datos personales (correo, nombre, clientes, ingresos), así que la Ley 1581 de 2012 y el Decreto 1377 de 2013 exigen:
-   - una política de tratamiento de datos publicada;
-   - la autorización expresa al registrarse;
-   - un canal para ejercer derechos, que incluye pedir la supresión de los datos.
-
-   Hoy no hay política, términos ni forma de borrar la cuenta.
+3. **El cumplimiento legal mínimo en Colombia está casi resuelto.** Horbit guarda datos personales (correo, nombre, clientes, ingresos), así que la Ley 1581 de 2012 y el Decreto 1377 de 2013 exigen una política publicada, la autorización expresa al registrarse y un canal para ejercer derechos. Ya existen la política (`/privacidad`), los términos (`/terminos`), la casilla de consentimiento (L-08) y la eliminación y exportación de datos (L-09). Pendientes: el texto legal lo revisa un abogado, y la política necesita el teléfono y la dirección completa del responsable (Decreto 1377, art. 13).
 4. **El correo transaccional es de desarrollo.** La recuperación de contraseña depende de un SMTP real con SPF y DKIM, o los correos caerán en spam.
 
 Con el bloque 0 resuelto, Horbit puede lanzarse como beta pública gratuita.
@@ -38,15 +35,15 @@ Con el bloque 0 resuelto, Horbit puede lanzarse como beta pública gratuita.
 
 | ID | Tarea | Por qué | Tamaño |
 |---|---|---|---|
-| L-01 | Cerrar el rediseño 2026: ronda de revisión completa (E2E + axe, Playwright a 375/768/1280/1920, `review-animations`, consola limpia) y commit. | No se despliega código sin verificar. | M |
-| L-02 | Dockerfile del backend (uv, uvicorn con `--forwarded-allow-ips`) y compilación estática del frontend con `SITE_URL`. | Hoy no hay artefacto desplegable. | S |
-| L-03 | Proxy en el mismo origen (Caddy o Nginx): `/` → estáticos con `404.html` como página 404, `/api` → uvicorn, TLS, reescritura de `X-Forwarded-For`. | Lo exigen la cookie de sesión, la verificación de `Origin` y H-01. | S |
+| L-01 | ✅ Hecho. Cerrar el rediseño 2026: ronda de revisión completa (E2E + axe, Playwright a 375/768/1280/1920, `review-animations`, consola limpia) y commit. | No se despliega código sin verificar. | M |
+| L-02 | 📄 Documentado en `docs/deployment.md` (sin implementar). Dockerfile del backend (uv, uvicorn con `--forwarded-allow-ips`) y compilación estática del frontend con `SITE_URL`. | Hoy no hay artefacto desplegable. | S |
+| L-03 | 📄 Documentado en `docs/deployment.md` (sin implementar). Proxy en el mismo origen (Caddy o Nginx): `/` → estáticos con `404.html` como página 404, `/api` → uvicorn, TLS, reescritura de `X-Forwarded-For`. | Lo exigen la cookie de sesión, la verificación de `Origin` y H-01. | S |
 | L-04 | Migraciones de Alembic en el despliegue y copia de seguridad diaria de PostgreSQL, con una restauración probada. | Sin copias, un fallo pierde el historial de cobros de los usuarios. | M |
-| L-05 | CI (GitHub Actions): ruff, mypy, pytest contra PostgreSQL, vitest, `astro check`, Playwright. | Cada cambio queda verificado antes de llegar a `main`. | M |
+| L-05 | 📄 Documentado en `docs/deployment.md` (sin implementar). CI (GitHub Actions): ruff, mypy, pytest contra PostgreSQL, vitest, `astro check`, Playwright. | Cada cambio queda verificado antes de llegar a `main`. | M |
 | L-06 | Monitorización: `/api/health`, registro de errores (Sentry o GlitchTip, este autoalojable) y alerta de caída. | Enterarse de los errores antes que el usuario. | S |
 | L-07 | SMTP transaccional real (Postmark, Amazon SES o Brevo) con SPF, DKIM y DMARC en el dominio. | La recuperación de contraseña depende de él. | S |
-| L-08 | Páginas legales: política de tratamiento de datos (Ley 1581), términos de uso y casilla de autorización en el registro con fecha y versión guardadas. | Obligación legal. | M |
-| L-09 | **Eliminar cuenta** (Configuración → zona de peligro, con contraseña) y **exportar mis datos** (ZIP con CSV). | Derecho de supresión y confianza en el producto. | M |
+| L-08 | ✅ Hecho (texto legal pendiente de revisión por abogado). Páginas legales: política de tratamiento de datos (Ley 1581), términos de uso y casilla de autorización en el registro con fecha y versión guardadas. | Obligación legal. | M |
+| L-09 | ✅ Hecho. **Eliminar cuenta** (Configuración → zona de peligro, con contraseña) y **exportar mis datos** (ZIP con CSV). | Derecho de supresión y confianza en el producto. | M |
 | L-10 | Límite de intentos en PostgreSQL, o desplegar con un solo worker y dejarlo documentado. | Hoy vive en memoria y no se comparte entre procesos. | S |
 
 **Decisión pendiente para el lanzamiento:** el hosting. Las dos opciones razonables son un VPS (Hetzner, DigitalOcean o Lightsail) con Docker Compose y Caddy, que es lo más barato y simple, o un PaaS (Render, Railway o Fly.io) con PostgreSQL gestionado y copias de seguridad incluidas. Recomendación: **PaaS con PostgreSQL gestionado** para la beta. Con ella las copias de seguridad (L-04) y el TLS quedan resueltos sin operar un servidor.
@@ -59,9 +56,9 @@ Mejoras que hacen volver al usuario cada día. Ninguna depende de las suscripcio
 
 | ID | Tarea | Valor | Tamaño |
 |---|---|---|---|
-| F1-01 | Fuente TTF incrustada en el PDF (DejaVu Sans o Archivo). | Cualquier carácter se dibuja (limitación H-7). | S |
-| F1-02 | Animación de salida de los diálogos, respetando `prefers-reduced-motion`. | Cierra una limitación conocida. | S |
-| F1-03 | Pruebas pendientes: `TimerProvider`, invalidación de cachés y E2E con otra zona horaria. | Deuda de pruebas registrada. | M |
+| F1-01 | ✅ Hecho. Fuente TTF incrustada en el PDF (Geist, en lugar de DejaVu o Archivo). | Cualquier carácter se dibuja (limitación H-7). | S |
+| F1-02 | ✅ Parcial: la animación de salida solo funciona si el diálogo cambia su prop `open`; la mayoría se desmonta al cerrarse. Ver la limitación en `PROJECT_STATUS.md`. | Cierra una limitación conocida. | S |
+| F1-03 | ✅ Parcial: `TimerProvider` (11 pruebas) y pruebas de diálogo hechas. Falta E2E con otra zona horaria. | Deuda de pruebas registrada. | M |
 | F1-04 | Verificación del correo al registrarse (sin bloquear el uso, con un aviso persistente). | Correos de recuperación que llegan y menos cuentas falsas. | S |
 | F1-05 | Recordatorios por correo de bloques planificados y aviso de cronómetro encendido más de X horas. | Evita registros olvidados, el error más caro. | M |
 | F1-06 | Atajos de teclado globales (iniciar o parar el cronómetro, nuevo registro, buscar). | Principio 4: acciones frecuentes a un clic. | S |

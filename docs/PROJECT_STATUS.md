@@ -1,6 +1,6 @@
 # Estado del proyecto — Horbit
 
-**Fecha:** 2 de diciembre de 2026 · **Rama:** `main`
+**Fecha:** 3 de diciembre de 2026 · **Rama:** `main`
 
 Este documento resume qué está construido, qué falta, cómo se probó y qué queda por decidir. Las cifras de pruebas son las de la última ejecución completa, descrita en la sección «Pruebas ejecutadas y resultados».
 
@@ -21,7 +21,9 @@ Horbit funciona de extremo a extremo: backend FastAPI con PostgreSQL, frontend A
 | E · Calendario | Vistas de mes, semana y día; bloques planificados (discontinuos) frente a trabajados (sólidos, color de empresa); un bloque planificado se convierte en registro o arranca el cronómetro. | [`calendar.spec.md`](specifications/calendar.spec.md) |
 | F · Dashboard | Horas de hoy, la semana y el mes; ingresos del período por moneda; horas por día y por empresa; franja de los últimos siete días; próximos bloques y actividades por estado; selector de período. | [`dashboard.spec.md`](specifications/dashboard.spec.md) |
 | G · Reportes y PDF | Totales por empresa y período, resumen por actividad, detalle de registros y **Exportar cuenta de cobro PDF** (ReportLab), con el aviso de que no es una factura electrónica. | [`reports.spec.md`](specifications/reports.spec.md), [`pdf-export.spec.md`](specifications/pdf-export.spec.md) |
-| H · Configuración | Perfil, tarifa y moneda por defecto, zona horaria, formato de hora, inicio de semana y vista inicial del calendario. | [`settings.spec.md`](specifications/settings.spec.md) |
+| H · Configuración | Perfil, tarifa y moneda por defecto, zona horaria, formato de hora, inicio de semana y vista inicial del calendario. Sección «Tus datos»: exportar los datos en un ZIP con cinco CSV. Sección «Zona de peligro»: eliminar la cuenta con contraseña. | [`settings.spec.md`](specifications/settings.spec.md) |
+| A · Autenticación (consentimiento) | Casilla de aceptación de los términos en el registro (obligatoria); se guardan la fecha y la versión (`users.terms_accepted_at`, `terms_version`, migración 0002). | [`auth.spec.md`](specifications/auth.spec.md) |
+| Páginas legales | `/privacidad` (política de tratamiento de datos, Ley 1581 de 2012) y `/terminos`. El texto legal está pendiente de revisión por un abogado. | — |
 | Landing | Portada pública con dial de 24 horas animado, marco del producto, pasos, cuenta de cobro de muestra, preguntas frecuentes, JSON-LD (`SoftwareApplication` + `FAQPage`), Open Graph, `sitemap.xml` y `robots.txt`. | [`design/design-system.md`](design/design-system.md), [`../DESIGN.md`](../DESIGN.md) |
 
 Formato colombiano en toda la interfaz: `$ 1.250.000`, `dd/mm/aaaa`, «2 h 30 min» y zona `America/Bogota` por defecto. Toda la lógica de negocio vive en el backend: duraciones, importes, redondeo, atribución de días y validaciones. El frontend no calcula dinero.
@@ -34,15 +36,15 @@ Formato colombiano en toda la interfaz: `$ 1.250.000`, `dd/mm/aaaa`, «2 h 30 mi
 
 ## Pruebas ejecutadas y resultados
 
-Última ejecución completa: 2 de diciembre de 2026, tras resolver la validación a ciegas. Estrategia en [`quality/testing-strategy.md`](quality/testing-strategy.md).
+Última ejecución completa: 3 de diciembre de 2026, con el rediseño 2026 cerrado y los commits `322e0c1..e53052e` (L-08, L-09, H-7 y F1-01 a F1-03). Estrategia en [`quality/testing-strategy.md`](quality/testing-strategy.md).
 
 | Suite | Comando | Resultado |
 |---|---|---|
-| Backend: unitarias + integración contra PostgreSQL | `cd backend && uv run pytest -q` | **182 passed** |
-| Backend: estilo y tipos | `uv run ruff check app tests` · `uv run ruff format --check app tests` · `uv run mypy app` | Limpios (`mypy --strict`, 61 archivos) |
-| Frontend: unitarias (Vitest) | `cd frontend && npx vitest run` | **66 passed** en 9 archivos |
-| Frontend: tipos y formato | `npx astro check` (dentro de `npm run build`) · `npx prettier --check src e2e` | Sin errores |
-| E2E + accesibilidad (Playwright + axe, WCAG 2.2 AA) | `cd frontend && npx playwright test` | **14 passed**: 8 criterios de aceptación de interfaz y 6 auditorías axe (portada, acceso, registro, recuperación, 404 y pantallas de la app con datos) |
+| Backend: unitarias + integración contra PostgreSQL | `cd backend && uv run pytest -q` | **213 passed** |
+| Backend: estilo y tipos | `uv run ruff check app tests` · `uv run ruff format --check app tests` · `uv run mypy app` | Limpios (`mypy --strict`, 63 archivos). `alembic check` limpio (head `0002`). |
+| Frontend: unitarias (Vitest) | `cd frontend && npx vitest run` | **88 passed** en 11 archivos |
+| Frontend: tipos y formato | `npx astro check` (dentro de `npm run build`) · `npx prettier --check src e2e` | Sin errores (`astro check`: 0 errores) |
+| E2E + accesibilidad (Playwright + axe, WCAG 2.2 AA) | `cd frontend && npm run e2e` | **16 passed** |
 | Validación a ciegas | Peticiones reales, SQL, `pdftotext`/`pdfinfo` y Playwright a 375/768/1280/1920 px | **80/80** criterios AC; aislamiento entre dos usuarios en 19 operaciones (todas 404); 0 errores de consola |
 
 La revisión visual de la página 404 se hizo con Playwright sobre la compilación de producción a 375, 768, 1440 y 1920 px: sin desbordamiento, foco visible y objetivos táctiles de 44 px.
@@ -118,20 +120,31 @@ Detalle en [`quality/validation-report.md`](quality/validation-report.md), secci
 
 ## Limitaciones conocidas
 
-- **PDF con Helvetica:** los caracteres fuera de WinAnsi (emoji, algunos símbolos) no se dibujan. Habría que incrustar una fuente TTF (H-7).
+- ~~**PDF con Helvetica**~~ **(H-7 resuelto, F1-01):** el PDF incrusta Geist TTF (Regular + Bold, OFL); `€`, `→` y los acentos se dibujan. Los emoji siguen sin glifo en Geist y salen como recuadro (.notdef) sin romper el PDF.
 - **Límite de intentos en memoria:** se reinicia con el proceso y no se comparte entre varios workers. Con varias instancias haría falta Redis o una tabla.
 - **Sesiones activas sin tope por usuario.** Las caducadas se purgan al iniciar sesión.
-- **Los diálogos no tienen animación de salida:** `<dialog>` nativo se cierra sin transición.
+- **Animación de salida de los diálogos (F1-02, parcial):** solo anima si cambia su prop `open`. La mayoría de diálogos los monta y desmonta condicionalmente su padre, así que se cierran sin transición. Corregirlo exige que los padres mantengan los diálogos montados.
 - **Listas de selección acotadas a 500 actividades** (el máximo de la API), con aviso visible. El detalle de una actividad muestra los 500 registros más recientes.
-- **Pruebas pendientes del frontend:**
-  - Pruebas unitarias de `TimerProvider` y de la invalidación de cachés.
-  - Un E2E con la zona del navegador distinta de la del usuario: todo el E2E corre en `America/Bogota`.
-- **Despliegue:**
+- **Pruebas pendientes del frontend (F1-03, parcial):**
+  - `TimerProvider` ya tiene 11 pruebas unitarias, y el diálogo tiene las suyas.
+  - Falta un E2E con la zona del navegador distinta de la del usuario: todo el E2E corre en `America/Bogota`.
+  - La invalidación de cachés no tiene prueba propia confirmada.
+- **Despliegue** (guía en [`deployment.md`](deployment.md)): L-02, L-03 y L-05 están documentadas pero no implementadas (no hay Dockerfile, proxy ni CI).
   - El frontend y `/api` deben compartir origen (cookie y verificación de `Origin`).
   - `SITE_URL` debe fijarse al compilar para la URL canónica, Open Graph y el sitemap.
   - Uvicorn debe arrancar con `--forwarded-allow-ips=<IP del proxy>`, y el proxy debe añadir o reescribir `X-Forwarded-For`.
   - El servidor web debe devolver `404.html` con estado 404.
 - **Ruido en consola sin sesión:** el `401` de `/auth/me` aparece en la consola del navegador antes de redirigir a `/login`. Es el comportamiento diseñado (H-06).
+- **Texto legal pendiente de revisión por un abogado.** La política y los términos no son válidos hasta esa revisión.
+
+### Pendientes de la revisión independiente (3 de diciembre de 2026)
+
+- **Política de privacidad incompleta:** el Decreto 1377 de 2013 (art. 13) pide el teléfono y la dirección completa del responsable; la página solo tiene correo y ciudad. Decisión del responsable del producto.
+- **Exportación incompleta:** no incluye los metadatos de sesión (user-agent, última actividad), aunque la política dice que se guardan.
+- **Exportación:** carga la tarea y la empresa de cada fila. Es aceptable para la beta.
+- **Casilla de términos en el registro:** el error sigue visible después de marcarla, hasta el siguiente envío.
+- **Accesibilidad en `/register`:** axe marca «region» (best-practice) porque el logotipo y el lema están fuera de `<main>` en `AuthLayout.astro`. Es un hallazgo previo.
+- **Herramienta de formato:** Prettier se usa, pero no está declarado en `frontend/package.json`.
 
 ## Decisiones técnicas relevantes
 
@@ -153,8 +166,8 @@ Registro completo en [`decisions/architecture-decisions.md`](decisions/architect
 
 La planificación completa (lanzamiento, fases siguientes y suscripciones) está en [`product/roadmap.md`](product/roadmap.md).
 
-1. Incrustar una fuente TTF en el PDF (DejaVu Sans o Archivo) para cubrir cualquier carácter.
-2. Mover el límite de intentos a PostgreSQL o Redis antes de desplegar con varios workers.
-3. Añadir las pruebas pendientes del frontend: `TimerProvider`, cachés y un E2E con otra zona horaria.
-4. Añadir la animación de salida de los diálogos, respetando `prefers-reduced-motion`.
-5. Desplegar detrás de un proxy en el mismo origen, con `COOKIE_SECURE=true`, `ALLOWED_ORIGINS`, `FRONTEND_URL`, SMTP real, `SITE_URL`, `--forwarded-allow-ips` y `404.html` como página de error.
+1. Mover el límite de intentos a PostgreSQL o Redis antes de desplegar con varios workers.
+2. Añadir un E2E con otra zona horaria y revisar la cobertura de la invalidación de cachés.
+3. Decidir con el responsable del producto la dirección y el teléfono de la política de privacidad, y revisar los términos con un abogado.
+4. Resolver los pendientes de la revisión independiente (exportación, casilla de términos, región de `/register` y Prettier).
+5. Desplegar siguiendo [`deployment.md`](deployment.md): proxy en el mismo origen, con `COOKIE_SECURE=true`, `ALLOWED_ORIGINS`, `FRONTEND_URL`, SMTP real, `SITE_URL`, `--forwarded-allow-ips` y `404.html` como página de error.
