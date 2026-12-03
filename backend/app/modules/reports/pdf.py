@@ -29,13 +29,16 @@ from app.domain import periods
 from app.modules.reports import formatting as fmt
 from app.modules.reports.schemas import ReportOut
 
-# Paleta de impresión derivada del sistema de diseño (docs/design/design-system.md).
-INK = colors.HexColor("#0E1325")
-MUTED = colors.HexColor("#5A6178")
-ACCENT = colors.HexColor("#4C5BD4")
-ACCENT_SOFT = colors.HexColor("#EEF0FB")
-RULE = colors.HexColor("#DCE0EC")
-ZEBRA = colors.HexColor("#F7F8FC")
+# Paleta de impresión del sistema de diseño «Spatial Brutalism» (docs/design/redesign-2026):
+# tinta sobre papel, Solar como único acento.
+INK = colors.HexColor("#0D0D12")
+MUTED = colors.HexColor("#636574")
+SOLAR = colors.HexColor("#FF5A1F")
+ACCENT = colors.HexColor("#C23E0D")  # Solar para texto: contraste AA sobre blanco
+ACCENT_SOFT = colors.HexColor("#FFE6DA")
+RULE = colors.HexColor("#D0D3DC")
+ZEBRA = colors.HexColor("#F1F2F6")
+TAGLINE = "Cada hora cuenta."
 
 PAGE_W, PAGE_H = LETTER
 MARGIN_X = 18 * mm
@@ -83,10 +86,10 @@ _styles = {
     "grand_value": ParagraphStyle(
         "grand_value",
         fontName="Helvetica-Bold",
-        fontSize=14,
-        leading=18,
+        fontSize=16,
+        leading=20,
         alignment=TA_RIGHT,
-        textColor=ACCENT,
+        textColor=INK,
     ),
 }
 
@@ -96,25 +99,24 @@ def _p(text: str, style: str) -> Paragraph:
 
 
 def draw_logo(c: canvas.Canvas, x: float, y: float, size: float = 22) -> None:
-    """Logotipo de Horbit: planeta con anillo orbital inclinado y un satélite."""
-    r = size * 0.32
+    """Marca de Horbit: planeta Solar con contorno de tinta, anillo inclinado y un satélite."""
     cx, cy = x + size / 2, y + size / 2
     c.saveState()
-    c.setFillColor(ACCENT)
-    c.circle(cx, cy, r, stroke=0, fill=1)
-    c.translate(cx, cy)
-    c.rotate(-22)
+    c.setLineWidth(size * 0.05)
     c.setStrokeColor(INK)
-    c.setLineWidth(1.1)
-    rx, ry = size * 0.52, size * 0.17
+    c.setFillColor(SOLAR)
+    c.circle(cx, cy, size * 0.22, stroke=1, fill=1)
+    c.translate(cx, cy)
+    c.rotate(24)
+    rx, ry = size * 0.5, size * 0.16
     c.ellipse(-rx, -ry, rx, ry, stroke=1, fill=0)
-    angle = math.radians(35)
+    angle = math.radians(40)
     c.setFillColor(INK)
-    c.circle(rx * math.cos(angle), ry * math.sin(angle), size * 0.07, stroke=0, fill=1)
+    c.circle(rx * math.cos(angle), ry * math.sin(angle), size * 0.075, stroke=0, fill=1)
     c.restoreState()
     c.setFillColor(INK)
     c.setFont("Helvetica-Bold", size * 0.72)
-    c.drawString(x + size + 6, y + size * 0.26, "Horbit")
+    c.drawString(x + size + 6, y + size * 0.26, "HORBIT")
 
 
 def _canvas_class(footer_left: str) -> type[canvas.Canvas]:
@@ -139,8 +141,8 @@ def _canvas_class(footer_left: str) -> type[canvas.Canvas]:
 
         def _footer(self, total: int) -> None:
             self.saveState()
-            self.setStrokeColor(RULE)
-            self.setLineWidth(0.6)
+            self.setStrokeColor(INK)
+            self.setLineWidth(0.8)
             self.line(MARGIN_X, 17 * mm, PAGE_W - MARGIN_X, 17 * mm)
             self.setFont("Helvetica", 7)
             self.setFillColor(MUTED)
@@ -163,15 +165,25 @@ def _fit(text: str, font: str, size: float, max_width: float) -> str:
     return text.rstrip() + "…"
 
 
-def _header(c: canvas.Canvas, _doc: Any, subtitle: str) -> None:
+def _header(c: canvas.Canvas, _doc: Any, subtitle: str, number: int | None = None) -> None:
     c.saveState()
     draw_logo(c, MARGIN_X, PAGE_H - 19 * mm, size=20)
+    right = PAGE_W - MARGIN_X
+    sub_width = 110 * mm
+    if number is not None:
+        # Marca «N{n}°» arriba a la derecha; el texto de la cabecera se desplaza a su izquierda.
+        mark = f"N{number}°"
+        c.setFont("Helvetica-Bold", 14)
+        c.setFillColor(INK)
+        c.drawRightString(right, PAGE_H - 17 * mm, mark)
+        right -= stringWidth(mark, "Helvetica-Bold", 14) + 10
+        sub_width = min(sub_width, right - (MARGIN_X + 60 * mm))
     c.setFont("Helvetica", 8)
     c.setFillColor(MUTED)
-    c.drawRightString(PAGE_W - MARGIN_X, PAGE_H - 13 * mm, "Every hour has value.")
-    c.drawRightString(PAGE_W - MARGIN_X, PAGE_H - 17 * mm, _fit(subtitle, "Helvetica", 8, 110 * mm))
-    c.setStrokeColor(RULE)
-    c.setLineWidth(0.6)
+    c.drawRightString(right, PAGE_H - 13 * mm, TAGLINE)
+    c.drawRightString(right, PAGE_H - 17 * mm, _fit(subtitle, "Helvetica", 8, sub_width))
+    c.setStrokeColor(INK)
+    c.setLineWidth(1)
     c.line(MARGIN_X, PAGE_H - 23 * mm, PAGE_W - MARGIN_X, PAGE_H - 23 * mm)
     c.restoreState()
 
@@ -188,7 +200,8 @@ def _table_style(numeric_from: int, rows: int, header_rows: int = 1) -> TableSty
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
         ("LEFTPADDING", (0, 0), (-1, -1), 4),
         ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-        ("LINEBELOW", (0, header_rows - 1), (-1, -1), 0.4, RULE),
+        ("LINEBELOW", (0, header_rows), (-1, -1), 0.4, RULE),
+        ("LINEBELOW", (0, header_rows - 1), (-1, header_rows - 1), 0.8, INK),
     ]
     for row in range(header_rows, rows):
         if (row - header_rows) % 2 == 1:
@@ -200,7 +213,7 @@ def _info_block(label: str, lines: list[str]) -> list[Paragraph]:
     return [_p(label.upper(), "label"), *(_p(escape(line), "body") for line in lines if line)]
 
 
-def render_report_pdf(report: ReportOut) -> bytes:
+def render_report_pdf(report: ReportOut, number: int | None = None) -> bytes:
     zone = periods.get_zone(report.timezone)
     currency = report.currency
     tf = report.time_format
@@ -226,12 +239,8 @@ def render_report_pdf(report: ReportOut) -> bytes:
     story: list[Any] = [
         _p("Cuenta de cobro — Soporte de actividades", "title"),
         Spacer(1, 3),
-        _p(
-            f"Período: <b>{period_text}</b> &nbsp;·&nbsp; Generado: {generated_text} "
-            f"&nbsp;·&nbsp; Moneda: {currency}",
-            "meta",
-        ),
-        Spacer(1, 10),
+        _p(f"Generado: {generated_text} &nbsp;·&nbsp; Moneda: {currency}", "meta"),
+        Spacer(1, 12),
     ]
 
     pro = report.professional
@@ -240,7 +249,7 @@ def render_report_pdf(report: ReportOut) -> bytes:
         [
             [
                 _info_block(
-                    "Profesional",
+                    "Prestador",
                     [
                         pro.full_name,
                         f"Documento: {pro.document_id}" if pro.document_id else "",
@@ -248,26 +257,28 @@ def render_report_pdf(report: ReportOut) -> bytes:
                     ],
                 ),
                 _info_block(
-                    "Empresa",
+                    "Cliente",
                     [
                         company.name,
                         f"NIT / Identificación: {company.tax_id}" if company.tax_id else "",
                         company.email or "",
                     ],
                 ),
+                _info_block("Período", [period_text]),
             ]
         ],
-        colWidths=[CONTENT_W / 2, CONTENT_W / 2],
+        colWidths=[CONTENT_W * 0.38, CONTENT_W * 0.38, CONTENT_W * 0.24],
     )
     info.setStyle(
         TableStyle(
             [
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("BOX", (0, 0), (0, 0), 0.6, RULE),
-                ("BOX", (1, 0), (1, 0), 0.6, RULE),
-                ("LEFTPADDING", (0, 0), (-1, -1), 8),
-                ("TOPPADDING", (0, 0), (-1, -1), 7),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ("LINEABOVE", (0, 0), (-1, 0), 1, INK),
+                ("LEFTPADDING", (0, 0), (0, 0), 0),
+                ("LEFTPADDING", (1, 0), (-1, 0), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
             ]
         )
     )
@@ -354,10 +365,12 @@ def render_report_pdf(report: ReportOut) -> bytes:
         TableStyle(
             [
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("LINEABOVE", (0, 3), (-1, 3), 1, INK),
-                ("TOPPADDING", (0, 3), (-1, 3), 8),
+                ("LINEABOVE", (0, 3), (-1, 3), 1.2, INK),
+                ("TOPPADDING", (0, 3), (-1, 3), 9),
                 ("BACKGROUND", (0, 3), (-1, 3), ACCENT_SOFT),
-                ("BOTTOMPADDING", (0, 3), (-1, 3), 8),
+                ("BOTTOMPADDING", (0, 3), (-1, 3), 9),
+                ("LEFTPADDING", (0, 3), (-1, 3), 8),
+                ("RIGHTPADDING", (0, 3), (-1, 3), 8),
             ]
         )
     )
@@ -380,8 +393,8 @@ def render_report_pdf(report: ReportOut) -> bytes:
     subtitle = f"Cuenta de cobro · {company.name}"
     doc.build(
         story,
-        onFirstPage=lambda c, d: _header(c, d, subtitle),
-        onLaterPages=lambda c, d: _header(c, d, subtitle),
+        onFirstPage=lambda c, d: _header(c, d, subtitle, number),
+        onLaterPages=lambda c, d: _header(c, d, subtitle, number),
         canvasmaker=_canvas_class(f"Generado con Horbit · {generated_text}"),
     )
     return buffer.getvalue()

@@ -1,4 +1,4 @@
-"""pdf-export.spec.md — AC-PDF-01…05."""
+"""pdf-export.spec.md — AC-PDF-01…05 y AC-PDF-07."""
 
 import io
 import re
@@ -10,11 +10,16 @@ from tests.helpers import API, at, create_company, create_entry, create_task
 
 
 def get_pdf(
-    client: TestClient, company_id: str, start: str = "2026-03-01", end: str = "2026-03-31"
+    client: TestClient,
+    company_id: str,
+    start: str = "2026-03-01",
+    end: str = "2026-03-31",
+    number: str | int | None = None,
 ):  # type: ignore[no-untyped-def]
-    return client.get(
-        f"{API}/reports/pdf", params={"company_id": company_id, "from": start, "to": end}
-    )
+    params = {"company_id": company_id, "from": start, "to": end}
+    if number is not None:
+        params["number"] = str(number)
+    return client.get(f"{API}/reports/pdf", params=params)
 
 
 def pdf_text(content: bytes) -> tuple[list[str], str]:
@@ -110,3 +115,36 @@ def test_pdf_escapes_markup_in_user_text(user_client: TestClient) -> None:
     assert res.status_code == 200
     _, text = pdf_text(res.content)
     assert "<script>alert(1)</script>" in text and "a < b & c > d" in text
+
+
+def test_pdf_report_number_on_every_page(user_client: TestClient) -> None:  # AC-PDF-07
+    company = create_company(user_client, default_hourly_rate="40000")
+    task = create_task(user_client, company["id"], "Soporte", description="Atención " * 20)
+    for i in range(120):
+        day = 1 + i // 12
+        hh, mm = divmod(8 * 60 + (i % 12) * 10, 60)
+        eh, em = divmod(8 * 60 + (i % 12) * 10 + 7, 60)
+        create_entry(
+            user_client,
+            task["id"],
+            at(f"2026-03-{day:02d}", f"{hh:02d}:{mm:02d}"),
+            at(f"2026-03-{day:02d}", f"{eh:02d}:{em:02d}"),
+        )
+    pages, _ = pdf_text(get_pdf(user_client, company["id"], number=4).content)
+    assert len(pages) >= 2
+    for page in pages:
+        assert "N4°" in page
+    assert "Cada hora cuenta." in pages[0]
+    # Sin número no aparece ninguna marca.
+    _, plain = pdf_text(get_pdf(user_client, company["id"]).content)
+    assert not re.search(r"N\d+°", plain)
+
+
+def test_pdf_report_number_bounds(user_client: TestClient) -> None:  # AC-PDF-07
+    company = create_company(user_client)
+    for ok in (1, 9999):
+        res = get_pdf(user_client, company["id"], number=ok)
+        assert res.status_code == 200
+        assert f"N{ok}°" in pdf_text(res.content)[1]
+    for bad in ("0", "-1", "10000", "abc"):
+        assert get_pdf(user_client, company["id"], number=bad).status_code == 422, bad

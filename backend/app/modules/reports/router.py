@@ -26,11 +26,16 @@ def report(
 
 @router.get("/pdf", response_class=Response)
 def report_pdf(
-    company_id: uuid.UUID, from_date: FromDate, to_date: ToDate, user: CurrentUser, db: DbSession
+    company_id: uuid.UUID,
+    from_date: FromDate,
+    to_date: ToDate,
+    user: CurrentUser,
+    db: DbSession,
+    number: Annotated[int | None, Query(ge=1, le=9999)] = None,
 ) -> Response:
     data = service.build_report(db, user, company_id, from_date, to_date)
     return Response(
-        content=render_report_pdf(data),
+        content=render_report_pdf(data, number),
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{service.pdf_filename(data)}"'},
     )

@@ -14,6 +14,8 @@
 
 Formato: moneda `es-CO` (`$ 1.234.567`), fechas `dd/mm/aaaa`, horas en 24 h o 12 h según preferencia. Tamaño Carta. Nombre de archivo: `horbit-cuenta-de-cobro-<empresa>-<desde>_<hasta>.pdf`.
 
+**Parámetro opcional `number`** (`GET /reports/pdf?company_id=…&from=…&to=…&number=4`): entero de 1 a 9999, el número del reporte que el usuario escribe a mano (p. ej. el 3.º o el 5.º que envía). Si se indica, el PDF muestra `N{number}°` en negrita (Helvetica-Bold 14 pt) en la esquina superior derecha de la cabecera de cada página; el texto «Cada hora cuenta.» y el subtítulo se desplazan a su izquierda. Sin él, el PDF es idéntico al anterior. Fuera de rango o no entero → 422. No se persiste ni cambia el nombre de archivo ni el JSON de `GET /reports`.
+
 ## Criterios de aceptación
 
 | ID | Criterio |
@@ -24,3 +26,4 @@ Formato: moneda `es-CO` (`$ 1.234.567`), fechas `dd/mm/aaaa`, horas en 24 h o 12
 | AC-PDF-04 | Con 300 registros se generan varias páginas, todas con "Página X de Y" correcto |
 | AC-PDF-05 | Un período sin registros genera un PDF válido con total $ 0 y mensaje "Sin actividades en el período" |
 | AC-PDF-06 | El botón **Exportar cuenta de cobro PDF** descarga el archivo desde la UI |
+| AC-PDF-07 | Con `number` el PDF muestra `N{number}°` en la esquina superior derecha de cada página; sin él no aparece; fuera de 1–9999 → 422; el diálogo de exportación lo pide («Número de reporte») y no descarga sin él |
