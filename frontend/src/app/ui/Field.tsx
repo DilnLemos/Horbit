@@ -1,3 +1,4 @@
+import { CircleAlert } from 'lucide-react';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 
 interface FieldProps {
@@ -14,8 +15,8 @@ export function Field({ label, error, hint, className = '', children }: FieldPro
   const id = useId();
   const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(' ');
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={id} className="text-[0.8125rem] font-medium text-ink-2">
+    <div className={`flex flex-col gap-2 ${className}`}>
+      <label htmlFor={id} className="text-[0.8125rem] font-medium text-ink">
         {label}
       </label>
       {children({ id, 'aria-invalid': !!error, 'aria-describedby': describedBy || undefined })}
@@ -24,27 +25,37 @@ export function Field({ label, error, hint, className = '', children }: FieldPro
           {hint}
         </p>
       )}
-      {error && (
-        <p id={`${id}-error`} className="text-[0.8125rem] text-danger" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   );
 }
 
+/** Mensaje de error de campo: icono + texto en peligro; aparece sin sacudida. */
+export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="flex items-start gap-1.5 text-[0.8125rem] font-medium text-danger motion-safe:animate-[drop-in_160ms_var(--ease-out-expo)]"
+    >
+      <CircleAlert className="mt-px size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
 export function Input({ className = '', ...props }: ComponentProps<'input'>) {
-  return <input className={`field tnum ${className}`} {...props} />;
+  return <input className={`field ${className}`} {...props} />;
 }
 
 /** Flecha de los selectores nativos (los selectores pierden la suya con appearance-none). */
 export const CHEVRON =
-  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23AEB6CC' stroke-width='2.5'><path d='m6 9 6 6 6-6'/></svg>\")";
+  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230D0D12' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>\")";
 
 export function Select({ className = '', children, style, ...props }: ComponentProps<'select'>) {
   return (
     <select
-      className={`field appearance-none bg-[length:16px] bg-[right_0.65rem_center] bg-no-repeat pr-9 ${className}`}
+      className={`field appearance-none bg-[length:18px] bg-[right_0.875rem_center] bg-no-repeat pr-10 ${className}`}
       style={{ backgroundImage: CHEVRON, ...style }}
       {...props}
     >
@@ -54,13 +65,13 @@ export function Select({ className = '', children, style, ...props }: ComponentP
 }
 
 export function Textarea({ className = '', ...props }: ComponentProps<'textarea'>) {
-  return <textarea className={`field min-h-20 resize-y ${className}`} {...props} />;
+  return <textarea className={`field min-h-24 resize-y ${className}`} {...props} />;
 }
 
 export function Checkbox({ label, ...props }: ComponentProps<'input'> & { label: string }) {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-2.5 text-ink-2 select-none">
-      <input type="checkbox" className="size-4 rounded border-line-strong accent-brass" {...props} />
+    <label className="inline-flex cursor-pointer items-center gap-2.5 text-ink select-none">
+      <input type="checkbox" className="size-[18px] rounded accent-ink" {...props} />
       {label}
     </label>
   );
@@ -72,8 +83,9 @@ export function FormError({ message }: { message?: string | null }) {
   return (
     <div
       role="alert"
-      className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-[0.875rem] text-[#ffb4b2]"
+      className="flex items-start gap-2 rounded-[var(--radius-field)] border-[1.5px] border-danger/50 bg-danger-soft px-3.5 py-3 text-[0.875rem] font-medium text-danger"
     >
+      <CircleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
       {message}
     </div>
   );

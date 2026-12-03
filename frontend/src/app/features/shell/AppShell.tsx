@@ -1,14 +1,13 @@
 import {
   Building2,
   CalendarDays,
-  Ellipsis,
   FileText,
   House,
   LayoutDashboard,
   ListChecks,
   LogOut,
+  Menu,
   Settings,
-  Timer,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
@@ -16,9 +15,9 @@ import { NavLink, useLocation } from 'react-router';
 import { useLogout } from '../../api/hooks';
 import { useUser } from '../../session';
 import { Dialog } from '../../ui/Dialog';
-import { Logo } from '../../ui/misc';
-import { useTimerControls } from '../timer/TimerProvider';
-import { MobileTimerBar, TimerBlock, TimerScreen } from '../timer/TimerViews';
+import { Logo, OrbitGlyph } from '../../ui/misc';
+import { Universe } from '../../ui/Universe';
+import { DockTimerButton, TimerBlock, TimerRoundButton, TimerScreen } from '../timer/TimerViews';
 
 const NAV = [
   { to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -29,41 +28,11 @@ const NAV = [
   { to: '/app/settings', label: 'Configuración', icon: Settings },
 ];
 
+/** Enlace del raíl: la pastilla activa es blanca con texto de tinta. */
 function railLinkClass({ isActive }: { isActive: boolean }) {
-  return `touch-target group flex h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors duration-120 ${
-    isActive ? 'bg-raised font-semibold text-ink' : 'text-ink-2 hover:bg-surface hover:text-ink'
+  return `touch-target group flex h-11 items-center gap-3 rounded-full px-4 text-[0.9375rem] transition-colors duration-120 ${
+    isActive ? 'bg-star-100 font-semibold text-[#0d0d12]' : 'text-ink hover:bg-white/8'
   }`;
-}
-
-function Account() {
-  const user = useUser();
-  const logout = useLogout();
-  return (
-    <div className="flex items-center gap-3 border-t border-line pt-4">
-      <span
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-raised text-[0.8125rem] font-semibold text-ink-2"
-        aria-hidden="true"
-      >
-        {initials(user.full_name)}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[0.875rem] font-medium" data-testid="account-name">
-          {user.full_name}
-        </p>
-        <p className="truncate text-[0.8125rem] text-ink-3">{user.email}</p>
-      </div>
-      <button
-        type="button"
-        onClick={() => logout.mutate()}
-        disabled={logout.isPending}
-        aria-label="Cerrar sesión"
-        title="Cerrar sesión"
-        className="touch-target grid size-8 place-items-center rounded-md text-ink-3 transition-colors duration-120 hover:bg-raised hover:text-ink"
-      >
-        <LogOut className="size-4" aria-hidden="true" />
-      </button>
-    </div>
-  );
 }
 
 function initials(name: string): string {
@@ -71,12 +40,57 @@ function initials(name: string): string {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
 
+/** «America/Bogota» → «Bogotá». */
+function cityOf(timezone: string): string {
+  const city = timezone.split('/').pop()?.replace(/_/g, ' ') ?? timezone;
+  return city === 'Bogota' ? 'Bogotá' : city;
+}
+
+function Avatar({ className = 'size-9 text-[0.8125rem]' }: { className?: string }) {
+  const user = useUser();
+  return (
+    <span
+      className={`grid shrink-0 place-items-center rounded-full bg-[#c5a6ff] font-semibold text-[#0d0d12] ${className}`}
+      aria-hidden="true"
+    >
+      {initials(user.full_name)}
+    </span>
+  );
+}
+
+function Account() {
+  const user = useUser();
+  const logout = useLogout();
+  return (
+    <div className="flex items-center gap-3 px-1">
+      <Avatar />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[0.8125rem] font-medium" data-testid="account-name">
+          {user.full_name}
+        </p>
+        <p className="truncate text-[0.6875rem] text-ink-3">
+          {user.currency} · {cityOf(user.timezone)}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => logout.mutate()}
+        disabled={logout.isPending}
+        aria-label="Cerrar sesión"
+        title="Cerrar sesión"
+        className="touch-target grid size-9 place-items-center rounded-full text-ink-2 transition-colors duration-120 hover:bg-white/8 hover:text-ink"
+      >
+        <LogOut className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const [timerOpen, setTimerOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const { running } = useTimerControls();
   const logout = useLogout();
   const firstRender = useRef(true);
 
@@ -92,103 +106,152 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-dvh">
+    <div className="relative min-h-dvh">
+      {/* Marco espacio: nebulosa, estrellas y meteoritos detrás de todo. */}
+      <Universe className="!fixed" intensity="soft" options={{ meteorEvery: [6000, 14000], twinkles: 6 }} />
+
       <a
         href="#main"
-        className="sr-only z-50 rounded-md bg-brass px-4 py-2 font-semibold text-on-brass focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-full bg-star-100 px-4 py-2 font-semibold text-[#0d0d12] focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Saltar al contenido
       </a>
 
-      {/* Escritorio: barra lateral fija */}
-      <aside className="fixed inset-y-0 left-0 hidden w-[248px] flex-col gap-6 overflow-y-auto border-r border-line bg-rail px-4 pt-6 pb-5 lg:flex">
-        <NavLink to="/app/dashboard" className="self-start rounded-md px-2" aria-label="Horbit, ir al dashboard">
+      {/* Escritorio (≥ 1280): raíl de 248 px */}
+      <aside className="space fixed inset-y-0 left-0 z-20 hidden w-[248px] flex-col gap-7 overflow-y-auto px-3 pt-7 pb-5 xl:flex">
+        <NavLink to="/app/dashboard" className="self-start rounded-full px-3" aria-label="Horbit, ir al dashboard">
           <Logo />
         </NavLink>
-        <TimerBlock />
-        <nav aria-label="Principal" className="flex flex-col gap-0.5">
+        <nav aria-label="Principal" className="flex flex-col gap-1">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} className={railLinkClass}>
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    className={`size-[18px] ${isActive ? 'text-brass' : 'text-ink-3 group-hover:text-ink-2'}`}
-                    aria-hidden="true"
-                  />
-                  {label}
-                </>
-              )}
+              <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+              {label}
             </NavLink>
           ))}
         </nav>
-        <div className="mt-auto">
+        <div className="mt-auto flex flex-col gap-5">
+          <TimerBlock />
           <Account />
         </div>
       </aside>
 
-      {/* Móvil: barra superior */}
-      <header className="sticky top-0 z-30 flex h-14 items-center border-b border-line bg-rail px-4 lg:hidden">
-        <NavLink to="/app/dashboard" aria-label="Horbit, ir al dashboard">
-          <Logo />
+      {/* Tableta (768–1279): raíl compacto de 76 px con iconos */}
+      <aside className="space fixed inset-y-0 left-0 z-20 hidden w-[76px] flex-col items-center gap-6 overflow-y-auto pt-6 pb-5 md:flex xl:hidden">
+        <NavLink to="/app/dashboard" className="rounded-full" aria-label="Horbit, ir al dashboard">
+          <OrbitGlyph className="size-9" />
         </NavLink>
+        <nav aria-label="Principal" className="flex flex-col items-center gap-1.5">
+          {NAV.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              aria-label={label}
+              title={label}
+              className={({ isActive }) =>
+                `touch-target grid size-12 place-items-center rounded-full transition-colors duration-120 ${
+                  isActive ? 'bg-star-100 text-[#0d0d12]' : 'text-ink hover:bg-white/8'
+                }`
+              }
+            >
+              <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+            </NavLink>
+          ))}
+        </nav>
+        <div className="mt-auto flex flex-col items-center gap-4">
+          <TimerRoundButton onOpen={() => setTimerOpen(true)} />
+          <button
+            type="button"
+            onClick={() => logout.mutate()}
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            className="touch-target grid size-10 place-items-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
+          >
+            <LogOut className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <Avatar className="size-9 text-[0.75rem]" />
+        </div>
+      </aside>
+
+      {/* Móvil (< 768): barra espacial de 60 px */}
+      <header className="space relative z-10 flex h-[60px] items-center justify-between px-4 md:hidden">
+        <NavLink
+          to="/app/dashboard"
+          className="-ml-1 flex min-h-11 items-center rounded-full px-1"
+          aria-label="Horbit, ir al dashboard"
+        >
+          <Logo className="[&_.display]:text-[1.375rem] [&_svg]:size-7" />
+        </NavLink>
+        <button
+          type="button"
+          onClick={() => setMoreOpen(true)}
+          className="-mr-1 grid size-11 place-items-center rounded-full"
+          aria-label="Tu cuenta y más opciones"
+        >
+          <Avatar />
+        </button>
       </header>
 
+      {/* La hoja de papel: donde se trabaja. */}
       <main
         id="main"
         ref={mainRef}
         tabIndex={-1}
-        className={`outline-none lg:pl-[248px] ${running ? 'pb-36' : 'pb-24'} lg:pb-0`}
+        className="relative z-10 min-h-[calc(100dvh-60px)] rounded-t-[var(--radius-sheet)] bg-ground pb-32 text-ink outline-none md:my-3 md:mr-3 md:ml-[88px] md:min-h-[calc(100dvh-1.5rem)] md:rounded-[var(--radius-sheet)] md:pb-0 xl:ml-[260px]"
       >
-        <div className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-10 lg:py-9">{children}</div>
+        <div
+          key={location.pathname}
+          className="mx-auto w-full max-w-[1240px] px-4 pt-6 pb-10 sm:px-6 md:px-8 md:pt-9 xl:px-10 xl:pt-10"
+        >
+          {children}
+        </div>
       </main>
 
-      {/* Móvil: cronómetro en marcha + pestañas */}
-      <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
-        <MobileTimerBar onOpen={() => setTimerOpen(true)} />
-        <nav
-          aria-label="Principal"
-          className="grid grid-cols-4 border-t border-line bg-rail pb-[env(safe-area-inset-bottom)]"
-        >
-          <TabLink to="/app/dashboard" label="Inicio" icon={<House className="size-5" aria-hidden="true" />} />
-          <TabButton
-            label="Cronómetro"
-            icon={<Timer className="size-5" aria-hidden="true" />}
-            onClick={() => setTimerOpen(true)}
-            active={!!running}
-          />
-          <TabLink
-            to="/app/calendar"
-            label="Calendario"
-            icon={<CalendarDays className="size-5" aria-hidden="true" />}
-          />
-          <TabButton
-            label="Más"
-            icon={<Ellipsis className="size-5" aria-hidden="true" />}
-            onClick={() => setMoreOpen(true)}
-          />
-        </nav>
-      </div>
+      {/* Móvil: dock flotante */}
+      <nav
+        aria-label="Principal"
+        className="space fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-between rounded-full border border-line bg-[#0d0d12]/95 px-2 py-1.5 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.6)] backdrop-blur md:hidden"
+      >
+        <DockLink to="/app/dashboard" label="Inicio" icon={House} />
+        <DockLink to="/app/activities" label="Actividades" icon={ListChecks} />
+        <DockTimerButton onOpen={() => setTimerOpen(true)} />
+        <DockLink to="/app/calendar" label="Calendario" icon={CalendarDays} />
+        <button type="button" onClick={() => setMoreOpen(true)} className={dockClass(false)}>
+          <span className="grid h-7 w-11 place-items-center rounded-full">
+            <Menu className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          Más
+        </button>
+      </nav>
 
-      <Dialog open={timerOpen} onClose={() => setTimerOpen(false)} title="Cronómetro">
+      <Dialog open={timerOpen} onClose={() => setTimerOpen(false)} title="Cronómetro" tone="space" size="sm">
         <TimerScreen onClose={() => setTimerOpen(false)} />
       </Dialog>
 
-      <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} title="Más opciones" size="sm">
-        <nav aria-label="Más secciones" className="-mx-2 flex flex-col">
-          {NAV.slice(1)
-            .filter((n) => n.to !== '/app/calendar')
-            .map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} className={railLinkClass}>
-                <Icon className="size-[18px] text-ink-3" aria-hidden="true" />
+      <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} title="Más" size="sm">
+        <nav aria-label="Más secciones" className="-mx-2 flex flex-col gap-1">
+          {NAV.filter((n) => !['/app/dashboard', '/app/activities', '/app/calendar'].includes(n.to)).map(
+            ({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) =>
+                  `touch-target flex h-12 items-center gap-3 rounded-full px-4 text-[0.9375rem] ${
+                    isActive ? 'bg-action font-semibold text-on-action' : 'hover:bg-sunken'
+                  }`
+                }
+              >
+                <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
                 {label}
               </NavLink>
-            ))}
+            ),
+          )}
           <button
             type="button"
             onClick={() => logout.mutate()}
-            className="flex h-11 items-center gap-3 rounded-lg px-3 text-ink-2 hover:bg-surface hover:text-ink"
+            className="flex h-12 items-center gap-3 rounded-full px-4 text-left text-danger hover:bg-danger-soft"
           >
-            <LogOut className="size-[18px] text-ink-3" aria-hidden="true" />
+            <LogOut className="size-5" strokeWidth={1.75} aria-hidden="true" />
             Cerrar sesión
           </button>
         </nav>
@@ -197,35 +260,26 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-const tabClass = (active: boolean) =>
-  `flex h-16 flex-col items-center justify-center gap-1 text-[0.75rem] font-medium transition-colors duration-120 ${
-    active ? 'text-brass-light' : 'text-ink-3 hover:text-ink'
+const dockClass = (active: boolean) =>
+  `touch-target flex flex-col items-center gap-0.5 px-1 text-[0.6875rem] font-medium transition-colors duration-120 ${
+    active ? 'text-ink' : 'text-ink-3 hover:text-ink'
   }`;
 
-function TabLink({ to, label, icon }: { to: string; label: string; icon: ReactNode }) {
+function DockLink({ to, label, icon: Icon }: { to: string; label: string; icon: typeof House }) {
   return (
-    <NavLink to={to} className={({ isActive }) => tabClass(isActive)}>
-      {icon}
-      {label}
+    <NavLink to={to} className={({ isActive }) => dockClass(isActive)}>
+      {({ isActive }) => (
+        <>
+          <span
+            className={`grid h-7 w-11 place-items-center rounded-full transition-colors duration-200 ${
+              isActive ? 'bg-star-100 text-[#0d0d12]' : ''
+            }`}
+          >
+            <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          {label}
+        </>
+      )}
     </NavLink>
-  );
-}
-
-function TabButton({
-  label,
-  icon,
-  onClick,
-  active = false,
-}: {
-  label: string;
-  icon: ReactNode;
-  onClick: () => void;
-  active?: boolean;
-}) {
-  return (
-    <button type="button" onClick={onClick} className={tabClass(active)}>
-      {icon}
-      {label}
-    </button>
   );
 }

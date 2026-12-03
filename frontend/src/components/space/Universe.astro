@@ -1,0 +1,37 @@
+---
+/**
+ * Fondo de universo para páginas estáticas: nebulosa (CSS), estrellas en un lienzo y
+ * meteoritos ocasionales. Decorativo: oculto a lectores de pantalla.
+ */
+interface Props {
+  class?: string;
+  intensity?: 'full' | 'soft';
+  /** Espera entre meteoritos, en ms. */
+  meteorEvery?: [number, number];
+  twinkles?: number;
+}
+const { class: className, intensity = 'full', meteorEvery = [3500, 9000], twinkles = 10 } = Astro.props;
+---
+
+<div
+  class:list={['universe', className]}
+  data-universe
+  data-intensity={intensity === 'soft' ? 'soft' : undefined}
+  data-meteor-min={meteorEvery[0]}
+  data-meteor-max={meteorEvery[1]}
+  data-twinkles={twinkles}
+  aria-hidden="true"
+>
+  <canvas></canvas>
+</div>
+
+<script>
+  import { mountUniverse } from '../../scripts/universe';
+
+  document.querySelectorAll<HTMLElement>('[data-universe]').forEach((el) => {
+    mountUniverse(el, {
+      twinkles: Number(el.dataset.twinkles),
+      meteorEvery: [Number(el.dataset.meteorMin), Number(el.dataset.meteorMax)],
+    });
+  });
+</script>

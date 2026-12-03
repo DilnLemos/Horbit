@@ -1,29 +1,38 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/**
+ * Botón píldora (SLUSH). Principal = tinta sobre papel / blanco sobre espacio (`.space` invierte
+ * `action`). Ningún color de marca hace de botón. Pulsado: escala 0,97.
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'solar';
 export type ButtonSize = 'sm' | 'md';
 
 const base =
-  'touch-target inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap select-none ' +
-  'transition-[background-color,border-color,color,transform] duration-120 ease-out-expo ' +
-  'active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50';
+  'group/btn touch-target inline-flex items-center justify-center gap-2 rounded-full font-semibold leading-none whitespace-nowrap select-none ' +
+  'transition-[background-color,border-color,color,transform] duration-[120ms,120ms,120ms,160ms] ease-[ease,ease,ease,var(--ease-out-expo)] ' +
+  'active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 motion-reduce:active:scale-100';
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-brass text-on-brass hover:bg-brass-light',
-  secondary: 'border border-line-strong bg-raised text-ink hover:bg-hover hover:border-[#44527a]',
-  ghost: 'text-ink-2 hover:bg-surface hover:text-ink',
-  danger: 'border border-danger/60 text-danger hover:bg-danger/10',
+  primary: 'bg-action text-on-action hover:bg-action-hover',
+  secondary: 'border-[1.5px] border-edge bg-surface text-ink hover:bg-sunken',
+  ghost: 'text-ink hover:bg-sunken',
+  danger: 'border-[1.5px] border-danger bg-surface text-danger hover:bg-danger-soft',
+  solar: 'bg-solar text-ink hover:bg-[#ff7240]',
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-[0.8125rem]',
-  md: 'h-10 px-4 text-[0.9375rem]',
+  sm: 'h-9 px-4 text-[0.8125rem]',
+  md: 'h-11 px-5 text-[0.875rem]',
 };
 
 export function buttonClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', extra = ''): string {
   return `${base} ${variants[variant]} ${sizes[size]} ${extra}`;
 }
+
+/** El icono del botón principal se desplaza 2 px al pasar el puntero. */
+const iconNudge =
+  'inline-flex transition-transform duration-160 ease-[var(--ease-out-expo)] [@media(hover:hover)]:group-hover/btn:translate-x-0.5';
 
 interface ButtonProps extends ComponentProps<'button'> {
   variant?: ButtonVariant;
@@ -51,7 +60,7 @@ export function Button({
       aria-busy={loading || undefined}
       {...rest}
     >
-      {loading ? <Spinner /> : icon}
+      {loading ? <Spinner /> : icon ? <span className={iconNudge}>{icon}</span> : null}
       {children}
     </button>
   );
@@ -71,14 +80,17 @@ export function IconButton({
   className = '',
   children,
   type = 'button',
+  outlined = false,
   ...rest
-}: ComponentProps<'button'> & { label: string }) {
+}: ComponentProps<'button'> & { label: string; outlined?: boolean }) {
   return (
     <button
       type={type}
       aria-label={label}
       title={label}
-      className={`touch-target inline-flex size-8 items-center justify-center rounded-md text-ink-2 transition-colors duration-120 hover:bg-raised hover:text-ink disabled:opacity-40 ${className}`}
+      className={`touch-target inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink transition-[background-color,transform] duration-[120ms,160ms] hover:bg-sunken active:scale-[0.94] disabled:opacity-40 motion-reduce:active:scale-100 ${
+        outlined ? 'border-[1.5px] border-edge bg-surface' : ''
+      } ${className}`}
       {...rest}
     >
       {children}
@@ -86,11 +98,19 @@ export function IconButton({
   );
 }
 
+/** Spinner orbital: un satélite Solar recorre el anillo. Aparece tras 400 ms para no parpadear. */
 export function Spinner({ className = 'size-4' }: { className?: string }) {
   return (
-    <svg className={`${className} animate-spin`} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    <svg
+      className={`${className} animate-[fade-in_1ms_400ms_both] motion-safe:[&>g]:origin-center motion-safe:[&>g]:animate-[spin_900ms_linear_infinite]`}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2" />
+      <g>
+        <circle cx="12" cy="3.5" r="2.6" fill="var(--color-solar)" />
+      </g>
     </svg>
   );
 }

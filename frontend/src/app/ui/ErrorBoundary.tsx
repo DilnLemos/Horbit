@@ -22,7 +22,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
     if (!this.state.error) return this.props.children;
     return (
       <div role="alert" className="mx-auto mt-16 flex max-w-md flex-col items-start gap-4">
-        <h1 className="text-xl font-semibold">Algo salió mal en esta pantalla</h1>
+        <h1 className="display text-[2.5rem]">Algo salió mal en esta pantalla</h1>
         <p className="text-ink-2">Tus datos están a salvo. Recarga la página para continuar.</p>
         <Button variant="primary" onClick={() => window.location.reload()}>
           Recargar

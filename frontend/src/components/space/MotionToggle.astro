@@ -1,0 +1,57 @@
+---
+/**
+ * «Pausar animación»: detiene órbitas, marquesina, estrellas y meteoritos de toda la página
+ * (WCAG 2.2.2). Recuerda la elección. No aparece con movimiento reducido: ahí nada se mueve.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={[
+    'motion-toggle inline-flex h-11 items-center gap-2 rounded-full px-3 text-[0.8125rem] text-star-300 transition-colors duration-120 hover:text-star-100 motion-reduce:hidden',
+    className,
+  ]}
+  data-motion-toggle
+>
+  <svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-icon="pause">
+    <rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect>
+  </svg>
+  <svg class="hidden size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-icon="play">
+    <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"></path>
+  </svg>
+  <span data-motion-label>Pausar animación</span>
+</button>
+
+<script>
+  import { MOTION_EVENT, motionPaused } from '../../scripts/universe';
+
+  function render() {
+    const paused = motionPaused();
+    document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]').forEach((button) => {
+      const label = button.querySelector('[data-motion-label]');
+      if (label) label.textContent = paused ? 'Reanudar animación' : 'Pausar animación';
+      button.querySelector('[data-icon="pause"]')?.classList.toggle('hidden', paused);
+      button.querySelector('[data-icon="play"]')?.classList.toggle('hidden', !paused);
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const paused = !motionPaused();
+      document.documentElement.toggleAttribute('data-motion-paused', paused);
+      try {
+        if (paused) localStorage.setItem('horbit:motion', 'paused');
+        else localStorage.removeItem('horbit:motion');
+      } catch {
+        // Sin almacenamiento: la pausa dura lo que la página.
+      }
+      render();
+      document.dispatchEvent(new Event(MOTION_EVENT));
+    });
+  });
+  render();
+</script>

@@ -1,0 +1,117 @@
+---
+/**
+ * Sistema orbital animado (acceso, landing, 404). Los anillos son SVG en coordenadas del lienzo
+ * de diseño; los planetas recorren sus elipses solo con transforms (ver `.orbit-*` en
+ * global.css) y se miden en `cqw` para escalar con el ancho. Se detiene fuera de vista,
+ * con la pestaña oculta y con movimiento reducido (queda la pose compuesta).
+ */
+interface Ring {
+  r: number;
+  /** Segundos por vuelta. */
+  dur: number;
+  dashed?: boolean;
+}
+interface Body {
+  ring: number;
+  /** Fase inicial en grados (0 = derecha, sentido horario). */
+  angle: number;
+  /** Diámetro en px del lienzo de diseño. */
+  size: number;
+  /** Relleno de la pegatina. */
+  color: string;
+  /** Etiqueta opcional junto al planeta (nombre · nota). */
+  label?: string;
+  note?: string;
+  /** En marcha: anillo Solar que respira y etiqueta Solar. */
+  live?: boolean;
+}
+interface Props {
+  width: number;
+  height: number;
+  cx: number;
+  cy: number;
+  tilt?: number;
+  k?: number;
+  rings: Ring[];
+  bodies: Body[];
+  sun?: number;
+  class?: string;
+}
+const { width: W, height: H, cx, cy, tilt = -20, k = 0.3, rings, bodies, sun = 56, class: className } = Astro.props;
+const cq = (px: number) => `${(px / W) * 100}cqw`;
+const glowId = `sun-glow-${Math.round(cx)}-${Math.round(cy)}-${rings.length}`;
+---
+
+<div
+  class:list={['orbit-system pointer-events-none w-full [container-type:inline-size]', className]}
+  style={`aspect-ratio: ${W} / ${H}`}
+  data-orbits
+  aria-hidden="true"
+>
+  <svg class="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${W} ${H}`} fill="none">
+    <defs>
+      <radialGradient id={glowId}>
+        <stop offset="0" stop-color="#FF5A1F" stop-opacity="0.38"></stop>
+        <stop offset="0.6" stop-color="#FF5A1F" stop-opacity="0.08"></stop>
+        <stop offset="1" stop-color="#FF5A1F" stop-opacity="0"></stop>
+      </radialGradient>
+    </defs>
+    {
+      rings.map((ring) => (
+        <ellipse
+          cx={cx}
+          cy={cy}
+          rx={ring.r}
+          ry={ring.r * k}
+          transform={`rotate(${tilt} ${cx} ${cy})`}
+          stroke={ring.dashed ? 'rgb(245 245 247 / 0.32)' : 'rgb(245 245 247 / 0.24)'}
+          stroke-width="1.2"
+          stroke-dasharray={ring.dashed ? '3 6' : undefined}
+        />
+      ))
+    }
+    <circle cx={cx} cy={cy} r={sun * 2} fill={`url(#${glowId})`}></circle>
+    <circle cx={cx} cy={cy} r={sun} fill="#FF5A1F" stroke="#F5F5F7" stroke-width="1.5"></circle>
+  </svg>
+  {
+    bodies.map((body) => {
+      const ring = rings[body.ring];
+      return (
+        <div
+          class="orbit-track"
+          style={`--cx:${(cx / W) * 100}%;--cy:${(cy / H) * 100}%;--tilt:${tilt}deg;--k:${k}`}
+        >
+          <div class="orbit-arm" style={`--a:${body.angle}deg;--dur:${ring.dur}s`}>
+            <div class="orbit-body" style={`--r:${cq(ring.r)}`}>
+              <div class="orbit-upright">
+                <span class="relative block" style={`width:${cq(body.size)};height:${cq(body.size)}`} data-planet>
+                  {body.live && (
+                    <span class="absolute -inset-[32%] rounded-full border-2 border-solar motion-safe:animate-[ring-breathe_2s_var(--ease-in-out)_infinite]" data-loop />
+                  )}
+                  <span class="planet absolute inset-0" style={`--c:${body.color};--planet-edge:transparent`} />
+                  {body.label && (
+                    <span
+                      class:list={[
+                        'orbit-label absolute top-[70%] left-[calc(100%+0.35rem)] rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold whitespace-nowrap',
+                        body.live ? 'bg-solar text-[#0d0d12]' : 'bg-star-100 text-[#0d0d12]',
+                      ]}
+                    >
+                      {body.label}
+                      {body.note && <span class:list={['font-normal', body.live ? '' : 'text-[#636574]']}> · {body.note}</span>}
+                    </span>
+                  )}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    })
+  }
+</div>
+
+<script>
+  import { pauseOrbitsWhenHidden } from '../../scripts/universe';
+
+  document.querySelectorAll<HTMLElement>('[data-orbits]').forEach((el) => pauseOrbitsWhenHidden(el));
+</script>
