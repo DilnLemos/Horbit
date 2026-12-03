@@ -1,74 +1,144 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/big-shoulders-display';
 
-/* Tokens de Horbit — ver docs/design/design-system.md */
+/*
+ * Tokens de Horbit · Rediseño 2026 «Spatial Brutalism».
+ * Fuente: docs/design/redesign-2026/01-direccion-creativa.md (§4) y 02-movimiento.md (§2).
+ *
+ * Dos superficies: la HOJA de papel (por defecto: datos, formularios, tablas) y el MARCO espacio
+ * (navegación, cronómetro, órbita, acceso). Los roles semánticos (ground, surface, ink…) valen
+ * para el papel; la clase `.space` los invierte para todo lo que vive sobre el espacio.
+ */
 @theme {
-  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', ui-sans-serif, sans-serif;
 
-  --color-ground: #0b1020;
-  --color-rail: #10182f;
-  --color-surface: #131b31;
-  --color-raised: #1a2440;
-  --color-hover: #202b4a;
-  --color-line: #222b45;
-  --color-line-strong: #334063;
+  /* Paleta base */
+  --color-space-950: #07070b;
+  --color-space-850: #15151d;
+  --color-space-800: #1d1d27;
+  --color-space-700: #2a2a36;
+  --color-star-100: #f5f5f7;
+  --color-star-300: #b4b5c2;
+  --color-star-500: #80818f;
+  --color-paper-0: #ffffff;
+  --color-paper-50: #f1f2f6;
+  --color-paper-100: #e5e7ed;
+  --color-paper-200: #d0d3dc;
 
-  --color-ink: #e9ecf5;
-  --color-ink-2: #aeb6cc;
-  --color-ink-3: #8c95b0;
-  --color-on-brass: #1a1306;
+  /* Solar: solo lo vivo (cronómetro en marcha, «ahora», hoy) y el foco. */
+  --color-solar: #ff5a1f;
+  --color-solar-text: #c23e0d;
+  --color-solar-soft: #ffeae1;
 
-  --color-brass: #d9a441;
-  --color-brass-light: #f0c878;
-  --color-brass-deep: #3a2c12;
+  /* Roles semánticos (papel) */
+  --color-ground: #f1f2f6;
+  --color-surface: #ffffff;
+  --color-sunken: #e5e7ed;
+  --color-line: #d0d3dc;
+  --color-line-strong: #a7aab6;
+  --color-edge: #0d0d12;
+  --color-ink: #0d0d12;
+  --color-ink-2: #3f4150;
+  --color-ink-3: #636574;
+  --color-action: #0d0d12;
+  --color-action-hover: #3f4150;
+  --color-on-action: #ffffff;
 
-  --color-danger: #f2726f;
-  --color-success: #5fcb8f;
-  --color-info: #7c9cff;
+  --color-danger: #c81e2a;
+  --color-danger-soft: #ffe2e0;
+  --color-success: #0b7a55;
+  --color-success-soft: #d6f5e7;
+  --color-warning: #a84f00;
+  --color-warning-soft: #fff0cc;
 
-  --text-display: 6rem;
-  --text-display--line-height: 0.94;
-  --text-display--letter-spacing: -0.036em;
+  --radius-sheet: 36px;
+  --radius-space: 28px;
+  --radius-card: 20px;
+  --radius-field: 12px;
 
+  /* Movimiento */
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
-  --shadow-float: 0 12px 32px -8px rgb(2 5 15 / 0.55);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --shadow-float: 0 24px 48px -16px rgb(13 13 18 / 0.28), 0 2px 6px rgb(13 13 18 / 0.08);
+  --shadow-space: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 30px 60px -30px rgb(0 0 0 / 0.8);
 }
 
 @layer base {
   :root {
+    color-scheme: light;
+    accent-color: var(--color-ink);
+  }
+  /* Todo lo que vive sobre el espacio invierte los roles. */
+  .space {
     color-scheme: dark;
-    accent-color: var(--color-brass);
+    --color-ground: #07070b;
+    --color-surface: #15151d;
+    --color-sunken: #1d1d27;
+    --color-line: #2a2a36;
+    --color-line-strong: #3a3a48;
+    --color-edge: #80818f;
+    --color-ink: #f5f5f7;
+    --color-ink-2: #b4b5c2;
+    --color-ink-3: #80818f;
+    --color-action: #f5f5f7;
+    --color-action-hover: #ffffff;
+    --color-on-action: #0d0d12;
+    --color-solar-text: #ff5a1f;
+    --color-danger: #ff6b74;
+    --color-success: #3ddc97;
+    color: var(--color-ink);
+  }
+  /* Hoja de papel dentro de un marco espacial (acceso, landing): vuelve a los papeles de papel. */
+  .paper {
+    color-scheme: light;
+    --color-ground: #f1f2f6;
+    --color-surface: #ffffff;
+    --color-sunken: #e5e7ed;
+    --color-line: #d0d3dc;
+    --color-line-strong: #a7aab6;
+    --color-edge: #0d0d12;
+    --color-ink: #0d0d12;
+    --color-ink-2: #3f4150;
+    --color-ink-3: #636574;
+    --color-action: #0d0d12;
+    --color-action-hover: #3f4150;
+    --color-on-action: #ffffff;
+    --color-solar-text: #c23e0d;
+    --color-danger: #c81e2a;
+    --color-success: #0b7a55;
+    color: var(--color-ink);
   }
   html {
-    background: var(--color-ground);
+    background: var(--color-space-950);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    scrollbar-color: var(--color-line-strong) transparent;
-    scrollbar-width: thin;
   }
   body {
     font-size: 0.9375rem;
-    line-height: 1.5;
+    line-height: 1.47;
     min-height: 100dvh;
   }
   ::selection {
-    background: rgb(217 164 65 / 0.35);
-    color: var(--color-ink);
+    background: rgb(255 90 31 / 0.28);
   }
   input,
   textarea {
-    caret-color: var(--color-brass);
+    caret-color: var(--color-solar);
   }
   a {
     text-underline-offset: 3px;
   }
+  /* Foco: anillo Solar de 2 px con 2 px de separación. */
   :focus-visible {
-    outline: 2px solid var(--color-brass);
+    outline: 2px solid var(--color-solar);
     outline-offset: 2px;
-    border-radius: 4px;
   }
   h1,
   h2,
@@ -87,46 +157,65 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Etiquetas de almanaque: mayúsculas en ancho expandido */
+/* Display aplastado (SLUSH): títulos de pantalla y cifras. Interlineado ≥ 0,9 para que las
+   tildes y la Ñ no monten la línea anterior. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+@utility numeral {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Etiqueta 12/16, 600, +0,04em, mayúsculas */
 @utility label-caps {
-  font-size: 0.6875rem;
-  line-height: 1.2;
+  font-size: 0.75rem;
+  line-height: 1.33;
   font-weight: 600;
-  font-stretch: 115%;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-/* Campos de formulario compartidos (inputs, selects, textareas) */
+/* Campo: alto 48, contorno de tinta 1,5 px; foco Solar con halo. */
 @utility field {
   display: block;
   width: 100%;
-  min-height: 2.5rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--color-line-strong);
+  min-height: 3rem;
+  border-radius: var(--radius-field);
+  border: 1.5px solid var(--color-edge);
   background-color: var(--color-surface);
-  padding: 0.5rem 0.75rem;
+  padding: 0.625rem 0.875rem;
   color: var(--color-ink);
   font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   transition:
-    border-color 120ms var(--ease-out-expo),
-    background-color 120ms var(--ease-out-expo);
+    border-color 120ms ease,
+    box-shadow 120ms ease;
   &::placeholder {
     color: var(--color-ink-3);
-  }
-  &:hover {
-    border-color: #44527a;
+    font-weight: 400;
   }
   &:focus-visible {
-    outline: 2px solid var(--color-brass);
-    outline-offset: 1px;
-    border-color: var(--color-brass);
+    outline: none;
+    border-color: var(--color-solar);
+    box-shadow: 0 0 0 4px rgb(255 90 31 / 0.22);
   }
   &[aria-invalid='true'] {
     border-color: var(--color-danger);
   }
-  &:disabled {
-    opacity: 0.55;
+  &:disabled,
+  &[readonly] {
+    border-color: var(--color-paper-200);
+    background-color: var(--color-sunken);
+    color: var(--color-ink-3);
     cursor: not-allowed;
   }
 }
@@ -138,56 +227,76 @@
   }
 }
 
-/* Botones de las páginas estáticas (portada, 404) */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.625rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition:
-    background-color 120ms var(--ease-out-expo),
-    border-color 120ms var(--ease-out-expo),
-    transform 120ms var(--ease-out-expo);
-}
-.btn-primary {
-  background: var(--color-brass);
-  color: var(--color-on-brass);
-}
-.btn-secondary {
-  border: 1px solid var(--color-line-strong);
-  background: var(--color-surface);
-  color: var(--color-ink);
-}
-@media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover {
-    background: var(--color-brass-light);
-    transform: translateY(-1px);
+/* Botones de las páginas estáticas (landing, acceso, 404): píldoras. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease,
+      transform 160ms var(--ease-out-expo);
   }
-  .btn-secondary:hover {
-    background: var(--color-raised);
-    border-color: #44527a;
-    transform: translateY(-1px);
+  .btn-primary {
+    background: var(--color-action);
+    color: var(--color-on-action);
   }
-}
-/* Después del hover: con ratón, la pulsación tiene que ganar a la elevación (misma especificidad). */
-.btn:active {
-  transform: scale(0.97);
+  .btn-secondary {
+    border: 1.5px solid var(--color-edge);
+    color: var(--color-ink);
+  }
+  .btn-primary svg,
+  .btn-secondary svg {
+    transition: transform 160ms var(--ease-out-expo);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+      background: var(--color-action-hover);
+    }
+    .btn-primary:hover svg {
+      transform: translateX(2px);
+    }
+    .btn-secondary:hover {
+      background: rgb(127 127 140 / 0.14);
+    }
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
 }
 
-/* Diálogos nativos */
+/* Diálogos nativos: centrados (opacidad + escala) o en panel lateral. */
 dialog::backdrop {
-  background: rgb(5 8 18 / 0.72);
+  background: rgb(7 7 11 / 0.55);
+  backdrop-filter: blur(6px);
 }
 dialog[open] {
-  animation: dialog-in 240ms var(--ease-out-expo);
+  animation: dialog-in 250ms var(--ease-out-expo);
+}
+dialog[open]::backdrop {
+  animation: fade-in 250ms var(--ease-out-expo);
+}
+dialog[data-variant='panel'][open] {
+  animation: panel-in 300ms var(--ease-out-expo);
 }
 @keyframes dialog-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: scale(0.96);
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
   }
 }
 @keyframes fade-in {
@@ -195,22 +304,305 @@ dialog[open] {
     opacity: 0;
   }
 }
+/* Aviso (toast): entra con transición, no keyframes, para poder interrumpirse si llegan varios seguidos. */
+.toast-in {
+  transition:
+    opacity 400ms ease,
+    transform 400ms ease;
+}
+@starting-style {
+  .toast-in {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
 @keyframes pulse-dot {
   50% {
     opacity: 0.35;
   }
 }
+@keyframes ring-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Clases de componente en su capa: las utilidades de Tailwind pueden ajustarlas (posición, tamaño). */
+@layer components {
+  /* ── Planeta (pegatina de empresa): relleno, contorno de tinta, sombreado y brillo. ── */
+  .planet {
+    --c: #6f7cff;
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1.5px solid var(--planet-edge, #0d0d12);
+    background: radial-gradient(circle at 34% 30%, transparent 0 42%, rgb(13 13 18 / 0.2) 100%), var(--c);
+  }
+  .planet::after {
+    content: '';
+    position: absolute;
+    left: 21%;
+    top: 22%;
+    width: 28%;
+    height: 17%;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.72);
+    transform: rotate(-35deg);
+  }
+  .planet[data-size='dot']::after {
+    display: none;
+  }
+  .sun {
+    position: relative;
+    border-radius: 50%;
+    background: var(--color-solar);
+    border: 1.5px solid var(--color-star-100);
+    box-shadow: 0 0 0 0.6em rgb(255 90 31 / 0.14);
+  }
+  .sun-glow {
+    position: absolute;
+    inset: -90%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 90 31 / 0.32), rgb(255 90 31 / 0) 62%);
+    pointer-events: none;
+  }
+
+  /* ── Sistema orbital animado (acceso, landing, «Tu órbita») ──
+ * Cada planeta recorre una elipse inclinada solo con transforms (compositor):
+ *   rotate(tilt) scaleY(k) · rotate(θ) · translateX(r) · rotate(-θ) · scaleY(1/k) rotate(-tilt)
+ * La parte lineal se cancela: el planeta no se deforma. θ gira con una animación CSS y la
+ * fase inicial (--a) deja una pose compuesta cuando el movimiento está reducido o en pausa.
+ */
+  .orbit-system {
+    position: relative;
+  }
+  .orbit-track {
+    position: absolute;
+    left: var(--cx, 50%);
+    top: var(--cy, 50%);
+    width: 0;
+    height: 0;
+    transform: rotate(var(--tilt, -14deg)) scaleY(var(--k, 0.42));
+  }
+  .orbit-arm {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: rotate(var(--a, 0deg));
+    animation: orbit-arm var(--dur, 90s) linear infinite;
+  }
+  .orbit-arm > .orbit-body {
+    position: absolute;
+    left: var(--r, 120px);
+    top: 0;
+    transform: rotate(calc(var(--a, 0deg) * -1));
+    animation: orbit-body var(--dur, 90s) linear infinite;
+  }
+  .orbit-upright {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: scaleY(calc(1 / var(--k, 0.42))) rotate(calc(var(--tilt, -14deg) * -1));
+  }
+  .orbit-upright > * {
+    position: absolute;
+    translate: -50% -50%;
+  }
+  @keyframes orbit-arm {
+    from {
+      transform: rotate(var(--a, 0deg));
+    }
+    to {
+      transform: rotate(calc(var(--a, 0deg) + 360deg));
+    }
+  }
+  @keyframes orbit-body {
+    from {
+      transform: rotate(calc(var(--a, 0deg) * -1));
+    }
+    to {
+      transform: rotate(calc(var(--a, 0deg) * -1 - 360deg));
+    }
+  }
+  .orbit-system[data-paused] .orbit-arm,
+  .orbit-system[data-paused] .orbit-body,
+  .orbit-system:has(.orbit-hold:hover, .orbit-hold:focus-visible) .orbit-arm,
+  .orbit-system:has(.orbit-hold:hover, .orbit-hold:focus-visible) .orbit-body {
+    animation-play-state: paused;
+  }
+
+  /* ── Universo: nebulosa + estrellas + meteoritos ocasionales ── */
+  .universe {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background-color: var(--color-space-950);
+    background-image:
+      radial-gradient(
+        ellipse 42% 38% at var(--n1x, 80%) var(--n1y, 24%),
+        rgb(232 24 118 / var(--n-mag, 0.5)),
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 36% 34% at var(--n2x, 66%) var(--n2y, 46%),
+        rgb(160 40 210 / var(--n-pur, 0.38)),
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 48% 44% at var(--n3x, 56%) var(--n3y, 62%),
+        rgb(58 62 236 / var(--n-blu, 0.42)),
+        transparent 74%
+      ),
+      radial-gradient(ellipse 62% 52% at var(--n4x, 12%) var(--n4y, 82%), rgb(22 26 118 / 0.55), transparent 72%),
+      radial-gradient(ellipse 54% 48% at var(--n5x, 6%) var(--n5y, 8%), rgb(70 18 82 / 0.5), transparent 70%);
+  }
+  .universe[data-intensity='soft'] {
+    --n-mag: 0.3;
+    --n-pur: 0.24;
+    --n-blu: 0.26;
+  }
+  .universe canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .twinkle {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px 1px rgb(255 255 255 / 0.6);
+    animation: twinkle var(--tw, 4s) ease-in-out var(--td, 0s) infinite;
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.15;
+      transform: scale(0.6);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  .meteor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--len, 180px);
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 214 236 / 0.55) 60%, rgb(255 255 255 / 0.95));
+    opacity: 0;
+    transform-origin: 100% 50%;
+    will-change: transform, opacity;
+  }
+  .meteor::after {
+    content: '';
+    position: absolute;
+    right: -2px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px 3px rgb(255 190 225 / 0.75);
+  }
+
+  /* ── Marquesina «Registra · Planifica · Cobra» ── */
+  .marquee {
+    overflow: hidden;
+  }
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee var(--marquee-dur, 30s) linear infinite;
+  }
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* ── Esqueleto de carga: brillo diagonal ── */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-sunken);
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.55) 50%, transparent 80%);
+    animation: shimmer 1.4s linear infinite;
+  }
+  .space .skeleton::after {
+    background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.06) 50%, transparent 80%);
+  }
+}
 
 /*
- * Movimiento reducido: menos y más suave, no cero. Se conservan opacidad y color; se quita el
- * desplazamiento. Va al final para ganar a las reglas anteriores de igual especificidad.
+ * Movimiento reducido: menos y más suave, no cero. Se quitan desplazamientos, escalas y bucles;
+ * se conservan fundidos cortos. Va al final para ganar a las reglas anteriores.
  */
 @media (prefers-reduced-motion: reduce) {
-  dialog[open] {
-    animation: fade-in 160ms ease;
+  dialog[open],
+  dialog[data-variant='panel'][open] {
+    animation: fade-in 150ms ease;
   }
-  .btn:hover,
   .btn:active {
     transform: none;
   }
+  /* Sin desplazamiento: el aviso solo aparece. */
+  .toast-in {
+    transition: opacity 200ms ease;
+  }
+  .orbit-arm,
+  .orbit-arm > .orbit-body,
+  .marquee-track,
+  .twinkle,
+  .skeleton::after {
+    animation: none;
+  }
+  .twinkle {
+    opacity: 0.6;
+  }
+  .meteor {
+    display: none;
+  }
+}
+
+/* «Pausar animación» (MotionToggle). Sin capa: gana a utilidades y a estilos con ámbito. */
+:root[data-motion-paused] :is(.orbit-arm, .orbit-body, .marquee-track, .twinkle, .lost-drift, [data-loop]) {
+  animation-play-state: paused;
 }

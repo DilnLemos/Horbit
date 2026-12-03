@@ -1,7 +1,8 @@
 ---
 import '../styles/global.css';
-// El subconjunto latino cubre todo el español: se precarga para que el primer texto no cambie de fuente.
-import archivoLatin from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+// El subconjunto latino cubre todo el español: se precargan para que el primer texto no cambie de fuente.
+import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import displayLatin from '@fontsource-variable/big-shoulders-display/files/big-shoulders-display-latin-wght-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -28,10 +29,11 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0B1020" />
+    <meta name="theme-color" content="#07070B" />
     <meta name="color-scheme" content="dark" />
     {noindex ? <meta name="robots" content="noindex, nofollow" /> : <link rel="canonical" href={canonical} />}
-    <link rel="preload" href={archivoLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={displayLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="Horbit" />
@@ -42,9 +44,15 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Horbit: registro de horas y cuentas de cobro, con un cronómetro en marcha sobre el dial de un día de trabajo." />
+    <meta property="og:image:alt" content="Horbit: registro de horas y cuentas de cobro; cada empresa es un planeta que orbita tu semana." />
     <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
+    <script is:inline>
+      // «Pausar animación» (MotionToggle) vale para todo el sitio: se aplica antes de pintar.
+      try {
+        if (localStorage.getItem('horbit:motion') === 'paused') document.documentElement.setAttribute('data-motion-paused', '');
+      } catch {}
+    </script>
   </head>
   <body>
     <slot />
