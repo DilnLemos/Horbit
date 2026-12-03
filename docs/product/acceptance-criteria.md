@@ -11,7 +11,7 @@ Los criterios detallados viven en cada especificación (`docs/specifications/*.s
 | Calendario | `calendar.spec.md` | AC-CAL-01…08 | `test_planning.py`, `e2e/calendar.spec.ts` | Pendiente |
 | Dashboard | `dashboard.spec.md` | AC-DASH-01…06 | `test_dashboard.py` | Pendiente |
 | Reportes | `reports.spec.md` | AC-REP-01…07 | `test_reports.py`, `e2e/main-flow.spec.ts` | Pendiente |
-| PDF | `pdf-export.spec.md` | AC-PDF-01…06 | `test_reports_pdf.py`, `e2e/main-flow.spec.ts` | Pendiente |
+| PDF | `pdf-export.spec.md` | AC-PDF-01…07 | `test_reports_pdf.py`, `e2e/reports.spec.ts` | Pendiente |
 | Configuración | `settings.spec.md` | AC-SET-01…05 | `test_users.py`, `e2e/settings.spec.ts` | Pendiente |
 
 El estado final de cada criterio se registra en `docs/PROJECT_STATUS.md`.

@@ -151,6 +151,8 @@ Registro completo en [`decisions/architecture-decisions.md`](decisions/architect
 
 ## Próximos pasos recomendados
 
+La planificación completa (lanzamiento, fases siguientes y suscripciones) está en [`product/roadmap.md`](product/roadmap.md).
+
 1. Incrustar una fuente TTF en el PDF (DejaVu Sans o Archivo) para cubrir cualquier carácter.
 2. Mover el límite de intentos a PostgreSQL o Redis antes de desplegar con varios workers.
 3. Añadir las pruebas pendientes del frontend: `TimerProvider`, cachés y un E2E con otra zona horaria.
