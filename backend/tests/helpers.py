@@ -18,7 +18,13 @@ def at(day: str, hm: str) -> str:
 
 def register(client: TestClient, email: str, name: str, password: str = PASSWORD) -> dict[str, Any]:
     res = client.post(
-        f"{API}/auth/register", json={"email": email, "password": password, "full_name": name}
+        f"{API}/auth/register",
+        json={
+            "email": email,
+            "password": password,
+            "full_name": name,
+            "accept_terms": True,
+        },
     )
     assert res.status_code == 201, res.text
     return res.json()

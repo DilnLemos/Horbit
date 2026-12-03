@@ -487,7 +487,7 @@ const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
         <nav aria-label="Pie de página">
           <ul class="flex flex-wrap gap-x-2 text-[0.875rem] text-ink-2">
             {
-              [...nav, { href: '/login', label: 'Iniciar sesión' }].map((item) => (
+              [...nav, { href: '/privacidad', label: 'Privacidad' }, { href: '/terminos', label: 'Términos' }, { href: '/login', label: 'Iniciar sesión' }].map((item) => (
                 <li>
                   <a class="nav-link inline-flex min-h-11 items-center rounded-full px-2.5 hover:text-ink" href={item.href}>
                     {item.label}

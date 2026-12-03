@@ -1,14 +1,16 @@
-"""auth.spec.md — AC-AUTH-01…14."""
+"""auth.spec.md — AC-AUTH-01…14, 16, 17."""
 
-from datetime import timedelta
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.core import clock
 from app.core.db import SessionLocal
 from app.main import app
+from app.modules.auth.legal import TERMS_VERSION
 from app.modules.auth.models import AuthSession
 from app.modules.users.models import User
 from tests.helpers import API, PASSWORD, error_code, register
@@ -17,7 +19,12 @@ from tests.helpers import API, PASSWORD, error_code, register
 def test_register_returns_user_and_httponly_cookie(client: TestClient) -> None:  # AC-AUTH-01
     res = client.post(
         f"{API}/auth/register",
-        json={"email": "Laura@Horbit.co", "password": PASSWORD, "full_name": "Laura"},
+        json={
+            "email": "Laura@Horbit.co",
+            "password": PASSWORD,
+            "full_name": "Laura",
+            "accept_terms": True,
+        },
     )
     assert res.status_code == 201
     body = res.json()
@@ -32,7 +39,12 @@ def test_register_duplicate_email_case_insensitive(client: TestClient) -> None: 
     register(client, "laura@horbit.co", "Laura")
     res = TestClient(app).post(
         f"{API}/auth/register",
-        json={"email": "LAURA@horbit.co", "password": PASSWORD, "full_name": "Otra"},
+        json={
+            "email": "LAURA@horbit.co",
+            "password": PASSWORD,
+            "full_name": "Otra",
+            "accept_terms": True,
+        },
     )
     assert res.status_code == 409 and error_code(res) == "email_taken"
 
@@ -46,11 +58,43 @@ def test_password_is_hashed_with_argon2id(client: TestClient) -> None:  # AC-AUT
 
 def test_register_validation(client: TestClient) -> None:
     res = client.post(
-        f"{API}/auth/register", json={"email": "no-es-correo", "password": "corta", "full_name": ""}
+        f"{API}/auth/register",
+        json={"email": "no-es-correo", "password": "corta", "full_name": "", "accept_terms": True},
     )
     assert res.status_code == 422
     fields = {d["field"] for d in res.json()["error"]["details"]}
     assert fields == {"email", "password", "full_name"}
+
+
+TERMS_DETAIL = {
+    "field": "accept_terms",
+    "message": "Debes aceptar la política de tratamiento de datos y los términos para crear tu cuenta.",
+}
+
+
+def test_register_without_terms_acceptance_is_rejected(client: TestClient) -> None:  # AC-AUTH-16
+    base = {"email": "laura@horbit.co", "password": PASSWORD, "full_name": "Laura"}
+    for extra in ({}, {"accept_terms": False}, {"accept_terms": None}, {"accept_terms": "true"}):
+        res = client.post(f"{API}/auth/register", json={**base, **extra})
+        assert res.status_code == 422, extra
+        body = res.json()["error"]
+        assert body["code"] == "validation_error"
+        assert body["details"] == [TERMS_DETAIL], extra
+        assert "set-cookie" not in res.headers
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(User)) == 0
+
+
+def test_register_stores_terms_acceptance_evidence(  # AC-AUTH-17
+    client: TestClient, freeze_now: Callable[[datetime], None]
+) -> None:
+    instant = datetime(2026, 12, 3, 15, 30, tzinfo=UTC)
+    freeze_now(instant)
+    register(client, "laura@horbit.co", "Laura")
+    with SessionLocal() as db:
+        user = db.scalars(select(User)).one()
+    assert user.terms_accepted_at == instant
+    assert user.terms_version == TERMS_VERSION == "2026-12-03"
 
 
 def test_login_success_and_generic_failure(client: TestClient) -> None:  # AC-AUTH-04

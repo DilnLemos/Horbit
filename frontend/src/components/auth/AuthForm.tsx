@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent, type ReactNode } from 'react';
+import { z } from 'zod';
 
 import { api, ApiError, errorMessage } from '../../app/api/client';
 
@@ -62,6 +63,9 @@ const SUBMIT: Record<AuthMode, string> = {
   reset: 'Guardar contraseña',
 };
 
+export const TERMS_REQUIRED = 'Debes aceptar la política de tratamiento de datos y los términos para crear tu cuenta.';
+const termsSchema = z.literal(true, { error: TERMS_REQUIRED });
+
 function validate(mode: AuthMode, values: Record<string, string>): Record<string, string> {
   const errors: Record<string, string> = {};
   if ('full_name' in values && !values.full_name.trim()) errors.full_name = 'Escribe tu nombre.';
@@ -79,6 +83,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((f) => [f.name, ''])),
   );
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [done, setDone] = useState<ReactNode>(null);
@@ -88,11 +93,12 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     const found = validate(mode, values);
+    if (mode === 'register' && !termsSchema.safeParse(acceptTerms).success) found.accept_terms = TERMS_REQUIRED;
     setErrors(found);
     setFormError(null);
     const first = Object.keys(found)[0];
     if (first) {
-      document.getElementById(`auth-${first}`)?.focus();
+      document.getElementById(first === 'accept_terms' ? 'auth-accept-terms' : `auth-${first}`)?.focus();
       return;
     }
     setPending(true);
@@ -110,7 +116,12 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
       if (mode === 'register') {
         await api('/auth/register', {
           method: 'POST',
-          body: { email: values.email.trim(), password: values.password, full_name: values.full_name.trim() },
+          body: {
+            email: values.email.trim(),
+            password: values.password,
+            full_name: values.full_name.trim(),
+            accept_terms: true,
+          },
         });
         window.location.assign('/app/dashboard');
         return;
@@ -135,9 +146,11 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
         );
       }
     } catch (error) {
-      if (error instanceof ApiError && error.details.some((d) => d.field && d.field in values)) {
+      const known = (field?: string | null) =>
+        !!field && (field in values || (mode === 'register' && field === 'accept_terms'));
+      if (error instanceof ApiError && error.details.some((d) => known(d.field))) {
         const next: Record<string, string> = {};
-        for (const d of error.details) if (d.field && d.field in values) next[d.field] = d.message;
+        for (const d of error.details) if (d.field && known(d.field)) next[d.field] = d.message;
         setErrors(next);
       } else {
         setFormError(errorMessage(error));
@@ -212,6 +225,45 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
           </div>
         );
       })}
+      {mode === 'register' && (
+        <div className="flex flex-col gap-2">
+          <div className="flex min-h-11 items-start gap-3">
+            <input
+              id="auth-accept-terms"
+              name="accept_terms"
+              type="checkbox"
+              checked={acceptTerms}
+              onChange={(e) => setAcceptTerms(e.target.checked)}
+              aria-invalid={!!errors.accept_terms}
+              aria-describedby={errors.accept_terms ? 'auth-accept-terms-error' : undefined}
+              className="mt-0.5 size-6 shrink-0 cursor-pointer"
+              required
+            />
+            <label htmlFor="auth-accept-terms" className="text-[0.875rem] leading-relaxed text-ink">
+              Acepto la{' '}
+              <a href="/privacidad" className="font-semibold underline underline-offset-4">
+                Política de tratamiento de datos
+              </a>{' '}
+              y los{' '}
+              <a href="/terminos" className="font-semibold underline underline-offset-4">
+                Términos de uso
+              </a>
+            </label>
+          </div>
+          {errors.accept_terms && (
+            <p
+              id="auth-accept-terms-error"
+              className="flex items-start gap-1.5 text-[0.75rem] text-danger motion-safe:animate-[drop-in_200ms_var(--ease-out-expo)]"
+            >
+              <svg className="mt-px size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
+                <path d="M12 8v4M12 16h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+              {errors.accept_terms}
+            </p>
+          )}
+        </div>
+      )}
       {mode === 'login' && (
         <a
           href="/forgot-password"

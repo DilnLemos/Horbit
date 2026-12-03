@@ -1,0 +1,157 @@
+---
+import Base from './Base.astro';
+import Logo from '../components/space/Logo.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  heading: string;
+  lead: string;
+  /** Texto de la fecha de vigencia, p. ej. «3 de diciembre de 2026». */
+  updated: string;
+  /** Fecha ISO para <time>. */
+  updatedIso: string;
+  toc: { id: string; label: string }[];
+  /** Enlace al otro documento legal. */
+  other: { href: string; label: string };
+}
+const { title, description, heading, lead, updated, updatedIso, toc, other } = Astro.props;
+---
+
+<Base title={title} description={description}>
+  <div class="space min-h-dvh text-ink">
+    <a
+      href="#contenido"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-3 focus:text-ink"
+      >Saltar al contenido</a
+    >
+    <header class="mx-auto flex max-w-[1100px] items-center justify-between gap-4 px-5 pt-5 sm:px-10">
+      <a href="/" class="inline-flex min-h-11 items-center rounded-full" aria-label="Horbit, ir al inicio"><Logo /></a>
+      <a
+        href="/"
+        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[0.875rem] font-medium transition-colors duration-120 hover:border-ink"
+      >
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+        Volver al inicio
+      </a>
+    </header>
+
+    <main id="contenido" class="mx-auto max-w-[1100px] px-3 pt-8 pb-14 sm:px-10">
+      <article class="paper legal bg-ground rounded-[var(--radius-space)] px-5 py-10 sm:px-12 sm:py-14 lg:px-20">
+        <div class="mx-auto max-w-[72ch]">
+          <p class="text-[0.8125rem] font-semibold tracking-[0.04em] text-solar-text uppercase">Documento legal</p>
+          <h1 class="display mt-3 text-[clamp(2.5rem,8vw,4rem)] leading-[1.02]">{heading}</h1>
+          <p class="mt-4 text-[1.0625rem] leading-relaxed text-ink-2">{lead}</p>
+          <p class="mt-4 text-[0.875rem] text-ink-2">
+            Vigente desde el <time datetime={updatedIso}>{updated}</time>
+          </p>
+
+          <nav aria-labelledby="toc-title" class="mt-8 rounded-[20px] border border-line bg-surface px-5 py-5">
+            <h2 id="toc-title" class="text-[0.875rem] font-semibold">Contenido</h2>
+            <ol class="mt-2 grid list-none gap-x-6 sm:grid-cols-2">
+              {
+                toc.map((item, i) => (
+                  <li>
+                    <a href={`#${item.id}`} class="flex min-h-11 items-center gap-2 rounded-lg py-1 text-[0.9375rem] underline-offset-4 hover:underline">
+                      <span class="w-6 shrink-0 text-ink-3 tabular-nums">{i + 1}.</span>
+                      {item.label}
+                    </a>
+                  </li>
+                ))
+              }
+            </ol>
+          </nav>
+
+          <div class="legal-body mt-10">
+            <slot />
+          </div>
+
+          <hr class="my-10 border-line" />
+          <p class="text-[0.9375rem] text-ink-2">
+            Consulta también:
+            <a href={other.href} class="ml-1 inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">{other.label}</a>.
+          </p>
+        </div>
+      </article>
+    </main>
+
+    <footer class="mx-auto max-w-[1100px] px-5 pb-10 text-[0.8125rem] text-ink-2 sm:px-10">
+      <p>© 2026 Horbit · <a href="/privacidad" class="inline-flex min-h-11 items-center underline underline-offset-4">Privacidad</a> · <a href="/terminos" class="inline-flex min-h-11 items-center underline underline-offset-4">Términos</a></p>
+    </footer>
+  </div>
+</Base>
+
+<style is:global>
+  .legal-body h2 {
+    scroll-margin-top: 1.5rem;
+    margin-top: 2.5rem;
+    font-size: 1.375rem;
+    line-height: 1.25;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .legal-body h2:first-child {
+    margin-top: 0;
+  }
+  .legal-body h3 {
+    margin-top: 1.5rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .legal-body p,
+  .legal-body li {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--color-ink-2);
+  }
+  .legal-body p {
+    margin-top: 0.875rem;
+  }
+  .legal-body ul {
+    margin-top: 0.75rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+  .legal-body li {
+    margin-top: 0.4rem;
+  }
+  .legal-body strong {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  .legal-body a {
+    color: var(--color-ink);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .legal-body dl {
+    margin-top: 0.875rem;
+    display: grid;
+    gap: 0.5rem 1rem;
+    grid-template-columns: max-content 1fr;
+    border-radius: 16px;
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    padding: 1rem 1.25rem;
+  }
+  .legal-body dt {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .legal-body dd {
+    font-size: 0.9375rem;
+    color: var(--color-ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 480px) {
+    .legal-body dl {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .legal-body dd {
+      margin-bottom: 0.5rem;
+    }
+  }
+</style>

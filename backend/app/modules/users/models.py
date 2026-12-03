@@ -1,8 +1,9 @@
 import uuid
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Index, String, text
+from sqlalchemy import Index, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -31,6 +32,10 @@ class User(TimestampMixin, Base):
     preferences: Mapped[dict[str, Any]] = mapped_column(
         JSONB, default=lambda: dict(DEFAULT_PREFERENCES)
     )
+    # Prueba de la autorización de tratamiento de datos (Ley 1581/2012). NULL en cuentas
+    # creadas antes de la política.
+    terms_accepted_at: Mapped[datetime | None]
+    terms_version: Mapped[str | None] = mapped_column(Text)
 
     @property
     def effective_preferences(self) -> dict[str, str]:

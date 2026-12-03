@@ -5,6 +5,7 @@
 ## Comportamiento
 
 1. **Registro** (`/register`): nombre, correo y contraseña (8–128). El correo se normaliza a minúsculas y es único. Al registrarse se inicia sesión y se redirige a `/app/dashboard`.
+   - **Autorización de tratamiento de datos** (Ley 1581 de 2012, Decreto 1377 de 2013; roadmap L-08): el registro exige aceptar de forma expresa la política de tratamiento de datos y los términos (`accept_terms: true`). Como prueba de la autorización se guardan en `users` el instante (`terms_accepted_at`, reloj del servidor) y la versión aceptada (`terms_version`, constante `TERMS_VERSION` en `app/modules/auth/legal.py`, hoy `2026-12-03` = «Vigente desde el 3 de diciembre de 2026»), en la misma transacción que crea la cuenta. Las cuentas anteriores a la política quedan con ambos campos en `NULL`.
 2. **Login** (`/login`): correo + contraseña. Error genérico "Correo o contraseña incorrectos". Tras 10 intentos fallidos en 15 min por IP o correo → 429.
 3. **Sesión**: cookie `HttpOnly` de 30 días; recargar o volver otro día mantiene la sesión.
 4. **Logout**: borra la sesión del servidor y la cookie; vuelve a `/login`.
@@ -31,7 +32,9 @@
 | AC-AUTH-13 | 11 intentos de login fallidos seguidos para el mismo correo desde la misma IP → 429; los fallos desde otras IP no bloquean al titular |
 | AC-AUTH-14 | Una petición que modifica con `Origin` no permitido → 403 |
 | AC-AUTH-15 | (E2E) Visitar `/app/dashboard` sin sesión redirige a `/login` y tras entrar vuelve a la ruta pedida |
+| AC-AUTH-16 | Registrar sin `accept_terms`, o con un valor distinto de `true` (`false`, `null`, `"true"`), devuelve 422 `validation_error` con el detalle `{field: "accept_terms", message: "Debes aceptar la política de tratamiento de datos y los términos para crear tu cuenta."}`, sin crear cuenta ni cookie |
+| AC-AUTH-17 | Registrar con `accept_terms: true` devuelve 201 y guarda en `users` `terms_accepted_at` (instante del registro) y `terms_version` = `TERMS_VERSION` |
 
 ## Diseño técnico
 
-`app/modules/auth/` (router, service, schemas, models `Session`, `PasswordResetToken`), `app/core/security.py` (hash, tokens), `app/core/rate_limit.py`, `app/core/mailer.py`, `app/core/middleware.py` (Origin). Frontend: `src/pages/login|register|forgot-password|reset-password.astro` con formularios React; `AuthGuard` en la SPA.
+`app/modules/auth/` (router, service, schemas, models `Session`, `PasswordResetToken`, `legal.py` con `TERMS_VERSION`), `app/core/security.py` (hash, tokens), `app/core/rate_limit.py`, `app/core/mailer.py`, `app/core/middleware.py` (Origin). Frontend: `src/pages/login|register|forgot-password|reset-password.astro` con formularios React; `AuthGuard` en la SPA.

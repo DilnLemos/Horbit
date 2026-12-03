@@ -18,6 +18,7 @@ from app.core.rate_limit import (
     password_reset_requests,
     registrations,
 )
+from app.modules.auth.legal import TERMS_VERSION
 from app.modules.auth.models import AuthSession, PasswordResetToken
 from app.modules.auth.schemas import ChangePasswordIn, LoginIn, RegisterIn, ResetPasswordIn
 from app.modules.users.models import DEFAULT_PREFERENCES, DEFAULT_TIMEZONE, User
@@ -57,6 +58,8 @@ def register(db: Session, data: RegisterIn, ip: str, user_agent: str | None) -> 
         full_name=data.full_name,
         timezone=DEFAULT_TIMEZONE,
         preferences=dict(DEFAULT_PREFERENCES),
+        terms_accepted_at=clock.now(),
+        terms_version=TERMS_VERSION,
     )
     db.add(user)
     try:

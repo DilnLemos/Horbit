@@ -27,6 +27,8 @@ users 1───* sessions
 | currency | varchar(3) | `COP` \| `USD` \| `EUR`, por defecto `COP` |
 | timezone | varchar(64) | IANA, por defecto `America/Bogota` |
 | preferences | jsonb | `{time_format, week_starts_on, calendar_view}` |
+| terms_accepted_at | timestamptz null | instante en que aceptó la política de tratamiento de datos y los términos al registrarse (prueba de la autorización, Ley 1581/2012). `NULL` en cuentas anteriores a la política (migración `0002`, sin backfill) |
+| terms_version | text null | versión aceptada (`TERMS_VERSION`, p. ej. `2026-12-03`) |
 | created_at, updated_at | timestamptz | |
 
 ### `sessions`

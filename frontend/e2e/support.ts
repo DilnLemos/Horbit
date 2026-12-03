@@ -23,7 +23,7 @@ async function post<T>(api: APIRequestContext, path: string, data: unknown): Pro
 
 export async function registerUser(api: APIRequestContext, fullName = 'Ana Prueba'): Promise<TestUser> {
   const email = `e2e-${randomUUID()}@example.com`;
-  await post(api, '/auth/register', { email, password: PASSWORD, full_name: fullName });
+  await post(api, '/auth/register', { email, password: PASSWORD, full_name: fullName, accept_terms: true });
   return { email, fullName };
 }
 

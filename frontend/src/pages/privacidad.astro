@@ -1,0 +1,128 @@
+---
+import LegalLayout from '../layouts/LegalLayout.astro';
+
+const toc = [
+  { id: 'responsable', label: 'Responsable del tratamiento' },
+  { id: 'datos', label: 'Datos que tratamos' },
+  { id: 'finalidades', label: 'Finalidades del tratamiento' },
+  { id: 'sensibles', label: 'Datos sensibles' },
+  { id: 'derechos', label: 'Tus derechos' },
+  { id: 'procedimiento', label: 'Cómo ejercer tus derechos' },
+  { id: 'cookies', label: 'Cookies y almacenamiento local' },
+  { id: 'seguridad', label: 'Seguridad' },
+  { id: 'conservacion', label: 'Conservación y supresión' },
+  { id: 'transferencias', label: 'Transferencias internacionales' },
+  { id: 'vigencia', label: 'Vigencia y cambios' },
+];
+---
+
+<LegalLayout
+  title="Política de tratamiento de datos personales · Horbit"
+  description="Cómo trata Horbit tus datos personales: responsable, finalidades, derechos como titular (Ley 1581 de 2012), cookies, seguridad y cómo ejercer tus derechos."
+  heading="Política de tratamiento de datos personales"
+  lead="Qué datos recogemos, para qué los usamos y cómo puedes conocerlos, corregirlos o borrarlos. Esta política se rige por la Ley 1581 de 2012 y el Decreto 1377 de 2013."
+  updated="3 de diciembre de 2026"
+  updatedIso="2026-12-03"
+  toc={toc}
+  other={{ href: '/terminos', label: 'Términos de uso' }}
+>
+  <h2 id="responsable">1. Responsable del tratamiento</h2>
+  <p>El responsable del tratamiento de tus datos personales es:</p>
+  <dl>
+    <dt>Nombre</dt>
+    <dd>Dilan Mauricio Lemos Lopez (persona natural)</dd>
+    <dt>Documento</dt>
+    <dd>C.C. 1113782892</dd>
+    <dt>Domicilio</dt>
+    <dd>Roldanillo, Valle del Cauca, Colombia</dd>
+    <dt>Correo</dt>
+    <dd><a href="mailto:diln.lemos@gmail.com">diln.lemos@gmail.com</a></dd>
+  </dl>
+
+  <h2 id="datos">2. Datos que tratamos</h2>
+  <ul>
+    <li><strong>Datos de la cuenta:</strong> nombre completo, correo electrónico y contraseña y, si decides agregarlo para la cuenta de cobro, tu documento de identidad. La contraseña nunca se guarda en claro: solo se conserva un resumen irreversible (hash Argon2).</li>
+    <li><strong>Datos técnicos:</strong> dirección IP (para limitar intentos abusivos), una cookie de sesión y, por cada sesión abierta, el identificador del navegador (<i lang="en">user agent</i>) y la fecha de su última actividad.</li>
+    <li><strong>Datos que tú registras:</strong> empresas, actividades, registros de tiempo, tarifas y los datos de contacto o fiscales de tus clientes que decidas escribir.</li>
+  </ul>
+  <p>
+    Si registras datos de tus clientes, eres responsable de contar con el derecho o la autorización para hacerlo. Horbit los guarda únicamente para
+    que tú los uses en tu cuenta.
+  </p>
+
+  <h2 id="finalidades">3. Finalidades del tratamiento</h2>
+  <p>Usamos tus datos solo para:</p>
+  <ul>
+    <li>Crear tu cuenta y autenticarte.</li>
+    <li>Guardar tus empresas, actividades, registros de tiempo y tarifas para calcular importes y generar la cuenta de cobro en PDF.</li>
+    <li>Enviarte correos transaccionales, como la recuperación de contraseña.</li>
+    <li>Proteger el servicio y prevenir abusos, incluido el uso de la dirección IP para limitar la frecuencia de solicitudes.</li>
+  </ul>
+  <p>
+    <strong>No vendemos ni cedemos tus datos</strong> a terceros. No te enviamos publicidad ni comunicaciones comerciales sin tu autorización
+    aparte.
+  </p>
+
+  <h2 id="sensibles">4. Datos sensibles</h2>
+  <p>Horbit no solicita datos sensibles. Te pedimos no escribirlos en los campos de texto libre.</p>
+
+  <h2 id="derechos">5. Tus derechos como titular</h2>
+  <p>Según el artículo 8 de la Ley 1581 de 2012, tienes derecho a:</p>
+  <ul>
+    <li>Conocer, actualizar y rectificar tus datos personales.</li>
+    <li>Solicitar prueba de la autorización que nos diste.</li>
+    <li>Ser informado, previa solicitud, del uso que se ha dado a tus datos.</li>
+    <li>Presentar quejas ante la Superintendencia de Industria y Comercio por infracciones a la ley.</li>
+    <li>Revocar la autorización y/o solicitar la supresión de tus datos.</li>
+    <li>Acceder de forma gratuita a tus datos personales.</li>
+  </ul>
+
+  <h2 id="procedimiento">6. Cómo ejercer tus derechos</h2>
+  <p>
+    <strong>Desde la aplicación:</strong> en Configuración → Tus datos puedes exportar tu información, y en Configuración → Zona de peligro puedes
+    eliminar tu cuenta.
+  </p>
+  <p>
+    <strong>Por correo:</strong> escribe a <a href="mailto:diln.lemos@gmail.com">diln.lemos@gmail.com</a> desde el correo de tu cuenta,
+    indicando qué quieres hacer.
+  </p>
+  <ul>
+    <li><strong>Consultas:</strong> las respondemos en máximo 10 días hábiles. Si no es posible, te avisaremos el motivo y la nueva fecha, que no superará 5 días hábiles adicionales.</li>
+    <li><strong>Reclamos</strong> (corrección, supresión o revocatoria): los atendemos en máximo 15 días hábiles. Si no es posible, te avisaremos y la respuesta no superará 8 días hábiles adicionales.</li>
+  </ul>
+  <p>
+    Si consideras que no atendimos tu solicitud, puedes acudir a la Superintendencia de Industria y Comercio, una vez agotado el trámite ante
+    nosotros.
+  </p>
+
+  <h2 id="cookies">7. Cookies y almacenamiento local</h2>
+  <ul>
+    <li>Una <strong>cookie de sesión HttpOnly</strong>, estrictamente necesaria para mantenerte autenticado.</li>
+    <li>Una preferencia en el almacenamiento local de tu navegador (<code>localStorage</code>) para recordar si pausaste las animaciones.</li>
+  </ul>
+  <p>No usamos cookies de analítica ni de publicidad, propias o de terceros.</p>
+
+  <h2 id="seguridad">8. Seguridad</h2>
+  <p>
+    Aplicamos medidas razonables: conexión cifrada (HTTPS), contraseñas almacenadas con hash y tokens de sesión almacenados como resumen
+    (hash). Ningún sistema es infalible; si detectamos un incidente que afecte tus datos, te lo informaremos.
+  </p>
+
+  <h2 id="conservacion">9. Conservación y supresión</h2>
+  <p>
+    Conservamos tus datos mientras tu cuenta exista. Si la eliminas o nos lo solicitas, suprimimos tus datos, salvo que una obligación legal
+    nos exija conservarlos.
+  </p>
+
+  <h2 id="transferencias">10. Transferencias internacionales</h2>
+  <p>
+    El proveedor de alojamiento del servicio podría estar fuera de Colombia, por lo que tus datos podrían almacenarse o procesarse en otro país.
+    Lo hacemos con proveedores que ofrecen medidas de seguridad adecuadas.
+  </p>
+
+  <h2 id="vigencia">11. Vigencia y cambios</h2>
+  <p>
+    Esta política rige desde el 3 de diciembre de 2026. Si la modificamos de forma sustancial, te lo comunicaremos por correo electrónico o
+    dentro de la aplicación antes de que el cambio aplique.
+  </p>
+</LegalLayout>

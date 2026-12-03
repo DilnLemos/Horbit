@@ -1,0 +1,83 @@
+---
+import LegalLayout from '../layouts/LegalLayout.astro';
+
+const toc = [
+  { id: 'servicio', label: 'El servicio' },
+  { id: 'alcance', label: 'Qué es y qué no es la cuenta de cobro' },
+  { id: 'responsabilidades', label: 'Tus responsabilidades' },
+  { id: 'beta', label: 'Servicio en beta y copias de seguridad' },
+  { id: 'responsabilidad', label: 'Limitación de responsabilidad' },
+  { id: 'propiedad', label: 'Propiedad intelectual' },
+  { id: 'terminacion', label: 'Terminación de la cuenta' },
+  { id: 'cambios', label: 'Cambios a estos términos' },
+  { id: 'ley', label: 'Ley aplicable' },
+  { id: 'contacto', label: 'Contacto' },
+];
+---
+
+<LegalLayout
+  title="Términos de uso · Horbit"
+  description="Condiciones de uso de Horbit: qué ofrece el servicio, qué no es la cuenta de cobro, tus responsabilidades, limitación de responsabilidad y ley aplicable."
+  heading="Términos de uso"
+  lead="Las reglas para usar Horbit, en lenguaje claro. Al crear tu cuenta aceptas estos términos."
+  updated="3 de diciembre de 2026"
+  updatedIso="2026-12-03"
+  toc={toc}
+  other={{ href: '/privacidad', label: 'Política de tratamiento de datos personales' }}
+>
+  <h2 id="servicio">1. El servicio</h2>
+  <p>
+    Horbit es una herramienta web para registrar el tiempo trabajado por empresa, calcular su valor según tus tarifas y generar un documento en
+    PDF con el detalle de un período.
+  </p>
+
+  <h2 id="alcance">2. Qué es y qué no es la cuenta de cobro</h2>
+  <p>
+    La «cuenta de cobro» en PDF es un soporte de las actividades y horas del período. <strong>No es una factura electrónica ni un documento
+    tributario.</strong> Si estás obligado a facturar electrónicamente, debes hacerlo con tu sistema de facturación.
+  </p>
+
+  <h2 id="responsabilidades">3. Tus responsabilidades</h2>
+  <ul>
+    <li>Ingresar información veraz y mantenerla al día.</li>
+    <li>Usar el servicio de forma lícita y sin intentar afectar su funcionamiento ni el de otros usuarios.</li>
+    <li>Cuidar tu contraseña y tu sesión; eres responsable de lo que ocurra con tu cuenta.</li>
+    <li>Contar con el derecho a registrar los datos de tus clientes, como se explica en la <a href="/privacidad">política de privacidad</a>.</li>
+  </ul>
+
+  <h2 id="beta">4. Servicio en beta y copias de seguridad</h2>
+  <p>
+    Durante la beta el servicio es gratuito y se ofrece «tal como está». No garantizamos disponibilidad continua ni ausencia de errores. Te
+    recomendamos exportar tus datos con regularidad desde Configuración.
+  </p>
+
+  <h2 id="responsabilidad">5. Limitación de responsabilidad</h2>
+  <p>
+    Los importes calculados son una ayuda. Antes de cobrar a un cliente, verifica que las horas, las tarifas y los totales sean correctos. En la
+    medida permitida por la ley, no respondemos por pérdidas derivadas del uso de los cálculos o de la indisponibilidad del servicio.
+  </p>
+
+  <h2 id="propiedad">6. Propiedad intelectual</h2>
+  <p>
+    El software, la marca y el diseño de Horbit pertenecen a su titular. Los datos que registras siguen siendo tuyos; solo nos permites tratarlos
+    para prestarte el servicio.
+  </p>
+
+  <h2 id="terminacion">7. Terminación de la cuenta</h2>
+  <p>
+    Puedes eliminar tu cuenta cuando quieras desde Configuración → Zona de peligro. Podemos suspender o cerrar cuentas que se usen para abusar
+    del servicio o que incumplan estos términos.
+  </p>
+
+  <h2 id="cambios">8. Cambios a estos términos</h2>
+  <p>
+    Podemos actualizar estos términos. Si el cambio es sustancial, te avisaremos por correo o dentro de la aplicación. Seguir usando el servicio
+    después implica aceptar la nueva versión.
+  </p>
+
+  <h2 id="ley">9. Ley aplicable</h2>
+  <p>Estos términos se rigen por las leyes de la República de Colombia.</p>
+
+  <h2 id="contacto">10. Contacto</h2>
+  <p>Para cualquier duda escribe a <a href="mailto:diln.lemos@gmail.com">diln.lemos@gmail.com</a>.</p>
+</LegalLayout>

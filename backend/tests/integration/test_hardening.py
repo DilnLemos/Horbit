@@ -131,7 +131,12 @@ def test_reset_token_is_single_use_under_concurrency(
 ) -> None:
     client.post(
         f"{API}/auth/register",
-        json={"email": "laura@horbit.co", "password": PASSWORD, "full_name": "Laura Gómez"},
+        json={
+            "email": "laura@horbit.co",
+            "password": PASSWORD,
+            "full_name": "Laura Gómez",
+            "accept_terms": True,
+        },
     )
     client.post(f"{API}/auth/password/forgot", json={"email": "laura@horbit.co"})
     link = next(line for line in outbox[-1]["body"].splitlines() if "token=" in line)
@@ -199,7 +204,12 @@ def test_instants_outside_2000_2100_are_rejected_with_422(user_client: TestClien
 def test_invalid_email_message_is_in_spanish(client: TestClient) -> None:
     response = client.post(
         f"{API}/auth/register",
-        json={"email": "ana@example.test", "password": "una-clave-larga", "full_name": "Ana"},
+        json={
+            "email": "ana@example.test",
+            "password": "una-clave-larga",
+            "full_name": "Ana",
+            "accept_terms": True,
+        },
     )
     assert response.status_code == 422
     details = response.json()["error"]["details"]
