@@ -81,14 +81,20 @@ export function IconButton({
   children,
   type = 'button',
   outlined = false,
+  large = false,
   ...rest
-}: ComponentProps<'button'> & { label: string; outlined?: boolean }) {
+}: ComponentProps<'button'> & {
+  label: string;
+  outlined?: boolean;
+  /** 44 px también con ratón (p. ej. «Cerrar» de los diálogos); por defecto 36 px y 44 px en táctil. */
+  large?: boolean;
+}) {
   return (
     <button
       type={type}
       aria-label={label}
       title={label}
-      className={`touch-target inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink transition-[background-color,transform] duration-[120ms,160ms] hover:bg-sunken active:scale-[0.94] disabled:opacity-40 motion-reduce:active:scale-100 ${
+      className={`touch-target inline-flex ${large ? 'size-11' : 'size-9'} shrink-0 items-center justify-center rounded-full text-ink transition-[background-color,transform] duration-[120ms,160ms] hover:bg-sunken active:scale-[0.94] disabled:opacity-40 motion-reduce:active:scale-100 ${
         outlined ? 'border-[1.5px] border-edge bg-surface' : ''
       } ${className}`}
       {...rest}

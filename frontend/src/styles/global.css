@@ -287,6 +287,58 @@ dialog[open]::backdrop {
 dialog[data-variant='panel'][open] {
   animation: panel-in 300ms var(--ease-out-expo);
 }
+/*
+ * En móvil el diálogo centrado es una hoja inferior: sube desde abajo. Va aquí, sin capa, y no
+ * como utilidad de Tailwind: una utilidad (@layer utilities) pierde siempre contra `dialog[open]`.
+ * Con movimiento reducido no aplica y queda el fundido de más abajo.
+ */
+@media (max-width: 639.98px) and (prefers-reduced-motion: no-preference) {
+  dialog[open]:not([data-variant='panel']) {
+    animation: rise-in 500ms var(--ease-drawer);
+  }
+}
+/*
+ * Salida: más corta que la entrada (el usuario ya decidió) y con la misma curva de salida rápida.
+ * `forwards` mantiene el último fotograma hasta que Dialog.tsx cierra el <dialog> en animationend.
+ * Centrado 160 ms · panel 200 ms · hoja inferior en móvil 220 ms.
+ */
+dialog[data-closing][open] {
+  animation: dialog-out 160ms var(--ease-out-expo) forwards;
+}
+dialog[data-closing][open]::backdrop {
+  animation: fade-out 160ms var(--ease-out-expo) forwards;
+}
+dialog[data-variant='panel'][data-closing][open] {
+  animation: panel-out 200ms var(--ease-out-expo) forwards;
+}
+@media (max-width: 639.98px) {
+  dialog[data-closing][open]:not([data-variant='panel']) {
+    animation: sheet-out 220ms var(--ease-drawer) forwards;
+  }
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes panel-out {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes dialog-in {
   from {
     opacity: 0;
@@ -579,6 +631,15 @@ dialog[data-variant='panel'][open] {
   dialog[open],
   dialog[data-variant='panel'][open] {
     animation: fade-in 150ms ease;
+  }
+  /* Salida reducida: solo un fundido breve, sin desplazamiento ni escala. */
+  dialog[data-closing][open],
+  dialog[data-variant='panel'][data-closing][open],
+  dialog[data-closing][open]:not([data-variant='panel']) {
+    animation: fade-out 120ms ease forwards;
+  }
+  dialog[data-closing][open]::backdrop {
+    animation: fade-out 120ms ease forwards;
   }
   .btn:active {
     transform: none;
