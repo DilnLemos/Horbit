@@ -1,0 +1,140 @@
+# CI de Horbit (L-05). Verifica cada cambio que llega a `main` antes de desplegarlo.
+# Versiones: Python en backend/.python-version, Node en frontend/.nvmrc, PostgreSQL 16 como en
+# docker-compose.yml (y como debe crearse el proyecto de Neon). Guía: docs/deployment.md, sección 3.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Un push nuevo a la misma rama o PR cancela la ejecución anterior y ahorra minutos.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: horbit
+          POSTGRES_PASSWORD: horbit_ci
+          POSTGRES_DB: horbit_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U horbit -d horbit_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # Base efímera del job. La suite borra y recrea su esquema `public`.
+      TEST_DATABASE_URL: postgresql+psycopg://horbit:horbit_ci@localhost:5433/horbit_test
+      DATABASE_URL: postgresql+psycopg://horbit:horbit_ci@localhost:5433/horbit_test
+      ENVIRONMENT: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check app tests
+      - run: uv run ruff format --check app tests
+      - run: uv run mypy app
+      - name: Migraciones al día con los modelos
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+      - run: uv run pytest -q
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx prettier --check src e2e
+      - run: npx vitest run
+      - name: Compilación (astro check + astro build)
+        run: npm run build
+        env:
+          SITE_URL: https://horbit.example.com # solo para compilar; la real se fija al desplegar
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [backend, frontend] # no gastar minutos si lo básico ya falla
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: horbit
+          POSTGRES_PASSWORD: horbit_ci
+          POSTGRES_DB: horbit
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U horbit -d horbit"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # Playwright arranca uvicorn (:8001) y astro preview (:4322) con este entorno; el E2E va por
+      # http://127.0.0.1, así que la cookie no puede ser Secure. ALLOWED_ORIGINS lo fija
+      # playwright.config.ts: no definirlo aquí.
+      ENVIRONMENT: development
+      COOKIE_SECURE: 'false'
+      DATABASE_URL: postgresql+psycopg://horbit:horbit_ci@localhost:5433/horbit
+      SITE_URL: http://127.0.0.1:4322
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Backend (dependencias y esquema)
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run alembic upgrade head
+      - name: Frontend (dependencias y Chromium)
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Playwright + axe
+        working-directory: frontend
+        run: npx playwright test
+      - name: Trazas de los tests fallidos
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

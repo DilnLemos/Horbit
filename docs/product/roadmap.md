@@ -39,14 +39,14 @@ Con el bloque 0 resuelto, Horbit puede lanzarse como beta pública gratuita.
 | L-02 | 📄 Documentado en `docs/deployment.md` (sin implementar). Dockerfile del backend (uv, uvicorn con `--forwarded-allow-ips`) y compilación estática del frontend con `SITE_URL`. | Hoy no hay artefacto desplegable. | S |
 | L-03 | 📄 Documentado en `docs/deployment.md` (sin implementar). Proxy en el mismo origen (Caddy o Nginx): `/` → estáticos con `404.html` como página 404, `/api` → uvicorn, TLS, reescritura de `X-Forwarded-For`. | Lo exigen la cookie de sesión, la verificación de `Origin` y H-01. | S |
 | L-04 | Migraciones de Alembic en el despliegue y copia de seguridad diaria de PostgreSQL, con una restauración probada. | Sin copias, un fallo pierde el historial de cobros de los usuarios. | M |
-| L-05 | 📄 Documentado en `docs/deployment.md` (sin implementar). CI (GitHub Actions): ruff, mypy, pytest contra PostgreSQL, vitest, `astro check`, Playwright. | Cada cambio queda verificado antes de llegar a `main`. | M |
+| L-05 | ✅ Implementado en `.github/workflows/ci.yml` (verificado en local; falta la primera ejecución en GitHub y proteger `main`). CI (GitHub Actions): ruff, mypy, pytest contra PostgreSQL, vitest, `astro check`, Playwright. | Cada cambio queda verificado antes de llegar a `main`. | M |
 | L-06 | Monitorización: `/api/health`, registro de errores (Sentry o GlitchTip, este autoalojable) y alerta de caída. | Enterarse de los errores antes que el usuario. | S |
 | L-07 | SMTP transaccional real (Postmark, Amazon SES o Brevo) con SPF, DKIM y DMARC en el dominio. | La recuperación de contraseña depende de él. | S |
 | L-08 | ✅ Hecho (texto legal pendiente de revisión por abogado). Páginas legales: política de tratamiento de datos (Ley 1581), términos de uso y casilla de autorización en el registro con fecha y versión guardadas. | Obligación legal. | M |
 | L-09 | ✅ Hecho. **Eliminar cuenta** (Configuración → zona de peligro, con contraseña) y **exportar mis datos** (ZIP con CSV). | Derecho de supresión y confianza en el producto. | M |
 | L-10 | Límite de intentos en PostgreSQL, o desplegar con un solo worker y dejarlo documentado. | Hoy vive en memoria y no se comparte entre procesos. | S |
 
-**Decisión pendiente para el lanzamiento:** el hosting. Las dos opciones razonables son un VPS (Hetzner, DigitalOcean o Lightsail) con Docker Compose y Caddy, que es lo más barato y simple, o un PaaS (Render, Railway o Fly.io) con PostgreSQL gestionado y copias de seguridad incluidas. Recomendación: **PaaS con PostgreSQL gestionado** para la beta. Con ella las copias de seguridad (L-04) y el TLS quedan resueltos sin operar un servidor.
+**Decisión tomada (4 de diciembre de 2026): presupuesto 0 para la beta.** Frontend en Cloudflare Pages (una Pages Function reenvía `/api/*` a Render para conservar el mismo origen), backend en Render gratis (1 worker, se apaga tras 15 min sin tráfico), PostgreSQL 16 en Neon gratis (restauración de solo 6 h: la copia diaria cifrada la hace GitHub Actions), correo con Brevo por SMTP en el puerto 2525 (Render gratis bloquea 25, 465 y 587), ping y alerta con UptimeRobot y errores con Sentry. Sin dominio propio la beta va en `*.pages.dev` y el correo puede caer en spam; el dominio es el primer gasto recomendado al abrir al público. Detalles en `docs/deployment.md`.
 
 ---
 

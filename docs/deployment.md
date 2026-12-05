@@ -478,6 +478,8 @@ La **integración continua** (CI) ejecuta automáticamente las comprobaciones de
 
 ### 3.2 Workflow de ejemplo
 
+> **Implementado:** el workflow real está en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) y prevalece sobre este ejemplo. Diferencias: Python sale de `backend/.python-version` (3.14) y Node de `frontend/.nvmrc` (24); el backend añade `alembic check`; Prettier está declarado en `frontend/package.json`; y las acciones usan sus versiones vigentes (checkout v7, setup-node v7, setup-uv v10, upload-artifact v7).
+
 `.github/workflows/ci.yml`. Cada comando coincide con `backend/pyproject.toml`, `frontend/package.json`, `frontend/playwright.config.ts` y `backend/tests/conftest.py`.
 
 Puntos que conviene saber:

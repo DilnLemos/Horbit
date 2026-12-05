@@ -129,7 +129,7 @@ Detalle en [`quality/validation-report.md`](quality/validation-report.md), secci
   - `TimerProvider` ya tiene 11 pruebas unitarias, y el diálogo tiene las suyas.
   - Falta un E2E con la zona del navegador distinta de la del usuario: todo el E2E corre en `America/Bogota`.
   - La invalidación de cachés no tiene prueba propia confirmada.
-- **Despliegue** (guía en [`deployment.md`](deployment.md)): L-02, L-03 y L-05 están documentadas pero no implementadas (no hay Dockerfile, proxy ni CI).
+- **Despliegue** (guía en [`deployment.md`](deployment.md)): L-05 (CI) está implementada en `.github/workflows/ci.yml`; L-02 y L-03 siguen documentadas pero sin implementar (no hay Dockerfile ni proxy).
   - El frontend y `/api` deben compartir origen (cookie y verificación de `Origin`).
   - `SITE_URL` debe fijarse al compilar para la URL canónica, Open Graph y el sitemap.
   - Uvicorn debe arrancar con `--forwarded-allow-ips=<IP del proxy>`, y el proxy debe añadir o reescribir `X-Forwarded-For`.
