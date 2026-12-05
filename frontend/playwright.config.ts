@@ -12,6 +12,8 @@ const API = `http://127.0.0.1:${API_PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
+  // Vacía el limitador de intentos en PostgreSQL antes de cada ejecución (ver e2e/global-setup.ts).
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,

@@ -147,16 +147,17 @@ de contraseña llegan a Mailpit: `http://localhost:8025`.
 
 `npm run build` genera `frontend/dist/`, un sitio estático. Sírvelo con cualquier servidor web y reenvía
 `/api/` al backend en **el mismo origen** (la cookie de sesión y la verificación de `Origin` lo
-requieren). Para rutas inexistentes, sirve `404.html` con estado 404 (nginx: `error_page 404 /404.html;`). Backend en producción: `COOKIE_SECURE=true`, `ALLOWED_ORIGINS` con el dominio público,
-`FRONTEND_URL` y SMTP reales, y `uvicorn app.main:app --workers 1 --forwarded-allow-ips=<IP del proxy>` (un solo worker mientras el límite de intentos viva en memoria)
-detrás del proxy. La guía completa (Docker, comparativa de hosting y CI) está en
-[`docs/deployment.md`](docs/deployment.md).
+requieren). Para rutas inexistentes, sirve `404.html` con estado 404 (nginx: `error_page 404 /404.html;`).
 
-Los límites de intentos cuentan por la IP del cliente. Uvicorn la toma de `X-Forwarded-For` solo cuando la
-conexión llega desde una IP de `--forwarded-allow-ips` (por defecto `127.0.0.1,::1`), y entonces usa el
-último salto que no es de confianza. Por eso el proxy debe añadir o reescribir esa cabecera (nginx:
-`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`; Caddy lo hace por defecto) y nunca debe
-usarse `--forwarded-allow-ips='*'`: cualquier cliente podría elegir la IP contra la que se le cuenta.
+Despliegue beta actual (presupuesto 0): Cloudflare Pages sirve el frontend y una Pages Function
+(`frontend/functions/api/[[path]].ts`) reenvía `/api/*` al backend en Render. La función añade las cabeceras
+`X-Horbit-Proxy-Secret` y `X-Horbit-Client-IP` (copiada de `CF-Connecting-IP`). Uvicorn corre con un solo
+worker y `--no-proxy-headers`: no confía en `X-Forwarded-For`, solo en esas cabeceras, y solo si el secreto
+coincide. En producción `PROXY_SECRET` es obligatorio (mínimo 32 caracteres), igual que `COOKIE_SECURE=true`,
+`ALLOWED_ORIGINS` con el dominio público, `FRONTEND_URL` y SMTP reales. La guía completa (sección 0 y Docker)
+está en [`docs/deployment.md`](docs/deployment.md).
+
+Los límites de intentos cuentan por la IP del cliente, guardados en PostgreSQL (tabla `rate_limit_hits`).
 
 ## Pruebas
 
