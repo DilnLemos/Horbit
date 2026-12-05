@@ -2,14 +2,15 @@
 
 import logging
 
+import sentry_sdk
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.db import DbSession
 from app.core.errors import register_error_handlers
-from app.core.middleware import SecurityMiddleware
+from app.core.middleware import LIVENESS_PATH, ProxySecretMiddleware, SecurityMiddleware
 from app.modules.auth.router import router as auth_router
 from app.modules.companies.router import router as companies_router
 from app.modules.dashboard.router import router as dashboard_router
@@ -20,6 +21,35 @@ from app.modules.time_entries.router import router as time_entries_router
 from app.modules.users.router import router as users_router
 
 API_PREFIX = "/api/v1"
+# Cabeceras de la petición que sí se envían a Sentry; las demás llegan como "[Filtered]".
+SENTRY_ALLOWED_HEADERS = ["content-type", "user-agent", "accept"]
+
+
+def init_sentry(settings: Settings) -> bool:
+    """Activa Sentry solo si hay DSN. Errores sin datos personales y sin trazas de rendimiento.
+
+    En sentry-sdk 3 `data_collection` sustituye a `send_default_pii`, y sus valores por defecto
+    recogen más que antes: se desactiva explícitamente todo lo que podría llevar correos,
+    contraseñas, cookies, IPs o el secreto del proxy (cuerpos, cookies, variables locales de las
+    trazas, cabeceras salvo las de la lista). `traces_sample_rate` se omite (None): sin tracing.
+    """
+    if not settings.sentry_dsn:
+        return False
+    sentry_sdk.init(
+        dsn=settings.sentry_dsn,
+        environment=settings.environment,
+        data_collection={
+            "user_info": False,
+            "cookies": {"mode": "off"},
+            "http_headers": {"request": {"mode": "allowlist", "terms": SENTRY_ALLOWED_HEADERS}},
+            "http_bodies": [],
+            "url_query_params": {"mode": "denylist", "terms": ["email", "token"]},
+            "database_query_data": False,
+            "queues": False,
+            "stack_frame_variables": False,
+        },
+    )
+    return True
 
 
 def create_app() -> FastAPI:
@@ -27,6 +57,7 @@ def create_app() -> FastAPI:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
+    init_sentry(settings)
 
     docs = not settings.is_production
     app = FastAPI(
@@ -49,6 +80,11 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Content-Type"],
     )
+    # El último añadido es el más externo: el secreto del proxy se comprueba antes que nada
+    # (CORS y Origin incluidos) y fija la IP del cliente para todo lo que viene después.
+    app.add_middleware(
+        ProxySecretMiddleware, secret=settings.proxy_secret, hsts=settings.is_production
+    )
 
     api = APIRouter(prefix=API_PREFIX)
     for router in (
@@ -63,6 +99,11 @@ def create_app() -> FastAPI:
     ):
         api.include_router(router)
     app.include_router(api)
+
+    @app.api_route(LIVENESS_PATH, methods=["GET", "HEAD"], tags=["health"])
+    def live() -> dict[str, str]:
+        """Sonda de vida: no toca la base de datos (Neon puede quedar en reposo)."""
+        return {"status": "ok"}
 
     @app.get("/api/health", tags=["health"])
     def health(db: DbSession) -> dict[str, str]:

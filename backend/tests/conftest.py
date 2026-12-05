@@ -12,10 +12,21 @@ TEST_DATABASE_URL = os.environ.get(
     "postgresql+psycopg://horbit:horbit_dev_password@localhost:5433/horbit_test",
 )
 # Debe fijarse antes de importar la aplicación (el motor se crea al importar app.core.db).
+# Se fija toda la configuración de la que dependen las pruebas: la suite no puede depender del
+# `.env` local (en CI no existe y `cookie_secure` sería True: TestClient usa http y no
+# devolvería la cookie de sesión).
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["ENVIRONMENT"] = "test"
-os.environ["SMTP_HOST"] = ""
+os.environ["COOKIE_SECURE"] = "false"
 os.environ["ALLOWED_ORIGINS"] = "http://localhost:4321"
+os.environ["FRONTEND_URL"] = "http://localhost:4321"
+os.environ["SESSION_TTL_DAYS"] = "30"
+os.environ["PASSWORD_RESET_TTL_MINUTES"] = "60"
+os.environ["SMTP_HOST"] = ""
+os.environ["MAIL_FROM"] = "Horbit <no-reply@horbit.local>"
+# Sin proxy ni Sentry: las pruebas que los necesitan los configuran explícitamente.
+os.environ["PROXY_SECRET"] = ""
+os.environ["SENTRY_DSN"] = ""
 
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

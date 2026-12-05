@@ -23,6 +23,7 @@ Base: `/api/v1`. JSON UTF-8. Autenticación por cookie `horbit_session` (ver `se
 | 400 | `bad_request` |
 | 401 | `not_authenticated`, `invalid_credentials` |
 | 403 | `forbidden_origin` |
+| 403 | `forbidden_proxy` (petición sin el secreto del proxy cuando `PROXY_SECRET` está configurado) |
 | 404 | `not_found` |
 | 409 | `conflict`, `email_taken`, `company_name_taken`, `timer_already_running`, `time_overlap`, `timer_running`, `already_converted`, `currency_locked`, `currency_mismatch` |
 | 422 | `validation_error`, `invalid_time_range`, `entry_in_future`, `entry_too_long`, `task_cancelled`, `company_archived`, `confirmation_mismatch`, `invalid_current_password`, `currency_mismatch`, `task_required` |
@@ -77,6 +78,7 @@ interface PlannedEvent {
 ## Salud
 | Método | Ruta | Respuesta |
 |---|---|---|
+| GET | `/api/live` | `200 {"status":"ok"}` (sonda de vida: no toca la base de datos ni exige el secreto del proxy; también admite HEAD) |
 | GET | `/api/health` | `200 {"status":"ok"}` (verifica la base de datos) |
 
 ## Autenticación — `/auth`

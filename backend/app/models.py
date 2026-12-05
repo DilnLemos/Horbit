@@ -1,6 +1,7 @@
 """Registro de todos los modelos (necesario para Alembic y para resolver relaciones)."""
 
 from app.core.db import Base
+from app.core.rate_limit import rate_limit_hits
 from app.modules.auth.models import AuthSession, PasswordResetToken
 from app.modules.companies.models import Company
 from app.modules.planning.models import PlannedEvent
@@ -17,4 +18,5 @@ __all__ = [
     "Task",
     "TimeEntry",
     "User",
+    "rate_limit_hits",
 ]

@@ -3,12 +3,17 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
+import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy import func, select, text
-from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from app import main
 from app.core import clock
-from app.core.db import SessionLocal
+from app.core.config import Settings
+from app.core.db import SessionLocal, engine
+from app.core.rate_limit import rate_limit_hits
 from app.main import app
 from app.modules.auth.legal import TERMS_VERSION
 from app.modules.auth.models import AuthSession
@@ -253,30 +258,91 @@ def test_login_rate_limited_after_10_failures(client: TestClient) -> None:  # AC
     assert blocked.status_code == 429 and error_code(blocked) == "rate_limited"
 
 
-def test_forwarded_for_cannot_pick_the_rate_limited_ip(client: TestClient) -> None:  # H-01
-    """Despliegue documentado: uvicorn --forwarded-allow-ips=<IP del proxy>.
+PROXY_SECRET = "s" * 40
+BAD_LOGIN = {"email": "laura@horbit.co", "password": "adivinanza-1"}
 
-    Inventar `X-Forwarded-For` no cambia la IP con la que se cuenta el límite, ni a través del
-    proxy (que añade la IP real al final) ni conectando directamente.
-    """
+
+@pytest.fixture
+def proxied_app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
+    """App como en producción: solo atiende peticiones con el secreto del proxy (H-01)."""
+    settings = Settings(environment="test", proxy_secret=PROXY_SECRET)
+    monkeypatch.setattr(main, "get_settings", lambda: settings)
+    return main.create_app()
+
+
+def via_proxy(client_ip: str, **extra: str) -> dict[str, str]:
+    return {"X-Horbit-Proxy-Secret": PROXY_SECRET, "X-Horbit-Client-IP": client_ip, **extra}
+
+
+def test_backend_rejects_requests_without_the_proxy_secret(proxied_app: FastAPI) -> None:  # H-01
+    direct = TestClient(proxied_app)
+    for headers in ({}, {"X-Horbit-Proxy-Secret": "otro-secreto"}):
+        res = direct.post(f"{API}/auth/login", json=BAD_LOGIN, headers=headers)
+        assert res.status_code == 403 and error_code(res) == "forbidden_proxy"
+        assert res.headers["x-content-type-options"] == "nosniff"
+    assert direct.get("/api/health").status_code == 403
+    # La sonda de vida no lleva secreto ni toca la base de datos.
+    live = direct.get("/api/live")
+    assert live.status_code == 200 and live.json() == {"status": "ok"}
+    assert direct.post("/api/live").status_code == 403
+
+
+def test_proxy_client_ip_header_picks_the_rate_limited_ip(  # H-01
+    client: TestClient, proxied_app: FastAPI
+) -> None:
     register(client, "laura@horbit.co", "Laura")
-    deployed = ProxyHeadersMiddleware(app, trusted_hosts="10.0.0.2")
-    bad = {"email": "laura@horbit.co", "password": "adivinanza-1"}
-    clients = {
-        "proxy": (TestClient(deployed, client=("10.0.0.2", 443)), "{fake}, 203.0.113.7"),
-        "directo": (TestClient(deployed, client=("203.0.113.8", 5000)), "{fake}"),
-    }
-    for name, (attacker, header) in clients.items():
-        for i in range(10):
-            res = attacker.post(
-                f"{API}/auth/login",
-                json=bad,
-                headers={"X-Forwarded-For": header.format(fake=f"198.51.100.{i}")},
-            )
-            assert res.status_code == 401, name
-        spoofed = attacker.post(
+    proxy = TestClient(proxied_app)
+    for i in range(10):
+        res = proxy.post(
             f"{API}/auth/login",
-            json=bad,
-            headers={"X-Forwarded-For": header.format(fake="198.51.100.99")},
+            json=BAD_LOGIN,
+            # Inventar X-Forwarded-For no cambia nada: solo cuenta la cabecera del proxy.
+            headers=via_proxy("203.0.113.7", **{"X-Forwarded-For": f"198.51.100.{i}"}),
         )
-        assert spoofed.status_code == 429, name
+        assert res.status_code == 401
+    blocked = proxy.post(f"{API}/auth/login", json=BAD_LOGIN, headers=via_proxy("203.0.113.7"))
+    assert blocked.status_code == 429 and error_code(blocked) == "rate_limited"
+    # Otra IP real (otro navegador detrás del proxy) no hereda el bloqueo.
+    other = proxy.post(f"{API}/auth/login", json=BAD_LOGIN, headers=via_proxy("2001:db8::1"))
+    assert other.status_code == 401
+
+
+def test_spoofed_ip_headers_without_the_secret_are_useless(  # H-01
+    client: TestClient, proxied_app: FastAPI
+) -> None:
+    register(client, "laura@horbit.co", "Laura")
+    spoofed = {"X-Horbit-Client-IP": "198.51.100.1", "X-Forwarded-For": "198.51.100.1"}
+    res = TestClient(proxied_app).post(f"{API}/auth/login", json=BAD_LOGIN, headers=spoofed)
+    assert res.status_code == 403
+    # Sin secreto configurado (desarrollo) esas cabeceras se ignoran: cuenta la conexión.
+    for i in range(10):
+        res = client.post(
+            f"{API}/auth/login",
+            json=BAD_LOGIN,
+            headers={"X-Horbit-Client-IP": f"198.51.100.{i}", "X-Forwarded-For": f"198.51.100.{i}"},
+        )
+        assert res.status_code == 401
+    assert client.post(f"{API}/auth/login", json=BAD_LOGIN).status_code == 429
+
+
+def test_invalid_proxy_client_ip_is_ignored(  # H-01
+    client: TestClient, proxied_app: FastAPI
+) -> None:
+    register(client, "laura@horbit.co", "Laura")
+    proxy = TestClient(proxied_app)
+    for value in ("no-es-una-ip", "999.1.1.1", "203.0.113.7, 198.51.100.1", ""):
+        res = proxy.post(f"{API}/auth/login", json=BAD_LOGIN, headers=via_proxy(value))
+        assert res.status_code == 401
+    with engine.connect() as conn:
+        keys = conn.execute(
+            select(rate_limit_hits.c.key).where(rate_limit_hits.c.limiter == "login_ip_failures")
+        ).scalars()
+        # Se cuenta con la IP de la conexión (la de TestClient), no con el valor inválido.
+        assert set(keys) == {"ip:testclient"}
+
+
+def test_production_requires_a_long_proxy_secret() -> None:  # H-01
+    for secret in (None, "", "corto"):
+        with pytest.raises(ValidationError, match="PROXY_SECRET"):
+            Settings(environment="production", proxy_secret=secret)
+    assert Settings(environment="production", proxy_secret=PROXY_SECRET).is_production

@@ -82,7 +82,7 @@ No se encontró ningún defecto de aislamiento entre usuarios ni de inyección. 
 ## Preocupaciones teóricas / informativas (no explotadas o de bajo impacto)
 
 - Enumeración de correos en `POST /auth/register`: devuelve `409 email_taken` (confirmado con `e2.upper()`). Es un compromiso habitual de UX. Está acotado a 20 registros por hora y por IP. El login y el olvido de contraseña no revelan nada y sus tiempos son equivalentes (login 0,013 s en ambos casos; olvido 0,021 s frente a 0,014 s, diferencia pequeña pero medible con muchas muestras).
-- Limitador en memoria (`backend/app/core/rate_limit.py`):
+- Limitador en memoria (`backend/app/core/rate_limit.py`). *Actualización (L-10): el limitador vive ahora en PostgreSQL (`rate_limit_hits`): sobrevive a reinicios, se comparte entre procesos, poda las filas caducadas en cada escritura y `hit_and_check` es atómico con un bloqueo consultivo. La IP llega del proxy de Cloudflare autenticado con `PROXY_SECRET` (H-01).*
   - El estado se pierde al reiniciar y no se comparte entre procesos.
   - Las claves `email:` son ilimitadas (un atacante puede inflar el diccionario con correos arbitrarios, sin purga de claves vacías).
   - `check` y `hit` no son atómicos entre sí (se podría exceder ligeramente el máximo con concurrencia).
@@ -136,4 +136,4 @@ Tests de regresión en `backend/tests/integration/test_hardening.py`. Suite comp
 | 6 | Corregido | Fechas de consulta limitadas a 2000–2100 en dashboard, calendario, reportes y registros (`periods.validate_date_bounds`). El dashboard ya limitaba el período a 366 días. |
 | 7 | Corregido | Por defecto `ENVIRONMENT=production` y `COOKIE_SECURE=true`; el desarrollo local los fija en `.env`. HSTS se activa en producción. |
 | 8 | Parcial | Cada login borra las sesiones caducadas del usuario. Los tokens de restablecimiento ya se reemplazan en cada solicitud (uno por usuario). No hay tope de sesiones activas por usuario. |
-| Informativas | Aceptadas | El registro responde 409 ante un correo existente: es la experiencia esperada y está mitigado por el límite de registros. El limitador es en memoria (documentado para varias réplicas). Contraseña mínima de 8 caracteres (NIST 800-63B). |
+| Informativas | Aceptadas | El registro responde 409 ante un correo existente: es la experiencia esperada y está mitigado por el límite de registros. El limitador era en memoria; desde L-10 está en PostgreSQL. Contraseña mínima de 8 caracteres (NIST 800-63B). |

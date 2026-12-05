@@ -89,4 +89,4 @@ docs/
 
 ## Despliegue de referencia
 
-Proxy inverso (Caddy/nginx) en un único dominio: `/` → `frontend/dist`, `/api` → uvicorn. Variables de entorno según `backend/.env.example`. `COOKIE_SECURE=true` obligatorio con HTTPS. Uvicorn con `--forwarded-allow-ips=<IP del proxy>` y el proxy añadiendo o reescribiendo `X-Forwarded-For`: de ahí sale la IP con la que cuentan los límites de intentos (nunca `'*'`).
+Cloudflare Pages sirve `frontend/dist` y una Pages Function reenvía `/api/*` al backend (uvicorn en Render, un worker, `--no-proxy-headers`) con PostgreSQL en Neon. Variables de entorno según `backend/.env.example`. `COOKIE_SECURE=true` obligatorio con HTTPS. La URL de Render es pública: el proxy añade `X-Horbit-Proxy-Secret` (`PROXY_SECRET`, obligatorio en producción) y `X-Horbit-Client-IP`; el backend rechaza con 403 lo que llega sin el secreto (salvo `GET /api/live`, la sonda de vida que no toca la base de datos) y cuenta los límites de intentos con esa IP. Detalle operativo en `docs/deployment.md`.
