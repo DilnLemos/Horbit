@@ -2,10 +2,13 @@
 
 Guía para llevar Horbit a producción (bloque 0 del [roadmap](product/roadmap.md): L-02 a L-05 y L-10) y para verificar cada cambio con integración continua.
 
-> **Todo el código de esta guía es de ejemplo.** El repositorio todavía no contiene Dockerfiles, `docker-compose.prod.yml`, `Caddyfile` ni `.github/workflows/`. Copia los bloques a esos archivos, ajústalos y pruébalos antes de confiar en ellos. Las versiones de imágenes y acciones son orientativas: fíjalas a la última estable al crearlos.
+> **Estado actual: despliegue gratuito de la beta (sección 0).** Es lo que implementan los archivos del repositorio. Las secciones 1 y 2 (VPS con Docker Compose y Caddy, y la comparativa de proveedores) son una **alternativa** para cuando haya presupuesto; sus bloques de código siguen siendo de ejemplo.
+>
+> **Todo el código de las secciones 1 a 3 es de ejemplo.** El repositorio todavía no contiene Dockerfiles, `docker-compose.prod.yml`, `Caddyfile` ni `.github/workflows/`. Copia los bloques a esos archivos, ajústalos y pruébalos antes de confiar en ellos. Las versiones de imágenes y acciones son orientativas: fíjalas a la última estable al crearlos.
 
 Contenido:
 
+0. [Despliegue gratuito (beta, presupuesto 0)](#0-despliegue-gratuito-beta-presupuesto-0)
 1. [Desplegar con Docker](#1-desplegar-con-docker)
 2. [Dónde desplegar](#2-dónde-desplegar)
 3. [Cómo hacer CI](#3-cómo-hacer-ci)
@@ -13,7 +16,200 @@ Contenido:
 
 ---
 
-## 1. Desplegar con Docker
+## 0. Despliegue gratuito (beta, presupuesto 0)
+
+Esta sección **sustituye por ahora** el diseño de VPS con Caddy de las secciones 1 y 2, que quedan como **alternativa** para cuando haya presupuesto. Todo corre en planes gratuitos. Archivos del repositorio que lo implementan: `render.yaml`, `backend/Dockerfile`, `frontend/functions/api/[[path]].ts`, `frontend/public/_routes.json` y `.github/workflows/backup.yml`.
+
+> **Verificación.** Los datos de Render, Cloudflare, GitHub, age y Brevo se contrastaron con su documentación en diciembre de 2026 (ver [Fuentes](#fuentes)). Lo que no pude verificar lleva la marca "verificar". Los límites de los planes gratuitos cambian: revísalos antes de depender de ellos.
+
+### 0.1 Arquitectura
+
+```
+Navegador ──HTTPS──► Cloudflare Pages  https://<sitio>.pages.dev
+                       ├─ /*      ──► archivos estáticos (frontend/dist)
+                       └─ /api/*  ──► Pages Function (proxy)
+                                        │  añade X-Horbit-Proxy-Secret y X-Horbit-Client-IP
+                                        ▼
+                                  Render (web service free, Docker, 1 worker uvicorn)
+                                  https://horbit-api.onrender.com
+                                        │  postgresql+psycopg, sslmode=require
+                                        ▼
+                                  Neon (PostgreSQL 16, free)
+Render ──SMTP 2525 + STARTTLS──► Brevo (smtp-relay.brevo.com)
+GitHub Actions (diario) ──pg_dump──► Neon ─► cifrado con age ─► artefacto (30 días)
+UptimeRobot ──cada 5 min──► https://<sitio>.pages.dev/api/live
+```
+
+### 0.2 Por qué cada pieza y qué límites tiene
+
+| Pieza | Decisión y límites | Verificado |
+|---|---|---|
+| Cloudflare Pages | Sirve el estático. El mismo origen se logra con una **Pages Function** que reenvía `/api/*` al backend: así la cookie `horbit_session` (`SameSite=Lax`) es de primera parte y el `Origin` coincide con `ALLOWED_ORIGINS`. Un archivo `_redirects` **no** puede hacer de proxy hacia un dominio externo. Las Functions cuentan para la cuota del plan Workers Free (100 000 peticiones al día en total, se reinicia a medianoche UTC). Los estáticos son gratuitos e ilimitados siempre que las Functions no se invoquen en cada ruta: por eso `frontend/public/_routes.json` limita la invocación a `/api/*`. | Sí (doc de Pages: precios y rutas de Functions) |
+| `functions/` en la raíz del proyecto | Debe estar en la raíz del proyecto de Pages (aquí `frontend/`, no en `dist`). Pages genera `_routes.json` solo si no existe uno; el nuestro es explícito para no depender de ello. | Sí |
+| Render free | Se duerme tras 15 min sin tráfico y tarda alrededor de un minuto en despertar; 750 h de instancia al mes por espacio de trabajo. Puede reiniciarse en cualquier momento, no tiene shell ni jobs, y bloquea los puertos SMTP 25, 465 y 587 (por eso se usa 2525). `PORT` por defecto es 10000 y el servicio debe escuchar en `0.0.0.0`. | Dormirse, 750 h y `PORT`: sí. Bloqueo SMTP y reinicios: dato del diseño, **verificar** en <https://render.com/docs/free> |
+| Neon free | PostgreSQL 16, solo 6 h de restauración a un punto en el tiempo (de ahí la copia diaria propia) y 100 CU-h de cómputo al mes. Un `SELECT 1` frecuente mantiene la base despierta y gasta esas horas: por eso el monitor usa `/api/live` (sin base de datos) y no `/api/health`. La conexión directa (sin `-pooler`) es la adecuada para `pg_dump` y migraciones. | Conexión directa: sí. Los números 6 h y 100 CU-h: dato del diseño, **verificar** en <https://neon.com/docs/introduction/plans> |
+| Brevo SMTP | `smtp-relay.brevo.com`, puerto 587 o **2525** con STARTTLS (puerto 465 con SSL). Se necesita una **clave SMTP** (no una clave de API) y un remitente verificado. Límite diario del plan gratuito: **verificar** en Brevo. | Puertos y clave SMTP: sí |
+| GitHub Actions (copias) | `cron` se evalúa en UTC. En un repositorio **público** los workflows programados se desactivan solos tras 60 días sin actividad en el repositorio. Los artefactos de repositorios públicos los puede descargar cualquier usuario con sesión: por eso se cifran. | Sí |
+| age | `age-keygen` genera el par; se cifra con `age -r <clave pública>` y se descifra con `age -d -i <clave privada>`. | Sí |
+
+**`PROXY_SECRET` y `render.yaml`.** No usa `generateValue` porque el mismo valor tiene que existir en Cloudflare (la Function lo envía) y en Render (el backend lo compara). Lo generas tú una vez, lo guardas en tu gestor de contraseñas y lo pegas en ambos sitios (`sync: false` hace que Render te lo pida al crear el Blueprint).
+
+**Por qué `--no-proxy-headers`.** El backend ya no confía en `X-Forwarded-For`. La IP del cliente para los límites de intentos llega en `X-Horbit-Client-IP`, copiada de `CF-Connecting-IP`, y solo se acepta si la petición trae `X-Horbit-Proxy-Secret` correcto. Por eso llamar directamente a `onrender.com` no permite falsear la IP (ver el paso de verificación 0.4).
+
+**Limitaciones de la beta gratuita (asumidas).** Primera petición tras 15 min de inactividad: unos 60 s. Un monitor cada 5 min mantiene el servicio despierto (consume horas de instancia: 24 h × 31 d = 744 h, dentro de las 750 h, pero **sin margen** si hay otro servicio free en el mismo espacio de trabajo). Un solo worker. El limitador de intentos se guarda en PostgreSQL (tabla `rate_limit_hits`, L-10), así que sobrevive a los reinicios de Render; cada intento es una escritura en Neon (**verificar** que el volumen de escrituras y el cómputo siguen dentro del plan).
+
+### 0.3 Paso a paso
+
+**(a) Neon**
+
+1. Crea una cuenta en <https://neon.com> y pulsa **New project** (Create project).
+2. Nombre: `horbit`. **Postgres version: 16**. **Cloud provider: AWS**, región **AWS US East 1 (N. Virginia)**. Crear.
+3. En el panel del proyecto pulsa **Connect**. Branch `main` (production), base de datos `neondb` (o la que elijas), rol por defecto. **Desactiva** el interruptor **Connection pooling** para obtener la cadena **directa** (el host no lleva `-pooler`).
+4. Copia la cadena `postgresql://USUARIO:CLAVE@ep-xxxx.us-east-1.aws.neon.tech/neondb?sslmode=require`. Si trae `&channel_binding=require`, puedes dejarlo.
+5. Conviértela para el backend cambiando solo el esquema: `postgresql+psycopg://USUARIO:CLAVE@ep-xxxx.us-east-1.aws.neon.tech/neondb?sslmode=require`. Esta es `DATABASE_URL` (Render). La original (con `postgresql://`) es `NEON_BACKUP_URL` (GitHub, paso f).
+
+**(b) Generar `PROXY_SECRET`**
+
+```bash
+openssl rand -hex 32
+```
+
+Da 64 caracteres (mínimo exigido: 32). Guárdalo; lo pegarás en Render (c) y en Cloudflare (d). No lo subas al repositorio.
+
+**(c) Render (backend)**
+
+1. Crea una cuenta en <https://render.com> y conecta tu cuenta de GitHub con acceso al repositorio.
+2. **New → Blueprint**, elige el repositorio y la rama `main`. Render lee `render.yaml` y propone el servicio `horbit-api` (Docker, plan Free, región Virginia).
+3. Rellena las variables que pide (las marcadas `sync: false`):
+   - `DATABASE_URL`: la cadena `postgresql+psycopg://...` del paso (a).
+   - `PROXY_SECRET`: el valor del paso (b).
+   - `ALLOWED_ORIGINS` y `FRONTEND_URL`: de momento pon `https://horbit.pages.dev` (se corrige en (d)).
+   - `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM`: se rellenan tras el paso (e); puedes poner un valor provisional y editarlo después.
+   - `SENTRY_DSN`: vacío por ahora (paso i).
+4. **Apply / Deploy Blueprint**. El primer arranque ejecuta `alembic upgrade head` y luego uvicorn.
+5. Cuando termine, copia la URL pública del servicio (`https://horbit-api.onrender.com` o la que te asigne Render; si el nombre `horbit-api` está ocupado, Render añade un sufijo). Comprueba `https://<url>/api/live`: debe responder 200.
+6. `autoDeployTrigger: checksPass` hace que Render despliegue solo si pasan los checks de CI de la rama. **Verificar** en el primer push que Render espera a GitHub Actions; si no lo hace, desde **Settings → Build & Deploy → Auto-Deploy** elige "After CI checks pass".
+
+**(d) Cloudflare Pages (frontend)**
+
+1. Crea una cuenta en <https://dash.cloudflare.com>. **Workers & Pages → Create → Pages → Connect to Git**. Autoriza GitHub y elige el repositorio.
+2. Configuración de compilación:
+   - Production branch: `main`.
+   - Framework preset: `Astro` (o "None").
+   - **Root directory (advanced): `frontend`** (aquí debe estar la carpeta `functions/`).
+   - Build command: `npm run build`.
+   - Build output directory: `dist`.
+3. Variables de entorno (Environment variables):
+   - `SITE_URL` = `https://<proyecto>.pages.dev` (la URL que tendrá el sitio; si el nombre del proyecto es `horbit`, `https://horbit.pages.dev`). Sin barra final.
+   - `BACKEND_ORIGIN` = la URL de Render del paso (c), sin barra final.
+   - `PROXY_SECRET` = el valor del paso (b), pulsando **Encrypt** para que sea un secreto.
+   - Opcional: `NODE_VERSION` = `24`. Pages lee `.nvmrc` y `.node-version` (la doc lo confirma); `frontend/.nvmrc` contiene `24`, así que no hace falta, pero fijarlo evita sorpresas.
+4. **Save and Deploy**. Si cambias variables o secretos después, hay que **volver a desplegar** para que se apliquen.
+5. Copia la URL final de `*.pages.dev`. Si no coincide con `SITE_URL`, corrige `SITE_URL` y vuelve a desplegar (las canónicas y el sitemap se fijan al compilar).
+6. Vuelve a **Render → horbit-api → Environment** y pon `ALLOWED_ORIGINS` y `FRONTEND_URL` con esa URL (`https://...pages.dev`, https, sin barra final). Render reinicia el servicio.
+7. Abre `https://<sitio>.pages.dev/api/live`: debe devolver 200 a través de la Function (la primera vez puede tardar ~1 min si Render dormía).
+
+**(e) Brevo (correo)**
+
+1. Crea una cuenta en <https://www.brevo.com>.
+2. **Settings (engranaje) → SMTP & API → pestaña SMTP**. Anota el **Login** (es el usuario SMTP, `SMTP_USERNAME`) y pulsa **Generate a new SMTP key**: esa clave es `SMTP_PASSWORD`. No uses una clave de API.
+3. Verifica el remitente: **Senders, domains & dedicated IPs → Senders → Add a sender**, con una dirección que controles (te llega un código por correo). Con un dominio propio deberías además autenticarlo (SPF/DKIM/DMARC); con una dirección tipo Gmail, algunos receptores pueden mandar el correo a spam (**verificar** la política vigente de Brevo para remitentes gratuitos).
+4. En Render pon `SMTP_USERNAME`, `SMTP_PASSWORD` y `MAIL_FROM` (por ejemplo `Horbit <tu-remitente-verificado@ejemplo.com>`). `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=2525` y `SMTP_USE_TLS=true` ya vienen en `render.yaml`.
+5. Opcional: Brevo permite restringir la clave SMTP a IP autorizadas, pero Render free no tiene IP de salida fija, así que déjalo desactivado.
+
+**(f) Copias de seguridad (L-04)**
+
+1. En tu máquina instala age (<https://github.com/FiloSottile/age>) y genera el par:
+
+   ```bash
+   age-keygen -o horbit-backup-key.txt
+   # Public key: age1....  (se imprime en pantalla)
+   ```
+
+2. Guarda `horbit-backup-key.txt` **fuera de línea y en al menos dos sitios** (gestor de contraseñas y un USB cifrado). Sin esa clave privada las copias no se pueden abrir. **Nunca** la subas a GitHub, Render ni Cloudflare.
+3. En GitHub: **Settings → Secrets and variables → Actions**.
+   - Pestaña **Variables → New repository variable**: `BACKUP_AGE_RECIPIENT` = la clave pública `age1...`.
+   - Pestaña **Secrets → New repository secret**: `NEON_BACKUP_URL` = la cadena **directa** `postgresql://USUARIO:CLAVE@ep-xxxx...neon.tech/neondb?sslmode=require` (sin `+psycopg`, sin `-pooler`). Mejor aún: crea en Neon un rol dedicado de solo lectura para las copias.
+4. **Actions → backup → Run workflow** (rama `main`). Debe terminar en verde y dejar un artefacto `horbit-AAAAMMDD-HHMM` con un archivo `.dump.age`.
+5. Programación: cada día a las 08:15 UTC (03:15 en Bogotá). Retención: 30 días. El workflow nunca sube ni imprime el volcado en claro (lo escribe en un directorio temporal, lo valida con `pg_restore --list`, lo cifra y lo borra).
+
+**Aviso de GitHub.** En un repositorio público, los workflows programados se desactivan automáticamente tras 60 días sin actividad en el repositorio. Cómo enterarte: GitHub avisa por correo cuando lo desactiva (**verificar**), pero no confíes en ello. Cada semana (o tras cada despliegue) mira que exista un artefacto de menos de 48 h en **Actions → backup**; si el workflow aparece como "disabled", reactívalo en esa misma pantalla (**Enable workflow**). Un commit normal al repositorio reinicia el contador. Además, el monitor del paso (h) no vigila las copias: añade un recordatorio en tu calendario.
+
+**(g) Simulacro de restauración** (hazlo una vez ahora y luego cada trimestre)
+
+1. En **Actions → backup**, abre una ejecución y descarga el artefacto (archivo `.dump.age`).
+2. Descifra con tu clave privada:
+
+   ```bash
+   age -d -i horbit-backup-key.txt -o horbit.dump horbit-AAAAMMDD-HHMM.dump.age
+   pg_restore --list horbit.dump | head
+   ```
+
+3. En Neon crea una rama de pruebas: **Branches → Create branch** (nombre `restore-test`, desde `main`; el padre no importa porque vaciaremos la base). Copia su cadena directa. **No restaures sobre `main`.**
+4. Restaura (necesitas `pg_restore` 16 o superior; con Docker: `docker run --rm -v "$PWD:/work" postgres:16 pg_restore ...`):
+
+   ```bash
+   pg_restore --no-owner --no-acl --clean --if-exists \
+     --dbname "postgresql://USUARIO:CLAVE@ep-RAMA.us-east-1.aws.neon.tech/neondb?sslmode=require" horbit.dump
+   ```
+
+5. Comprobaciones:
+
+   ```sql
+   SELECT version_num FROM alembic_version;          -- igual que en producción
+   SELECT count(*) FROM users;                       -- cuenta parecida a la de producción
+   SELECT max(created_at) FROM users;                -- fecha reciente
+   ```
+
+   (Ajusta nombres de tablas y columnas a los del esquema real; **verificar** `users`/`created_at` con `\dt` y `\d users`.)
+6. Borra la rama `restore-test` y el `horbit.dump` en claro del disco.
+
+**(h) UptimeRobot**
+
+1. Crea una cuenta en <https://uptimerobot.com> (plan gratuito).
+2. **+ New monitor**: tipo **HTTP(s)**, nombre `Horbit API`, URL `https://<sitio>.pages.dev/api/live`, intervalo **5 minutos**, contacto de alerta: tu correo.
+3. No apuntes el monitor a `/api/health`: ejecuta `SELECT 1` y mantendría Neon despierta todo el día, gastando sus 100 CU-h mensuales. Sí atraviesa Cloudflare y Render, así que despierta el backend y valida el proxy.
+4. Nota: el plan gratuito de UptimeRobot es de uso no comercial (**verificar** términos vigentes).
+
+**(i) Sentry (opcional)**
+
+1. Crea un proyecto en <https://sentry.io> (plataforma Python/FastAPI) y copia el **DSN**.
+2. En Render, pon `SENTRY_DSN` con ese valor. Sin DSN no se envía nada.
+
+**(j) Lista de comprobación tras desplegar**
+
+- [ ] `https://<sitio>.pages.dev` carga; el código fuente de la página tiene `<link rel="canonical">` con la URL de pages.dev.
+- [ ] Registro de una cuenta nueva y cierre de sesión.
+- [ ] Inicio de sesión: en las herramientas del navegador (Application → Cookies) existe `horbit_session` en el dominio `*.pages.dev` con `HttpOnly`, `Secure` y `SameSite=Lax`.
+- [ ] "Olvidé mi contraseña": llega el correo de Brevo (revisa también spam) y el enlace abre `*.pages.dev`.
+- [ ] Exportar un informe en PDF (usa la fuente Geist incrustada).
+- [ ] Una operación de escritura (crear actividad o registro de tiempo) funciona: demuestra que `Origin` y `ALLOWED_ORIGINS` coinciden.
+- [ ] **La IP real se usa en los límites.** Llamar directamente a Render sin el secreto debe fallar:
+
+  ```bash
+  curl -i https://<url-render>/api/v1/auth/login -H 'content-type: application/json' \
+    -H 'X-Horbit-Client-IP: 1.2.3.4' -d '{"email":"a@b.co","password":"x"}'   # esperado: 403
+  ```
+
+  La Function (a través de pages.dev) sí debe responder (401/422 por las credenciales falsas, no 403).
+  Para confirmar que cada visitante tiene su propio contador, repite intentos fallidos desde dos redes distintas y comprueba que no se bloquean mutuamente (**verificar** el código exacto que devuelve el backend cuando no hay secreto: el 403 es el esperado según el diseño del backend, no lo he probado contra el despliegue).
+- [ ] `https://<sitio>.pages.dev/api/live` responde 200 y `https://<sitio>.pages.dev/api/docs` no existe (producción).
+- [ ] El workflow `backup` termina en verde y el simulacro (g) se ha hecho una vez.
+- [ ] El monitor de UptimeRobot está en verde.
+
+### 0.4 Problemas conocidos y cómo se resuelven
+
+| Síntoma | Causa probable |
+|---|---|
+| 502 con el mensaje "No pudimos conectar con el servidor" | Render está dormido o reiniciando (espera ~1 min) o `BACKEND_ORIGIN` es incorrecto. |
+| 500 "Ocurrió un error inesperado" en todo `/api/*` | Falta `BACKEND_ORIGIN` o `PROXY_SECRET` en Cloudflare (o tiene menos de 32 caracteres). Corrige y **vuelve a desplegar**. |
+| 403 `forbidden_origin` al registrarse o iniciar sesión | `ALLOWED_ORIGINS` en Render no es exactamente la URL de pages.dev (https, sin barra final). |
+| El backend no arranca en Render con "PROXY_SECRET es obligatorio" | Falta la variable o mide menos de 32 caracteres. |
+| El correo no llega | Remitente sin verificar en Brevo, clave SMTP equivocada (¿clave de API?) o puerto distinto de 2525. |
+
+---
+
+## 1. Desplegar con Docker (alternativa: VPS)
 
 ### 1.1 Arquitectura obligatoria: mismo origen
 
@@ -710,7 +906,19 @@ Antes de automatizarlo: haz copia antes de cada despliegue con migraciones, deja
 
 Documentación del repositorio y archivos revisados: `README.md`, `docs/PROJECT_STATUS.md`, `docs/product/roadmap.md`, `docs/architecture/system-architecture.md`, `docs/architecture/security-architecture.md`, `docs/decisions/architecture-decisions.md` (ADR-004 y ADR-005), `backend/pyproject.toml`, `backend/app/core/config.py`, `backend/app/main.py`, `backend/app/core/middleware.py`, `backend/app/core/rate_limit.py`, `backend/app/core/mailer.py`, `backend/alembic.ini`, `backend/alembic/env.py`, `backend/tests/conftest.py`, `backend/tests/integration/test_auth.py`, `frontend/package.json`, `frontend/astro.config.mjs`, `frontend/playwright.config.ts`, `docker-compose.yml`.
 
-Proveedores (consultadas en diciembre de 2026; precios orientativos, verificar precio vigente):
+Despliegue gratuito (sección 0), consultadas en diciembre de 2026 vía Context7:
+
+- Render, Blueprint (`autoDeployTrigger`, `region`, `dockerfilePath`, `dockerContext`, `sync: false`): <https://render.com/docs/blueprint-spec>
+- Render, `PORT` y servicios web: <https://render.com/docs/web-services>; plan gratuito: <https://render.com/docs/free>; health checks: <https://render.com/docs/health-checks>
+- Cloudflare Pages, Functions (rutas, `_routes.json`, TypeScript, secretos, precios): <https://developers.cloudflare.com/pages/functions/> (subpáginas `routing`, `typescript`, `bindings`, `pricing`)
+- Cloudflare Pages, imagen de compilación (`.nvmrc`, `NODE_VERSION`): <https://developers.cloudflare.com/pages/configuration/build-image/>
+- Neon, conexión directa vs agrupada: <https://neon.com/docs/connect/connection-pooling>; copias y restauración: <https://neon.com/docs/guides/backup-restore>
+- Brevo, relé SMTP: <https://developers.brevo.com/docs/smtp-integration>
+- GitHub Actions, `schedule` y desactivación a los 60 días: <https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule>
+- `actions/upload-artifact`: <https://github.com/actions/upload-artifact>
+- age: <https://github.com/FiloSottile/age>
+
+Proveedores de la comparativa (sección 2; consultadas en diciembre de 2026; precios orientativos, verificar precio vigente):
 
 - Render, precios: <https://render.com/pricing.md> y <https://render.com/pricing>
 - Render, regiones: <https://render.com/docs/regions>

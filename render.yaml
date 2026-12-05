@@ -1,0 +1,41 @@
+# Blueprint de Render para el backend de Horbit (plan gratuito). Guía: docs/deployment.md, sección 0.
+# El frontend NO va aquí: se despliega en Cloudflare Pages (ver la guía).
+services:
+  - type: web
+    name: horbit-api
+    runtime: docker
+    plan: free
+    region: virginia # cerca de Neon (AWS us-east-1). No se puede cambiar después de crear el servicio.
+    dockerfilePath: ./backend/Dockerfile # rutas relativas a la raíz del repositorio
+    dockerContext: ./backend
+    healthCheckPath: /api/live # sin base de datos: no mantiene despierta a Neon
+    autoDeployTrigger: checksPass # solo despliega si los checks de CI de la rama pasan
+    envVars:
+      # Valores no secretos (literales).
+      - key: ENVIRONMENT
+        value: production
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: '2525' # Render free bloquea 25, 465 y 587
+      - key: SMTP_USE_TLS
+        value: 'true'
+      # Secretos y valores que dependen del despliegue: Render los pide al crear el Blueprint.
+      - key: DATABASE_URL # postgresql+psycopg://...?sslmode=require (conexión directa de Neon)
+        sync: false
+      # PROXY_SECRET NO usa generateValue: el mismo valor debe configurarse también en Cloudflare
+      # Pages, y un valor generado por Render solo se ve a posteriori en el panel.
+      - key: PROXY_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS # URL https de pages.dev, sin barra final
+        sync: false
+      - key: FRONTEND_URL # misma URL de pages.dev (enlaces de los correos)
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: SENTRY_DSN # opcional: déjalo vacío si no usas Sentry
+        sync: false

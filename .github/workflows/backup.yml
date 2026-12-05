@@ -1,0 +1,86 @@
+# Copia de seguridad diaria de la base de datos de Neon (L-04). Guía: docs/deployment.md, sección 0.
+# Neon free solo conserva 6 h de restauración a un punto en el tiempo: esta copia es la real.
+#
+# El repositorio es PÚBLICO: los artefactos de un repositorio público los puede descargar cualquier
+# usuario con sesión en GitHub. Por eso el volcado en claro NUNCA se sube ni se imprime: se cifra con
+# age para la clave pública BACKUP_AGE_RECIPIENT (la privada la guardas tú, fuera de GitHub) y solo
+# se sube el archivo .age.
+#
+# Secretos/variables (Settings → Secrets and variables → Actions):
+#   secreto  NEON_BACKUP_URL        cadena libpq directa de Neon: postgresql://...?sslmode=require
+#                                   (sin "+psycopg" ni "-pooler")
+#   variable BACKUP_AGE_RECIPIENT   clave pública age1... (no es secreta; puede ser variable)
+name: backup
+
+on:
+  schedule:
+    - cron: '15 8 * * *' # 08:15 UTC = 03:15 en Bogotá (UTC-5, sin horario de verano)
+  workflow_dispatch:
+
+permissions: {} # no necesita el token de GitHub: ni leer el repositorio
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEON_BACKUP_URL: ${{ secrets.NEON_BACKUP_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      # Cliente de PostgreSQL 16 = versión del servidor de Neon (pg_dump debe ser >= servidor).
+      PG_IMAGE: postgres:16
+    steps:
+      - name: Comprobar configuración
+        run: |
+          if [ -z "$NEON_BACKUP_URL" ]; then echo "::error::Falta el secreto NEON_BACKUP_URL"; exit 1; fi
+          case "$BACKUP_AGE_RECIPIENT" in
+            age1*) ;;
+            *) echo "::error::BACKUP_AGE_RECIPIENT no es una clave pública age (age1...)"; exit 1 ;;
+          esac
+
+      - name: Instalar age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
+          age --version
+
+      - name: Volcar, validar y cifrar
+        run: |
+          set -euo pipefail
+          umask 077
+          STAMP="$(date -u +%Y%m%d-%H%M)"
+          WORK="$(mktemp -d "$RUNNER_TEMP/horbit-backup.XXXXXX")"
+          OUT="$RUNNER_TEMP/out"
+          mkdir -p "$OUT"
+          # Pase lo que pase, el volcado en claro se borra al terminar.
+          trap 'rm -rf "$WORK"' EXIT
+
+          # La cadena de conexión viaja por entorno (no aparece en la línea de comandos).
+          docker run --rm --user "$(id -u):$(id -g)" -e NEON_BACKUP_URL -v "$WORK:/work" "$PG_IMAGE" \
+            sh -c 'pg_dump --dbname="$NEON_BACKUP_URL" --format=custom --no-owner --no-acl --file=/work/horbit.dump'
+
+          # Integridad: el volcado debe ser legible y contener la tabla de versiones de Alembic.
+          docker run --rm --user "$(id -u):$(id -g)" -v "$WORK:/work" "$PG_IMAGE" \
+            pg_restore --list /work/horbit.dump > "$WORK/toc.txt"
+          test "$(wc -l < "$WORK/toc.txt")" -gt 10
+          grep -q 'alembic_version' "$WORK/toc.txt"
+
+          age --recipient "$BACKUP_AGE_RECIPIENT" --output "$OUT/horbit-$STAMP.dump.age" "$WORK/horbit.dump"
+          rm -rf "$WORK"
+
+          test -s "$OUT/horbit-$STAMP.dump.age" || { echo "::error::El archivo cifrado está vacío"; exit 1; }
+          # Solo tamaño: nunca el contenido.
+          ls -l "$OUT"
+          echo "ARTIFACT_NAME=horbit-$STAMP" >> "$GITHUB_ENV"
+
+      - name: Subir copia cifrada
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ runner.temp }}/out/*.dump.age
+          if-no-files-found: error
+          retention-days: 30
+          archive: false # sube el .age tal cual, sin envolverlo en un zip
