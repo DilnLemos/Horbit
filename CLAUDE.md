@@ -23,3 +23,16 @@ Usa siempre el MCP de **context7** para consultar la documentación vigente de A
 
 Antes de responder sobre decisiones previas, trabajo ya hecho o por qué algo es como es, usa el skill `mempalace-recall` (busca en el palacio en vez de adivinar). Requiere el servidor `mempalace-mcp`; si no está conectado, dilo y no respondas de memoria del modelo. Para configurar o minar el palacio usa el skill `mempalace`.
 <!-- setup-web:end -->
+
+## Producción (Horbit está en línea: horbit.digital)
+
+Un push a `main` despliega solo: el frontend en Cloudflare Pages (sin esperar al CI) y el backend en Render (solo si pasa el CI). Antes de tocar nada que llegue a producción, aplica la lista de `docs/deployment.md` sección 0.5. Lo esencial:
+
+- **Migraciones de Alembic:** se ejecutan al arrancar sobre datos reales y no tienen marcha atrás. Solo aditivas en un paso; borrar o renombrar, en dos pasos. Avisa al usuario y pídele lanzar el workflow `backup` antes de una migración riesgosa.
+- **Frontend y backend se despliegan por separado:** mantén la API compatible hacia atrás.
+- **Variables de entorno nuevas:** también en `render.yaml` y en `docs/deployment.md`; el valor lo pone el usuario en Render.
+- **Prueba en local antes del push:** `pytest`, `ruff`, `mypy` y `astro check`.
+- **Textos legales** (`privacidad.astro`, `terminos.astro`): no los cambies sin que el usuario lo pida; un cambio sustancial exige avisar a los usuarios.
+- **Prefiere una rama y un pull request** frente a push directo a `main` en cambios de riesgo.
+- **Nunca hagas commit** de `.mcp.json`, `.agents/`, `skills-lock.json` ni `.env.example`, ni de claves o contraseñas. El repositorio es público.
+- Commit y push solo cuando el usuario lo pida.

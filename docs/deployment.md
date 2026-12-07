@@ -228,6 +228,25 @@ Da 64 caracteres (mínimo exigido: 32). Guárdalo; lo pegarás en Render (c) y e
 
 ---
 
+### 0.5 Hacer cambios en producción: qué tener en cuenta
+
+Un `push` a `main` actualiza la web, pero cada pieza se despliega a su manera:
+
+- **Frontend (Cloudflare Pages):** compila y publica solo en 1-2 minutos, sin esperar a las pruebas. Si la compilación falla, sigue publicado el sitio anterior.
+- **Backend (Render):** `autoDeployTrigger: checksPass` en `render.yaml`: solo despliega si pasa el CI. Si una prueba falla, el servicio sigue con la versión anterior. Tarda unos 3-5 minutos entre CI y Render.
+
+Cuidados:
+
+1. **Migraciones (lo más delicado).** Al arrancar, el contenedor ejecuta `alembic upgrade head` antes de `uvicorn`, sobre los **datos reales** y sin marcha atrás automática. Las migraciones aditivas (columna nueva con valor por defecto o nula, tabla nueva) son seguras. Borrar o renombrar columnas o cambiar tipos puede perder datos o romper la versión anterior: hazlo en dos pasos (primero añadir y usar lo nuevo, después retirar lo viejo). Antes de una migración riesgosa, lanza a mano el workflow `backup`. El CI valida las migraciones con una base vacía, así que una migración puede pasar las pruebas y fallar con datos reales.
+2. **Frontend y backend no se despliegan a la vez.** Si cambias un endpoint y la pantalla que lo usa en el mismo commit, durante unos minutos puede haber un desajuste. Mantén la API compatible hacia atrás: añade el endpoint nuevo primero y retira el viejo después.
+3. **Cada despliegue reinicia el servicio**, y Render gratis duerme tras inactividad (la primera petición tarda ~50 s). Las sesiones y los datos no se pierden, pero quien esté conectado puede ver un error breve.
+4. **Variables de entorno.** Cambiarlas en Render redespliega, pero no pasan por Git: si añades una variable nueva, también va en `render.yaml` y en esta guía, o el siguiente cambio la olvidará. Las claves de las copias (`NEON_BACKUP_URL`) se cambian por la web de GitHub, no con `gh` sin terminal.
+5. **Prueba en local antes del push:** las pruebas del backend (`pytest`, `ruff`, `mypy`) y `astro check` en el frontend. Es más rápido que esperar a que falle el CI.
+6. **Textos legales** (privacidad y términos): cada cambio altera lo que aceptan los usuarios. Si es sustancial, hay que avisarles antes, como dice la sección 11 de la política.
+7. **Trabaja en una rama y abre un pull request:** el CI corre sin desplegar, y Cloudflare Pages genera una vista previa del frontend. Haz merge a `main` cuando esté bien.
+
+Si algo sale mal: en Render, **Rollback** a un despliegue anterior (no deshace migraciones), o `git revert` y push. Sentry avisa por correo de los errores nuevos del backend.
+
 ## 1. Desplegar con Docker (alternativa: VPS)
 
 ### 1.1 Arquitectura obligatoria: mismo origen
