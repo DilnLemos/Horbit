@@ -6,7 +6,30 @@ from pydantic_core import PydanticCustomError
 from app.core.schemas import RequestModel, ResponseModel
 from app.modules.auth.legal import TERMS_REQUIRED_MESSAGE
 
-Password = Annotated[str, Field(min_length=8, max_length=128)]
+
+def password_policy_issues(value: str) -> list[str]:
+    """Qué le falta a una contraseña nueva (las mismas reglas que el formulario del frontend)."""
+    checks = (
+        ("una mayúscula", any(c.isupper() for c in value)),
+        ("una minúscula", any(c.islower() for c in value)),
+        ("un número", any(c.isdecimal() for c in value)),
+        ("un símbolo", any(not c.isalnum() and not c.isspace() for c in value)),
+    )
+    return [label for label, ok in checks if not ok]
+
+
+def _check_password_policy(value: str) -> str:
+    missing = password_policy_issues(value)
+    if missing:
+        joined = missing[0] if len(missing) == 1 else ", ".join(missing[:-1]) + " y " + missing[-1]
+        raise ValueError(f"La contraseña debe incluir {joined}.")
+    return value
+
+
+# Solo para contraseñas NUEVAS; login y confirmaciones no la usan (cuentas con claves antiguas).
+Password = Annotated[
+    str, Field(min_length=8, max_length=128), AfterValidator(_check_password_policy)
+]
 
 
 def _normalize_email(value: str) -> str:

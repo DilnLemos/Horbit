@@ -170,12 +170,12 @@ def test_reset_password_flow(
     token = _reset_token(outbox)
 
     res = client.post(
-        f"{API}/auth/password/reset", json={"token": token, "password": "nueva-clave-2026"}
+        f"{API}/auth/password/reset", json={"token": token, "password": "Nueva-clave-2026"}
     )
     assert res.status_code == 204
     assert client.get(f"{API}/auth/me").status_code == 401  # sesiones revocadas
     again = client.post(
-        f"{API}/auth/password/reset", json={"token": token, "password": "otra-clave-2026"}
+        f"{API}/auth/password/reset", json={"token": token, "password": "Otra-clave-2026"}
     )
     assert again.status_code == 422 and error_code(again) == "invalid_reset_token"
 
@@ -188,7 +188,7 @@ def test_reset_password_flow(
     )
     assert (
         fresh.post(
-            f"{API}/auth/login", json={"email": "laura@horbit.co", "password": "nueva-clave-2026"}
+            f"{API}/auth/login", json={"email": "laura@horbit.co", "password": "Nueva-clave-2026"}
         ).status_code
         == 200
     )
@@ -199,7 +199,7 @@ def test_reset_with_invalid_or_expired_token(
 ) -> None:  # AC-AUTH-11
     res = client.post(
         f"{API}/auth/password/reset",
-        json={"token": "inventado-1234567890", "password": "nueva-clave-2026"},
+        json={"token": "inventado-1234567890", "password": "Nueva-clave-2026"},
     )
     assert res.status_code == 422
     register(client, "laura@horbit.co", "Laura")
@@ -211,7 +211,7 @@ def test_reset_with_invalid_or_expired_token(
         db.commit()
     res = client.post(
         f"{API}/auth/password/reset",
-        json={"token": _reset_token(outbox), "password": "nueva-clave-2026"},
+        json={"token": _reset_token(outbox), "password": "Nueva-clave-2026"},
     )
     assert res.status_code == 422 and error_code(res) == "invalid_reset_token"
 
@@ -222,7 +222,7 @@ def test_only_latest_reset_token_is_valid(client: TestClient, outbox: list[dict[
     first = _reset_token(outbox)
     client.post(f"{API}/auth/password/forgot", json={"email": "laura@horbit.co"})
     res = client.post(
-        f"{API}/auth/password/reset", json={"token": first, "password": "nueva-clave-2026"}
+        f"{API}/auth/password/reset", json={"token": first, "password": "Nueva-clave-2026"}
     )
     assert res.status_code == 422
 
@@ -232,12 +232,12 @@ def test_change_password(user_client: TestClient) -> None:  # AC-AUTH-12
     other_device.post(f"{API}/auth/login", json={"email": "laura@horbit.co", "password": PASSWORD})
     wrong = user_client.post(
         f"{API}/auth/password/change",
-        json={"current_password": "equivocada-1", "new_password": "nueva-clave-2026"},
+        json={"current_password": "equivocada-1", "new_password": "Nueva-clave-2026"},
     )
     assert wrong.status_code == 422 and error_code(wrong) == "invalid_current_password"
     ok = user_client.post(
         f"{API}/auth/password/change",
-        json={"current_password": PASSWORD, "new_password": "nueva-clave-2026"},
+        json={"current_password": PASSWORD, "new_password": "Nueva-clave-2026"},
     )
     assert ok.status_code == 204
     assert user_client.get(f"{API}/auth/me").status_code == 200  # la sesión actual sigue
@@ -346,3 +346,88 @@ def test_production_requires_a_long_proxy_secret() -> None:  # H-01
         with pytest.raises(ValidationError, match="PROXY_SECRET"):
             Settings(environment="production", proxy_secret=secret)
     assert Settings(environment="production", proxy_secret=PROXY_SECRET).is_production
+
+
+# --- Política de contraseñas nuevas ------------------------------------------------------------
+WEAK_CASES = [
+    ("orbita-segura-2026", "La contraseña debe incluir una mayúscula."),
+    ("ORBITA-SEGURA-2026", "La contraseña debe incluir una minúscula."),
+    ("Orbita-segura-dos", "La contraseña debe incluir un número."),
+    ("Orbita segura 2026", "La contraseña debe incluir un símbolo."),
+    ("orbita-segura-dos", "La contraseña debe incluir una mayúscula y un número."),
+    ("orbitasegura", "La contraseña debe incluir una mayúscula, un número y un símbolo."),
+    ("12345678", "La contraseña debe incluir una mayúscula, una minúscula y un símbolo."),
+]
+
+
+def _password_detail(res: object, field: str) -> str:
+    details = res.json()["error"]["details"]  # type: ignore[attr-defined]
+    return next(d["message"] for d in details if d["field"] == field)
+
+
+@pytest.mark.parametrize(("password", "message"), WEAK_CASES)
+def test_register_rejects_weak_passwords(client: TestClient, password: str, message: str) -> None:
+    res = client.post(
+        f"{API}/auth/register",
+        json={
+            "email": "laura@horbit.co",
+            "password": password,
+            "full_name": "Laura",
+            "accept_terms": True,
+        },
+    )
+    assert res.status_code == 422
+    assert _password_detail(res, "password") == message
+
+
+def test_short_password_keeps_length_message(client: TestClient) -> None:
+    res = client.post(
+        f"{API}/auth/register",
+        json={"email": "a@horbit.co", "password": "Ab1-", "full_name": "A", "accept_terms": True},
+    )
+    assert res.status_code == 422
+    assert _password_detail(res, "password") == "Debe tener al menos 8 caracteres."
+
+
+def test_register_accepts_unicode_compliant_password(client: TestClient) -> None:
+    assert register(client, "nandu@horbit.co", "Ñandú", password="Ñandú-2026")["email"]
+
+
+def test_reset_and_change_enforce_password_policy(
+    client: TestClient, outbox: list[dict[str, str]]
+) -> None:
+    register(client, "laura@horbit.co", "Laura")
+    client.post(f"{API}/auth/password/forgot", json={"email": "laura@horbit.co"})
+    res = client.post(
+        f"{API}/auth/password/reset",
+        json={"token": _reset_token(outbox), "password": "sin-mayuscula-1"},
+    )
+    assert res.status_code == 422
+    assert _password_detail(res, "password") == "La contraseña debe incluir una mayúscula."
+
+    change = client.post(
+        f"{API}/auth/password/change",
+        json={"current_password": PASSWORD, "new_password": "SinNumero-aqui"},
+    )
+    assert change.status_code == 422
+    assert _password_detail(change, "new_password") == "La contraseña debe incluir un número."
+
+
+def test_login_still_accepts_old_weak_password(client: TestClient) -> None:
+    from app.core.security import hash_password
+    from app.modules.auth.schemas import LoginIn
+
+    weak = "clave-vieja"
+    with SessionLocal() as db:
+        db.execute(
+            text(
+                "INSERT INTO users (id, email, password_hash, full_name, default_hourly_rate,"
+                " currency, timezone, preferences) VALUES (gen_random_uuid(), 'vieja@horbit.co',"
+                " :h, 'Vieja', 0, 'COP', 'America/Bogota', '{}')"
+            ),
+            {"h": hash_password(weak)},
+        )
+        db.commit()
+    assert LoginIn(email="vieja@horbit.co", password=weak).password == weak
+    res = client.post(f"{API}/auth/login", json={"email": "vieja@horbit.co", "password": weak})
+    assert res.status_code == 200, res.text

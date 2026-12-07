@@ -1,7 +1,9 @@
-import { useState, type SubmitEvent, type ReactNode } from 'react';
+import { useState, type ChangeEvent, type SubmitEvent, type ReactNode } from 'react';
 import { z } from 'zod';
 
 import { api, ApiError, errorMessage } from '../../app/api/client';
+import { passwordMissingMessage } from '../../app/lib/password';
+import { PasswordChecklist, PasswordInput } from '../../app/ui/PasswordInput';
 
 export type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
 
@@ -20,7 +22,17 @@ interface FieldDef {
   type: string;
   autoComplete: string;
   hint?: string;
+  /** Contraseña nueva: muestra la lista de requisitos en vivo. */
+  checklist?: boolean;
 }
+
+const MISMATCH = 'Las contraseñas no coinciden.';
+const CONFIRM_FIELD: FieldDef = {
+  name: 'confirm_password',
+  label: 'Repite la contraseña',
+  type: 'password',
+  autoComplete: 'new-password',
+};
 
 const FIELDS: Record<AuthMode, FieldDef[]> = {
   login: [
@@ -41,8 +53,9 @@ const FIELDS: Record<AuthMode, FieldDef[]> = {
       label: 'Contraseña',
       type: 'password',
       autoComplete: 'new-password',
-      hint: 'Mínimo 8 caracteres.',
+      checklist: true,
     },
+    CONFIRM_FIELD,
   ],
   forgot: [{ name: 'email', label: 'Correo', type: 'email', autoComplete: 'email' }],
   reset: [
@@ -51,8 +64,9 @@ const FIELDS: Record<AuthMode, FieldDef[]> = {
       label: 'Nueva contraseña',
       type: 'password',
       autoComplete: 'new-password',
-      hint: 'Mínimo 8 caracteres.',
+      checklist: true,
     },
+    CONFIRM_FIELD,
   ],
 };
 
@@ -73,7 +87,14 @@ function validate(mode: AuthMode, values: Record<string, string>): Record<string
     errors.email = 'Escribe un correo válido.';
   if ('password' in values) {
     if (!values.password) errors.password = 'Escribe la contraseña.';
-    else if (mode !== 'login' && values.password.length < 8) errors.password = 'Usa al menos 8 caracteres.';
+    else if (mode !== 'login') {
+      const missing = passwordMissingMessage(values.password);
+      if (missing) errors.password = missing;
+    }
+  }
+  if ('confirm_password' in values) {
+    if (!values.confirm_password) errors.confirm_password = 'Repite la contraseña.';
+    else if (values.confirm_password !== values.password) errors.confirm_password = MISMATCH;
   }
   return errors;
 }
@@ -84,6 +105,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
     Object.fromEntries(fields.map((f) => [f.name, ''])),
   );
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [confirmBlurred, setConfirmBlurred] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [done, setDone] = useState<ReactNode>(null);
@@ -183,28 +205,45 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       {fields.map((f) => {
-        const error = errors[f.name];
-        const describedBy = [error ? `auth-${f.name}-error` : null, f.hint && !error ? `auth-${f.name}-hint` : null]
+        let error: string | undefined = errors[f.name];
+        if (f.name === 'confirm_password') {
+          const typed = values.confirm_password;
+          if (typed && typed === values.password) error = undefined;
+          else if (!error && confirmBlurred && typed) error = MISMATCH;
+        }
+        const describedBy = [
+          error ? `auth-${f.name}-error` : null,
+          f.hint && !error ? `auth-${f.name}-hint` : null,
+          f.checklist ? `auth-${f.name}-rules` : null,
+        ]
           .filter(Boolean)
           .join(' ');
+        const inputProps = {
+          id: `auth-${f.name}`,
+          name: f.name,
+          autoComplete: f.autoComplete,
+          value: values[f.name],
+          onChange: (e: ChangeEvent<HTMLInputElement>) => setValues((v) => ({ ...v, [f.name]: e.target.value })),
+          'aria-invalid': !!error,
+          'aria-describedby': describedBy || undefined,
+          required: true,
+        };
         return (
           <div key={f.name} className="flex flex-col gap-2">
             <label htmlFor={`auth-${f.name}`} className="text-[0.8125rem] font-medium text-ink">
               {f.label}
             </label>
-            <input
-              id={`auth-${f.name}`}
-              name={f.name}
-              type={f.type}
-              autoComplete={f.autoComplete}
-              value={values[f.name]}
-              onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
-              aria-invalid={!!error}
-              aria-describedby={describedBy || undefined}
-              className="field"
-              maxLength={f.type === 'password' ? 128 : 254}
-              required
-            />
+            {f.type === 'password' ? (
+              <PasswordInput
+                {...inputProps}
+                onBlur={f.name === 'confirm_password' ? () => setConfirmBlurred(true) : undefined}
+              />
+            ) : (
+              <input {...inputProps} type={f.type} className="field" maxLength={254} />
+            )}
+            {f.checklist && (
+              <PasswordChecklist id={`auth-${f.name}-rules`} value={values[f.name]} showErrors={!!errors[f.name]} />
+            )}
             {f.hint && !error && (
               <p id={`auth-${f.name}-hint`} className="text-[0.75rem] text-ink-2">
                 {f.hint}

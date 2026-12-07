@@ -8,7 +8,7 @@ import { expect, type APIRequestContext } from '@playwright/test';
  * Con `page.request` la cookie de sesión queda en el contexto del navegador: la página ya entra
  * con la sesión iniciada. Con el fixture `request` (contexto aparte) el navegador sigue sin sesión.
  */
-export const PASSWORD = 'horbit-e2e-2026';
+export const PASSWORD = 'Horbit-e2e-2026';
 
 export interface TestUser {
   email: string;
