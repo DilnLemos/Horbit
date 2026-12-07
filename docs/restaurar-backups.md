@@ -182,7 +182,7 @@ Estado del despliegue de la beta (dominio `horbit.digital`, correo, copias y mon
 4. **Rol de solo lectura en Neon** para las copias, en lugar de usar el rol propietario en `NEON_BACKUP_URL`.
 5. **Aviso al arrancar el backend** si falta `SMTP_PASSWORD` en producción: hoy el fallo de envío solo aparece en el log y el usuario ve éxito.
 6. **Texto legal**: revisión por un abogado, y teléfono y dirección completos en la política de privacidad. La sección 1 de privacidad todavía muestra el correo personal; se dejó como está a propósito y puede cambiarse cuando decidas.
-7. **Sentry** (opcional) para ver errores del backend: crea el proyecto y pon `SENTRY_DSN` en Render.
+7. ~~**Sentry**~~ Hecho (2026-12-07): proyecto `horbit-api` en Sentry y `SENTRY_DSN` en Render. Pendiente solo mencionar a Sentry como encargado del tratamiento en la política de privacidad (consultarlo con el abogado).
 8. **Borrar en Brevo** la clave SMTP antigua, si generaste una nueva.
 
 **Cuando haya presupuesto**

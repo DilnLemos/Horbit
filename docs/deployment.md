@@ -192,6 +192,8 @@ Da 64 caracteres (mínimo exigido: 32). Guárdalo; lo pegarás en Render (c) y e
 
 1. Crea un proyecto en <https://sentry.io> (plataforma Python/FastAPI) y copia el **DSN**.
 2. En Render, pon `SENTRY_DSN` con ese valor. Sin DSN no se envía nada.
+3. Elige solo **Error monitoring** al crear el proyecto (sin tracing, perfiles ni logs): el backend ya está configurado para no enviar datos personales. Si Sentry ofrece "configurar con tu agente de código", usa **Set up manually**: el SDK ya está integrado.
+4. Para probar, en Sentry abre el proyecto → *Client Keys* y envía un evento de prueba, o espera al primer error real. Aparecerá en *Issues*.
 
 **(j) Lista de comprobación tras desplegar**
 
