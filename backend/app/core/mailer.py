@@ -7,7 +7,7 @@ import logging
 import smtplib
 from email.message import EmailMessage
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 
 logger = logging.getLogger("horbit.mail")
 
@@ -36,3 +36,27 @@ def send_email(to: str, subject: str, text: str) -> None:
     except (OSError, smtplib.SMTPException):
         # El envío ocurre en segundo plano: se registra el fallo sin exponerlo al cliente.
         logger.exception("No se pudo enviar el correo '%s'", subject)
+
+
+def configuration_problems(settings: Settings) -> list[str]:
+    """Problemas de configuración que harían fallar el envío en producción.
+
+    El envío ocurre en segundo plano y el usuario siempre ve éxito (para no revelar qué cuentas
+    existen), así que un correo mal configurado solo se notaría al leer el log de un envío fallido.
+    Por eso se comprueba al arrancar. En desarrollo y pruebas no hay nada que avisar.
+    """
+    if not settings.is_production:
+        return []
+    problems: list[str] = []
+    if not settings.smtp_host:
+        problems.append("SMTP_HOST no está definido: no se enviará ningún correo.")
+    elif not (settings.smtp_username and settings.smtp_password):
+        problems.append(
+            "Faltan SMTP_USERNAME o SMTP_PASSWORD: el servidor SMTP rechazará los envíos "
+            "('Please authenticate first')."
+        )
+    if settings.mail_from.endswith(".local>") or "@horbit.local" in settings.mail_from:
+        problems.append(
+            "MAIL_FROM tiene el valor por defecto (horbit.local): define un remitente real."
+        )
+    return problems

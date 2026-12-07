@@ -10,6 +10,7 @@ from sqlalchemy import text
 from app.core.config import Settings, get_settings
 from app.core.db import DbSession
 from app.core.errors import register_error_handlers
+from app.core.mailer import configuration_problems
 from app.core.middleware import LIVENESS_PATH, ProxySecretMiddleware, SecurityMiddleware
 from app.modules.auth.router import router as auth_router
 from app.modules.companies.router import router as companies_router
@@ -58,6 +59,8 @@ def create_app() -> FastAPI:
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
     init_sentry(settings)
+    for problem in configuration_problems(settings):
+        logging.getLogger("horbit.mail").warning("Configuración de correo: %s", problem)
 
     docs = not settings.is_production
     app = FastAPI(

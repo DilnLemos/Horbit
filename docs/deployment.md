@@ -131,7 +131,14 @@ Da 64 caracteres (mínimo exigido: 32). Guárdalo; lo pegarás en Render (c) y e
 2. Guarda `horbit-backup-key.txt` **fuera de línea y en al menos dos sitios** (gestor de contraseñas y un USB cifrado). Sin esa clave privada las copias no se pueden abrir. **Nunca** la subas a GitHub, Render ni Cloudflare.
 3. En GitHub: **Settings → Secrets and variables → Actions**.
    - Pestaña **Variables → New repository variable**: `BACKUP_AGE_RECIPIENT` = la clave pública `age1...`.
-   - Pestaña **Secrets → New repository secret**: `NEON_BACKUP_URL` = la cadena **directa** `postgresql://USUARIO:CLAVE@ep-xxxx...neon.tech/neondb?sslmode=require` (sin `+psycopg`, sin `-pooler`). Mejor aún: crea en Neon un rol dedicado de solo lectura para las copias. Crea el secreto desde la web de GitHub: `gh secret set` ejecutado sin terminal interactiva (por ejemplo con `!` en Claude Code) guarda un secreto **vacío** y el workflow falla con "Falta el secreto NEON_BACKUP_URL".
+   - Pestaña **Secrets → New repository secret**: `NEON_BACKUP_URL` = la cadena **directa** `postgresql://USUARIO:CLAVE@ep-xxxx...neon.tech/neondb?sslmode=require` (sin `+psycopg`, sin `-pooler`). Mejor aún, usa un rol dedicado de solo lectura para las copias. **No lo crees con el botón de la consola de Neon** (esos roles heredan `neon_superuser`); créalo en **SQL Editor** sobre la base de datos de producción:
+
+   ```sql
+   CREATE ROLE horbit_backup WITH LOGIN PASSWORD 'una-clave-larga-solo-letras-y-numeros';
+   GRANT pg_read_all_data TO horbit_backup;
+   ```
+
+   La cadena de conexión se arma a mano (Neon no muestra la contraseña de los roles creados por SQL): `postgresql://horbit_backup:CLAVE@HOST_DIRECTO/NOMBRE_BD?sslmode=require`, con el host de **Connect** sin *Connection pooling*. Crea el secreto desde la web de GitHub: `gh secret set` ejecutado sin terminal interactiva (por ejemplo con `!` en Claude Code) guarda un secreto **vacío** y el workflow falla con "Falta el secreto NEON_BACKUP_URL".
 4. **Actions → backup → Run workflow** (rama `main`). Debe terminar en verde y dejar un artefacto `horbit-AAAAMMDD-HHMM` con un archivo `.dump.age`.
 5. Programación: cada día a las 08:15 UTC (03:15 en Bogotá). Retención: 30 días. El workflow nunca sube ni imprime el volcado en claro (lo escribe en un directorio temporal, lo valida con `pg_restore --list`, lo cifra y lo borra).
 
