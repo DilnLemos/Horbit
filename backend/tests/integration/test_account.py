@@ -167,7 +167,7 @@ def test_delete_account_shares_limit_with_password_change(user_client: TestClien
     for _ in range(10):
         res = user_client.post(
             f"{API}/auth/password/change",
-            json={"current_password": "equivocada-1", "new_password": "nueva-clave-2026"},
+            json={"current_password": "equivocada-1", "new_password": "Nueva-clave-2026"},
         )
         assert res.status_code == 422
     blocked = user_client.request("DELETE", f"{API}/me", json={"password": PASSWORD})

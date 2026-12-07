@@ -117,7 +117,7 @@ def test_login_failures_per_email_and_ip_are_limited(user_client: TestClient) ->
 
 
 def test_change_password_is_rate_limited(user_client: TestClient) -> None:
-    payload = {"current_password": "incorrecta-123", "new_password": "nueva-clave-2026"}
+    payload = {"current_password": "incorrecta-123", "new_password": "Nueva-clave-2026"}
     codes = [
         user_client.post(f"{API}/auth/password/change", json=payload).status_code for _ in range(11)
     ]
@@ -144,7 +144,7 @@ def test_reset_token_is_single_use_under_concurrency(
 
     def attempt(i: int) -> int:
         res = TestClient(app).post(
-            f"{API}/auth/password/reset", json={"token": token, "password": f"nueva-clave-{i}0"}
+            f"{API}/auth/password/reset", json={"token": token, "password": f"Nueva-clave-{i}0"}
         )
         return res.status_code
 
@@ -206,7 +206,7 @@ def test_invalid_email_message_is_in_spanish(client: TestClient) -> None:
         f"{API}/auth/register",
         json={
             "email": "ana@example.test",
-            "password": "una-clave-larga",
+            "password": "Una-clave-larga-1",
             "full_name": "Ana",
             "accept_terms": True,
         },

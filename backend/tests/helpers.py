@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from fastapi.testclient import TestClient
 
 BOGOTA = ZoneInfo("America/Bogota")
-PASSWORD = "orbita-segura-2026"
+PASSWORD = "Orbita-segura-2026"
 API = "/api/v1"
 
 

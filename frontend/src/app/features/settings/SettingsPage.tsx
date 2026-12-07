@@ -9,10 +9,12 @@ import { useChangePassword, useDeleteAccount, useExportData, useLogout, useUpdat
 import { CURRENCIES, type CalendarView, type Currency, type TimeFormat } from '../../api/types';
 import { applyApiErrors, useDocumentTitle } from '../../lib/forms';
 import { moneyToInput, parseMoneyInput } from '../../lib/money';
+import { newPasswordSchema } from '../../lib/password';
 import { useUser } from '../../session';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/Dialog';
 import { Field, FormError, Input, Select } from '../../ui/Field';
+import { PasswordChecklist, PasswordInput } from '../../ui/PasswordInput';
 import { PageHeader } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
 
@@ -200,7 +202,7 @@ function ProfileForm() {
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
   const zones = useMemo(() => timezones(user.timezone), [user.timezone]);
-  const { register, handleSubmit, setError, formState, reset } = useForm<ProfileValues>({
+  const { register, handleSubmit, setError, formState, reset, watch } = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       full_name: user.full_name,
@@ -379,7 +381,7 @@ function ProfileForm() {
 const passwordSchema = z
   .object({
     current_password: z.string().min(1, 'Escribe tu contraseña actual.'),
-    new_password: z.string().min(8, 'Usa al menos 8 caracteres.').max(128, 'Máximo 128 caracteres.'),
+    new_password: newPasswordSchema,
     confirm: z.string(),
   })
   .refine((v) => v.new_password === v.confirm, { path: ['confirm'], message: 'Las contraseñas no coinciden.' });
@@ -390,7 +392,7 @@ function PasswordForm() {
   const change = useChangePassword();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, formState, reset } = useForm<PasswordValues>({
+  const { register, handleSubmit, setError, formState, reset, watch } = useForm<PasswordValues>({
     resolver: zodResolver(passwordSchema),
     defaultValues: { current_password: '', new_password: '', confirm: '' },
   });
@@ -410,19 +412,31 @@ function PasswordForm() {
   }
 
   const e = formState.errors;
+  const newPassword = watch('new_password');
+  const rulesId = useId();
   return (
-    <Section id="contrasena" title="Contraseña" description="Mínimo 8 caracteres. Cambiarla cierra tus otras sesiones.">
+    <Section id="contrasena" title="Contraseña" description="Cambiarla cierra tus otras sesiones.">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
         {/* Para que los gestores de contraseñas sepan de qué cuenta es la nueva contraseña. */}
         <input type="email" name="username" autoComplete="username" value={user.email} readOnly hidden />
         <Field label="Contraseña actual" error={e.current_password?.message} className="sm:col-span-2">
-          {(a) => <Input {...a} type="password" autoComplete="current-password" {...register('current_password')} />}
+          {(a) => <PasswordInput {...a} autoComplete="current-password" {...register('current_password')} />}
         </Field>
-        <Field label="Nueva contraseña" error={e.new_password?.message} hint="Mínimo 8 caracteres.">
-          {(a) => <Input {...a} type="password" autoComplete="new-password" {...register('new_password')} />}
+        <Field label="Nueva contraseña" error={e.new_password?.message}>
+          {(a) => (
+            <>
+              <PasswordInput
+                {...a}
+                aria-describedby={[a['aria-describedby'], rulesId].filter(Boolean).join(' ')}
+                autoComplete="new-password"
+                {...register('new_password')}
+              />
+              <PasswordChecklist id={rulesId} value={newPassword} showErrors={!!e.new_password} />
+            </>
+          )}
         </Field>
         <Field label="Repite la nueva contraseña" error={e.confirm?.message}>
-          {(a) => <Input {...a} type="password" autoComplete="new-password" {...register('confirm')} />}
+          {(a) => <PasswordInput {...a} autoComplete="new-password" {...register('confirm')} />}
         </Field>
         <div className="flex flex-col items-end gap-3 sm:col-span-2">
           <FormError message={formError} />
