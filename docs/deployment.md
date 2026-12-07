@@ -122,14 +122,16 @@ Da 64 caracteres (mínimo exigido: 32). Guárdalo; lo pegarás en Render (c) y e
 1. En tu máquina instala age (<https://github.com/FiloSottile/age>) y genera el par:
 
    ```bash
-   age-keygen -o horbit-backup-key.txt
+   age-keygen -pq=false -o horbit-backup-key.txt
    # Public key: age1....  (se imprime en pantalla)
    ```
+
+   **Usa `-pq=false`.** Desde `age` 1.3 la opción por defecto genera una clave postcuántica (`age1pq1...`, muy larga) que el `age` de `apt` en el runner de GitHub (1.2.x) no soporta: el workflow fallaría al cifrar. Con `-pq=false` obtienes la clave clásica `age1...` (62 caracteres).
 
 2. Guarda `horbit-backup-key.txt` **fuera de línea y en al menos dos sitios** (gestor de contraseñas y un USB cifrado). Sin esa clave privada las copias no se pueden abrir. **Nunca** la subas a GitHub, Render ni Cloudflare.
 3. En GitHub: **Settings → Secrets and variables → Actions**.
    - Pestaña **Variables → New repository variable**: `BACKUP_AGE_RECIPIENT` = la clave pública `age1...`.
-   - Pestaña **Secrets → New repository secret**: `NEON_BACKUP_URL` = la cadena **directa** `postgresql://USUARIO:CLAVE@ep-xxxx...neon.tech/neondb?sslmode=require` (sin `+psycopg`, sin `-pooler`). Mejor aún: crea en Neon un rol dedicado de solo lectura para las copias.
+   - Pestaña **Secrets → New repository secret**: `NEON_BACKUP_URL` = la cadena **directa** `postgresql://USUARIO:CLAVE@ep-xxxx...neon.tech/neondb?sslmode=require` (sin `+psycopg`, sin `-pooler`). Mejor aún: crea en Neon un rol dedicado de solo lectura para las copias. Crea el secreto desde la web de GitHub: `gh secret set` ejecutado sin terminal interactiva (por ejemplo con `!` en Claude Code) guarda un secreto **vacío** y el workflow falla con "Falta el secreto NEON_BACKUP_URL".
 4. **Actions → backup → Run workflow** (rama `main`). Debe terminar en verde y dejar un artefacto `horbit-AAAAMMDD-HHMM` con un archivo `.dump.age`.
 5. Programación: cada día a las 08:15 UTC (03:15 en Bogotá). Retención: 30 días. El workflow nunca sube ni imprime el volcado en claro (lo escribe en un directorio temporal, lo valida con `pg_restore --list`, lo cifra y lo borra).
 
@@ -137,7 +139,15 @@ Da 64 caracteres (mínimo exigido: 32). Guárdalo; lo pegarás en Render (c) y e
 
 **(g) Simulacro de restauración** (hazlo una vez ahora y luego cada trimestre)
 
-1. En **Actions → backup**, abre una ejecución y descarga el artefacto (archivo `.dump.age`).
+1. Descarga el artefacto (archivo `.dump.age`). El workflow lo sube **sin comprimir** (`archive: false`), así que `gh run download` falla con `zip: not a valid zip file`. Opciones:
+   - En la web: **Actions → backup →** ejecución **→ Artifacts**, y pulsa el nombre del artefacto.
+   - Con `gh`: obtén el id y baja el archivo tal cual (no es un zip a pesar de la ruta):
+
+     ```bash
+     RUN=$(gh run list -R DilnLemos/Horbit --workflow backup.yml -L 1 --json databaseId -q '.[0].databaseId')
+     AID=$(gh api repos/DilnLemos/Horbit/actions/runs/$RUN/artifacts -q '.artifacts[0].id')
+     gh api repos/DilnLemos/Horbit/actions/artifacts/$AID/zip > horbit.dump.age
+     ```
 2. Descifra con tu clave privada:
 
    ```bash
