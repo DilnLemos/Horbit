@@ -27,11 +27,11 @@ function seeded(seed: number) {
 
 const TINTS = ['255,255,255', '255,255,255', '255,255,255', '214,222,255', '255,214,236'];
 
-function paintStars(canvas: HTMLCanvasElement, density: number) {
-  const rect = canvas.getBoundingClientRect();
+/** Recibe el tamaño ya medido (ResizeObserver): no lee el layout, así que no fuerza un reflow. */
+function paintStars(canvas: HTMLCanvasElement, density: number, width: number, height: number) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.max(1, Math.round(rect.width));
-  const h = Math.max(1, Math.round(rect.height));
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
   canvas.width = w * dpr;
   canvas.height = h * dpr;
   const ctx = canvas.getContext('2d');
@@ -83,14 +83,17 @@ export function mountUniverse(root: HTMLElement, options: UniverseOptions = {}):
   const canvas = root.querySelector<HTMLCanvasElement>('canvas');
   const rand = Math.random;
 
+  // El ResizeObserver avisa una vez al empezar (tras el primer layout) y en cada cambio de tamaño,
+  // con el tamaño ya calculado: pinta sin getBoundingClientRect ni reflow forzado.
   let raf = 0;
-  const repaint = () => {
+  let size = { width: 0, height: 0 };
+  const resizeObserver = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    size = { width, height };
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => canvas && paintStars(canvas, density));
-  };
-  repaint();
-  const resizeObserver = new ResizeObserver(repaint);
-  resizeObserver.observe(root);
+    raf = requestAnimationFrame(() => canvas && paintStars(canvas, density, width, height));
+  });
+  if (canvas) resizeObserver.observe(canvas);
 
   if (!root.querySelector('.twinkle')) placeTwinkles(root, twinkles);
 
@@ -106,7 +109,7 @@ export function mountUniverse(root: HTMLElement, options: UniverseOptions = {}):
 
   function launch() {
     if (motionOff() || document.hidden || !visible || alive >= 2) return;
-    const { width, height } = root.getBoundingClientRect();
+    const { width, height } = size; // el lienzo ocupa todo el fondo (inset: 0)
     if (width < 1 || height < 1) return;
     const meteor = document.createElement('span');
     meteor.className = 'meteor';

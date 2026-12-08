@@ -1,21 +1,20 @@
-import { gsap } from 'gsap';
-import CustomEase from 'gsap/CustomEase';
-import ScrollTrigger from 'gsap/ScrollTrigger';
+/**
+ * Arranque de la landing: solo lo imprescindible y sin dependencias (cabe en línea en el HTML).
+ * El movimiento con scroll (GSAP + ScrollTrigger, ~50 KB) vive en `landing-motion.ts` y se pide
+ * cuando hace falta: al primer gesto de scroll o teclado, o si la hoja ya asoma en pantalla.
+ * Así no compite con el primer pintado, las fuentes ni el LCP.
+ */
 
-import { motionPaused } from './universe';
-
-gsap.registerPlugin(ScrollTrigger, CustomEase);
-
-/** Mismas curvas que --ease-out-expo y --ease-in-out del sistema de diseño. */
-const OUT = CustomEase.create('horbit-out', 'M0,0 C0.22,1 0.36,1 1,1');
-const IN_OUT = CustomEase.create('horbit-in-out', 'M0,0 C0.77,0 0.175,1 1,1');
+const REDUCE = '(prefers-reduced-motion: reduce)';
+/** Mismo atributo que fija «Pausar animación» (MotionToggle / Base.astro). */
+const motionPaused = () => document.documentElement.hasAttribute('data-motion-paused');
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** El cronómetro de la tarjeta «En marcha» cuenta de verdad (no con movimiento reducido ni en pausa). */
-function startClock(reduce: boolean): () => void {
+function startClock(): () => void {
   const clock = document.querySelector<HTMLElement>('[data-clock]');
-  if (!clock || reduce) return () => undefined;
+  if (!clock) return () => undefined;
   const [h, m, s] = (clock.textContent ?? '00:00:00').split(':').map(Number);
   let seconds = h * 3600 + m * 60 + s;
   const id = window.setInterval(() => {
@@ -26,111 +25,6 @@ function startClock(reduce: boolean): () => void {
   return () => window.clearInterval(id);
 }
 
-/** La marquesina corre lineal y acelera un poco con la velocidad del scroll. */
-function marqueeVelocity(): () => void {
-  const animation = document.querySelector<HTMLElement>('[data-marquee] .marquee-track')?.getAnimations()[0];
-  if (!animation) return () => undefined;
-  const state = { rate: 1 };
-  const toRate = gsap.quickTo(state, 'rate', {
-    duration: 0.6,
-    ease: 'power3.out',
-    onUpdate: () => {
-      animation.playbackRate = state.rate;
-    },
-  });
-  ScrollTrigger.create({
-    start: 0,
-    end: 'max',
-    onUpdate: (self) => toRate(1 + gsap.utils.clamp(0, 3, Math.abs(self.getVelocity()) / 900)),
-  });
-  const settle = () => toRate(1);
-  ScrollTrigger.addEventListener('scrollEnd', settle);
-  return () => {
-    ScrollTrigger.removeEventListener('scrollEnd', settle);
-    animation.playbackRate = 1;
-  };
-}
-
-/** La hoja de papel sube sobre el espacio; la captura del producto llega a su tamaño. */
-function sheetRise(): void {
-  const sheet = document.querySelector<HTMLElement>('[data-sheet]');
-  const shot = document.querySelector<HTMLElement>('[data-shot]');
-  if (sheet) {
-    gsap.fromTo(
-      sheet,
-      { y: 120 },
-      { y: 0, ease: 'none', scrollTrigger: { trigger: sheet, start: 'top bottom', end: 'top 35%', scrub: 0.6 } },
-    );
-  }
-  if (shot) {
-    gsap.fromTo(
-      shot,
-      { scale: 0.96, transformOrigin: '50% 0%' },
-      { scale: 1, ease: 'none', scrollTrigger: { trigger: shot, start: 'top bottom', end: 'top 45%', scrub: 0.6 } },
-    );
-  }
-}
-
-/** Los tres pasos se apilan como páginas: cada tarjeta llega un poco después que la anterior. */
-function stepsStack(): void {
-  const section = document.querySelector<HTMLElement>('[data-steps]');
-  const cards = section?.querySelectorAll<HTMLElement>('[data-step]');
-  if (!section || !cards?.length) return;
-  const timeline = gsap.timeline({
-    scrollTrigger: { trigger: section.querySelector('ol'), start: 'top 95%', end: 'top 35%', scrub: 0.6 },
-  });
-  cards.forEach((card, i) => {
-    timeline.fromTo(card, { y: 90 + i * 60, scale: 0.94 }, { y: 0, scale: 1, ease: 'none', duration: 1 }, i * 0.25);
-  });
-}
-
-/** La cuenta de cobro se endereza y su sombra de tinta se desplaza (transform directo en cada hoja). */
-function documentStraighten(): void {
-  const section = document.querySelector<HTMLElement>('[data-doc-section]');
-  const doc = section?.querySelector<HTMLElement>('[data-doc]');
-  const back = section?.querySelector<HTMLElement>('[data-doc-back]');
-  if (!section || !doc || !back) return;
-  const scrollTrigger = { trigger: doc, start: 'top 90%', end: 'center 45%', scrub: 0.6 };
-  gsap.fromTo(doc, { rotation: -2 }, { rotation: 0, ease: 'none', scrollTrigger });
-  gsap.fromTo(
-    back,
-    // x/y a 0: GSAP lee el translate(%) inline como píxeles; el desplazamiento va solo en xPercent/yPercent.
-    { x: 0, y: 0, xPercent: 7, yPercent: 16, rotation: 4 },
-    { xPercent: 3, yPercent: 5, rotation: 1.5, ease: 'none', scrollTrigger },
-  );
-}
-
-/** Títulos de sección: suben y aparecen una vez. */
-function revealHeadings(): void {
-  const items = gsap.utils.toArray<HTMLElement>('.reveal-up');
-  gsap.set(items, { opacity: 0, y: 24 });
-  ScrollTrigger.batch(items, {
-    start: 'top 88%',
-    once: true,
-    onEnter: (batch) =>
-      gsap.to(batch, { opacity: 1, y: 0, duration: 0.6, ease: OUT, stagger: 0.06, clearProps: 'transform' }),
-  });
-}
-
-/** El lema del cierre se revela por líneas, una vez. */
-function closingLines(): void {
-  const lines = gsap.utils.toArray<HTMLElement>('.closing-line');
-  if (!lines.length) return;
-  gsap.fromTo(
-    lines,
-    { clipPath: 'inset(0% 0% 100% 0%)', y: '0.3em' },
-    {
-      clipPath: 'inset(-30% -10% -30% -10%)',
-      y: 0,
-      duration: 0.6,
-      ease: IN_OUT,
-      stagger: 0.06,
-      clearProps: 'clipPath,transform',
-      scrollTrigger: { trigger: lines[0], start: 'top 85%', once: true },
-    },
-  );
-}
-
 /** Menú móvil (popover nativo): se cierra al elegir un destino de la página. */
 function mobileMenu(): void {
   const menu = document.getElementById('menu');
@@ -139,31 +33,48 @@ function mobileMenu(): void {
     .forEach((link) => link.addEventListener('click', () => menu.hidePopover()));
 }
 
+const INTENT_EVENTS = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+/** Llama a `load` una sola vez: al primer gesto o cuando la hoja de papel está a punto de verse. */
+function onFirstIntent(load: () => void): void {
+  let done = false;
+  let io: IntersectionObserver | undefined;
+  const go = () => {
+    if (done) return;
+    done = true;
+    INTENT_EVENTS.forEach((type) => window.removeEventListener(type, go));
+    io?.disconnect();
+    load();
+  };
+  INTENT_EVENTS.forEach((type) => window.addEventListener(type, go, { passive: true }));
+  const sheet = document.querySelector('[data-sheet]');
+  if (sheet) {
+    io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && go(), {
+      rootMargin: '0px 0px 20% 0px',
+    });
+    io.observe(sheet);
+  }
+}
+
 export function initLanding(): void {
   mobileMenu();
-  const mm = gsap.matchMedia();
-  mm.add(
-    {
-      motion: '(prefers-reduced-motion: no-preference)',
-      reduce: '(prefers-reduced-motion: reduce)',
-      wide: '(min-width: 1024px)',
-    },
-    (context) => {
-      const { reduce, wide } = context.conditions as { reduce: boolean; wide: boolean };
-      const stopClock = startClock(reduce);
-      let stopMarquee = () => undefined as void;
-      if (!reduce) {
-        stopMarquee = marqueeVelocity();
-        sheetRise();
-        documentStraighten();
-        revealHeadings();
-        closingLines();
-        if (wide) stepsStack();
-      }
-      return () => {
-        stopClock();
-        stopMarquee();
-      };
-    },
-  );
+
+  const reduce = window.matchMedia(REDUCE);
+  let stopClock = reduce.matches ? () => undefined : startClock();
+
+  let motionRequested = false;
+  const requestMotion = () => {
+    if (motionRequested) return;
+    motionRequested = true;
+    onFirstIntent(() => {
+      import('./landing-motion').then((m) => m.initMotion());
+    });
+  };
+  // Con movimiento reducido no se descarga GSAP; si la preferencia cambia, se arma entonces.
+  if (!reduce.matches) requestMotion();
+  reduce.addEventListener('change', (event) => {
+    stopClock();
+    stopClock = event.matches ? () => undefined : startClock();
+    if (!event.matches) requestMotion();
+  });
 }

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Horbit OG</title>
+<style>
+@font-face{font-family:'BSD';src:url('../../node_modules/@fontsource-variable/big-shoulders-display/files/big-shoulders-display-latin-wght-normal.woff2') format('woff2');font-weight:100 900}
+@font-face{font-family:'Geist';src:url('../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');font-weight:100 900}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1200px;height:630px;overflow:hidden;background:#07070b}
+.c{position:relative;width:1200px;height:630px;overflow:hidden;color:#f5f5f7;font-family:'Geist',sans-serif;
+background:
+ radial-gradient(ellipse 560px 420px at 1010px 90px,rgba(150,30,100,.55),transparent 70%),
+ radial-gradient(ellipse 700px 520px at 780px 640px,rgba(50,40,170,.6),transparent 70%),
+ radial-gradient(ellipse 500px 400px at 0 620px,rgba(40,30,110,.35),transparent 70%),#07070b}
+svg.o{position:absolute;inset:0}
+.logo{position:absolute;left:64px;top:56px;display:flex;align-items:center;gap:12px}
+.logo span{font:800 34px/1 'BSD';letter-spacing:.06em}
+h1{position:absolute;left:64px;top:124px;font:800 106px/.92 'BSD';text-transform:uppercase;letter-spacing:.005em;width:640px}
+.sub{position:absolute;left:64px;top:432px;width:540px;font-size:25px;line-height:1.4;color:#b4b5c2}
+.dom{position:absolute;left:64px;bottom:52px;display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;color:#f5f5f7;letter-spacing:.02em}
+.dom i{width:10px;height:10px;border-radius:50%;background:#ff5a1f}
+.chip{position:absolute;background:#fff;color:#0d0d12;font:600 17px 'Geist';padding:7px 14px;border-radius:99px;white-space:nowrap}
+.chip b{font-weight:400;color:#636574}
+</style></head><body><div class="c">
+<svg class="o" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+<defs><radialGradient id="g"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".45"/><stop offset=".6" stop-color="#FF5A1F" stop-opacity=".1"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient>
+<radialGradient id="s1" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<g fill="#fff">
+<circle cx="640" cy="60" r="1.5" opacity=".6"/><circle cx="760" cy="40" r="1" opacity=".5"/><circle cx="1130" cy="40" r="1.5" opacity=".6"/><circle cx="1170" cy="300" r="1.2" opacity=".5"/><circle cx="700" cy="590" r="1.4" opacity=".5"/><circle cx="1100" cy="600" r="1.2" opacity=".5"/><circle cx="620" cy="250" r="1" opacity=".4"/><circle cx="980" cy="30" r="1" opacity=".5"/><circle cx="1050" cy="560" r="1.5" opacity=".5"/></g>
+<g transform="translate(910 330) rotate(-20)">
+<circle r="190" fill="url(#g)"/>
+<ellipse rx="400" ry="150" stroke="#fff" stroke-opacity=".22" stroke-dasharray="3 7" stroke-width="1.5"/>
+<ellipse rx="300" ry="112" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/>
+<ellipse rx="200" ry="75" stroke="#fff" stroke-opacity=".4" stroke-width="1.5"/>
+<circle r="58" fill="#FF5A1F" stroke="#f5f5f7" stroke-width="2"/>
+<circle r="58" fill="url(#s1)"/>
+<!-- planets on rings (counter-rotated visually fine) -->
+<g><circle cx="-150" cy="-50" r="19" fill="#4fd1c5"/><circle cx="-150" cy="-50" r="19" fill="url(#s1)"/></g>
+<g><circle cx="272" cy="-47" r="25" fill="#7c8cff"/><circle cx="272" cy="-47" r="25" fill="url(#s1)"/></g>
+<g><circle cx="-60" cy="108" r="17" fill="#f6c244"/><circle cx="-60" cy="108" r="17" fill="url(#s1)"/></g>
+<g><circle cx="-330" cy="85" r="12" fill="#f687b3"/></g>
+<g><circle cx="385" cy="40" r="11" fill="#b794f4"/></g>
+</g></svg>
+<div class="logo"><svg width="40" height="40" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="7" fill="#FF5A1F" stroke="#F5F5F7" stroke-width="1.5"/><path d="M28.79 10.306c1.168 2.623-3.611 7.3-10.675 10.444-7.064 3.145-13.737 3.568-14.905.944-1.168-2.623 3.611-7.3 10.675-10.445 7.064-3.145 13.737-3.567 14.905-.943Z" stroke="#F5F5F7" stroke-width="1.6"/><circle cx="28.2" cy="10.6" r="2.4" fill="#F5F5F7"/></svg><span>HORBIT</span></div>
+<h1>Tus horas,<br>tu cuenta<br>de cobro</h1>
+<p class="sub">Registra horas por empresa y descarga la cuenta de cobro en PDF.</p>
+<div class="dom"><i></i>horbit.digital</div>
+</div></body></html>

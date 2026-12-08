@@ -7,9 +7,10 @@ import MotionToggle from '../components/space/MotionToggle.astro';
 import OrbitSystem from '../components/space/OrbitSystem.astro';
 import Universe from '../components/space/Universe.astro';
 
-const title = 'Horbit · Registro de horas y cuentas de cobro para independientes';
+// Título ≤ 60 y descripción ≤ 155 caracteres: Google los muestra completos.
+const title = 'Horbit · Registro de horas y cuentas de cobro en PDF';
 const description =
-  'Cronometra o anota tus horas por empresa, mira cuánto vale tu mes en COP, USD o EUR y descarga la cuenta de cobro en PDF. Para independientes en Colombia.';
+  'Cronometra o anota tus horas por empresa, mira cuánto vale tu mes en COP, USD o EUR y descarga tu cuenta de cobro en PDF. Para freelancers en Colombia.';
 
 const faqs = [
   {
@@ -37,6 +38,13 @@ const faqs = [
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
+    // WebSite fija el nombre del sitio que Google muestra encima del resultado.
+    {
+      '@type': 'WebSite',
+      name: 'Horbit',
+      url: new URL('/', Astro.site).href,
+      inLanguage: 'es-CO',
+    },
     {
       '@type': 'SoftwareApplication',
       name: 'Horbit',
@@ -539,9 +547,11 @@ const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
   }
 
   /* Entrada del hero, una vez al cargar (CSS: no espera a que cargue JS). */
-  /* Escritorio: una línea por frase, reveladas en escalera. Móvil: el texto fluye y se revela entero. */
+  /* El título es el LCP: se pinta visible desde el primer fotograma y solo se asienta (sube y se
+     enfoca), sin opacidad ni recorte que lo oculten. Escritorio: una línea por frase, en escalera.
+     Móvil: el texto fluye y se asienta entero. Solo transform y filter: no repinta el layout. */
   .hero-title {
-    animation: line-in 600ms var(--ease-in-out) both;
+    animation: line-settle 700ms var(--ease-out-expo) both;
   }
   @media (min-width: 1024px) {
     .hero-title {
@@ -549,7 +559,7 @@ const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
     }
     .hero-line {
       display: block;
-      animation: line-in 600ms var(--ease-in-out) both;
+      animation: line-settle 700ms var(--ease-out-expo) both;
     }
     .hero-line:nth-child(2) {
       animation-delay: 60ms;
@@ -558,28 +568,25 @@ const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
       animation-delay: 120ms;
     }
   }
-  @keyframes line-in {
+  @keyframes line-settle {
     from {
-      clip-path: inset(0 0 100% 0);
-      translate: 0 0.35em;
-    }
-    to {
-      /* Margen negativo: no recorta tildes ni descendentes. */
-      clip-path: inset(-0.3em -0.1em -0.3em -0.1em);
+      translate: 0 0.22em;
+      filter: blur(5px);
     }
   }
-  /* Segunda ola, escalonada y no uniforme: entrada, botones, lista, pausa. */
+  /* Segunda ola, escalonada y no uniforme: entrada, botones, lista, pausa. Arranca pronto para que
+     el primer pantallazo se complete enseguida. */
   .hero-fade {
-    animation: hero-fade 500ms var(--ease-out-expo) 260ms both;
+    animation: hero-fade 450ms var(--ease-out-expo) 120ms both;
   }
   .hero-fade:nth-child(3) {
-    animation-delay: 310ms;
+    animation-delay: 170ms;
   }
   .hero-fade:nth-child(4) {
-    animation-delay: 350ms;
+    animation-delay: 210ms;
   }
   .hero-fade:nth-child(5) {
-    animation-delay: 380ms;
+    animation-delay: 240ms;
   }
   @keyframes hero-fade {
     from {
@@ -623,9 +630,11 @@ const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    /* Sin desplazamiento ni recortes: el contenido solo aparece. */
+    /* Sin desplazamiento ni desenfoque: el título se queda quieto y el resto solo aparece. */
     .hero-title,
-    .hero-line,
+    .hero-line {
+      animation: none;
+    }
     .hero-fade,
     .hero-fade:nth-child(n),
     .hero-orbits .orbit-track [data-planet],

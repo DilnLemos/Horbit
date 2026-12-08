@@ -14,12 +14,19 @@ interface Props {
 
 const {
   title,
-  description = 'Horbit registra tus horas por empresa, calcula lo que vale tu tiempo y genera la cuenta de cobro en PDF. Para independientes en Colombia.',
+  description = 'Horbit registra tus horas por empresa, calcula lo que vale tu tiempo y genera la cuenta de cobro en PDF. Para freelancers en Colombia.',
   noindex = false,
   ogType = 'website',
 } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const ogImage = new URL('/og.png', Astro.site);
+// Con build.format 'file' la ruta llega como /privacidad.html o /index.html: la URL pública no lleva
+// .html ni barra final, igual que el sitemap y que lo que sirve Cloudflare Pages con 200.
+const publicPath = Astro.url.pathname.replace(/(\/index)?\.html$/, '').replace(/\/+$/, '') || '/';
+const canonical = new URL(publicPath, Astro.site);
+// La imagen se regenera con `node scripts/og/render.mjs`. Sube ?v= al cambiarla: WhatsApp, Facebook y
+// LinkedIn guardan la vista previa por URL y seguirían mostrando la anterior.
+const ogImage = new URL('/og.png?v=2', Astro.site);
+const ogImageAlt =
+  'Horbit: «Tus horas, tu cuenta de cobro». Un sistema orbital sobre fondo espacial oscuro, con planetas que representan cada empresa.';
 ---
 
 <!doctype html>
@@ -42,10 +49,15 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Horbit: registro de horas y cuentas de cobro; cada empresa es un planeta que orbita tu semana." />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
     <slot name="head" />
     <script is:inline>
       // «Pausar animación» (MotionToggle) vale para todo el sitio: se aplica antes de pintar.

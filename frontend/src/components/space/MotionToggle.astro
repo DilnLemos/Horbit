@@ -27,7 +27,10 @@ const { class: className } = Astro.props;
 </button>
 
 <script>
-  import { MOTION_EVENT, motionPaused } from '../../scripts/universe';
+  // Sin imports a propósito: así Astro lo deja en línea en el HTML (sin petición ni cadena).
+  // Mismos valores que MOTION_EVENT y motionPaused de scripts/universe.ts.
+  const MOTION_EVENT = 'horbit:motion';
+  const motionPaused = () => document.documentElement.hasAttribute('data-motion-paused');
 
   function render() {
     const paused = motionPaused();

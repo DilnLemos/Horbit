@@ -111,7 +111,16 @@ const glowId = `sun-glow-${Math.round(cx)}-${Math.round(cy)}-${rings.length}`;
 </div>
 
 <script>
-  import { pauseOrbitsWhenHidden } from '../../scripts/universe';
-
-  document.querySelectorAll<HTMLElement>('[data-orbits]').forEach((el) => pauseOrbitsWhenHidden(el));
+  // Sin imports a propósito: así Astro lo deja en línea en el HTML (sin petición ni cadena).
+  // Misma lógica que pauseOrbitsWhenHidden de scripts/universe.ts (la usa la app React).
+  const systems = document.querySelectorAll<HTMLElement>('[data-orbits]');
+  const hidden = new Set<Element>();
+  const sync = () =>
+    systems.forEach((el) => el.toggleAttribute('data-paused', document.hidden || hidden.has(el)));
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => (entry.isIntersecting ? hidden.delete(entry.target) : hidden.add(entry.target)));
+    sync();
+  });
+  systems.forEach((el) => io.observe(el));
+  document.addEventListener('visibilitychange', sync);
 </script>
