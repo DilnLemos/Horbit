@@ -11,7 +11,8 @@
  */
 @font-face {
   font-family: 'Display Fallback';
-  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'),
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'),
     local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Bold');
   font-weight: 100 900;
   size-adjust: 69%;
@@ -21,7 +22,8 @@
 }
 @font-face {
   font-family: 'Geist Fallback';
-  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Roboto'),
+  src:
+    local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Roboto'),
     local('Roboto-Regular'), local('Helvetica');
   size-adjust: 102%;
 }
