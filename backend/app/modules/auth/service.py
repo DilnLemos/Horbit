@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core import clock, mailer, security
 from app.core.config import get_settings
-from app.core.errors import Conflict, Unauthorized, field_error
+from app.core.errors import Conflict, Forbidden, Unauthorized, field_error
 from app.core.rate_limit import (
     login_failures,
     login_ip_failures,
@@ -26,6 +26,9 @@ from app.modules.users.models import DEFAULT_PREFERENCES, DEFAULT_TIMEZONE, User
 logger = logging.getLogger("horbit.auth")
 
 SESSION_TOUCH_INTERVAL = timedelta(hours=1)
+SUSPENDED_MESSAGE = (
+    "Tu cuenta está suspendida. Si crees que es un error, escríbenos a info@horbit.digital."
+)
 
 
 def _find_user_by_email(db: Session, email: str) -> User | None:
@@ -52,14 +55,16 @@ def register(db: Session, data: RegisterIn, ip: str, user_agent: str | None) -> 
     registrations.hit_and_check(f"ip:{ip}")
     if _find_user_by_email(db, data.email) is not None:
         raise Conflict("Ya existe una cuenta con este correo.", code="email_taken")
+    now = clock.now()
     user = User(
         email=data.email,
         password_hash=security.hash_password(data.password),
         full_name=data.full_name,
         timezone=DEFAULT_TIMEZONE,
         preferences=dict(DEFAULT_PREFERENCES),
-        terms_accepted_at=clock.now(),
+        terms_accepted_at=now,
         terms_version=TERMS_VERSION,
+        last_seen_at=now,
     )
     db.add(user)
     try:
@@ -84,13 +89,17 @@ def login(db: Session, data: LoginIn, ip: str, user_agent: str | None) -> tuple[
         raise Unauthorized("Correo o contraseña incorrectos.", code="invalid_credentials")
     assert user is not None
     login_failures.clear(pair)
+    # Solo tras la contraseña correcta: con una incorrecta la respuesta es la misma que para
+    # cualquier otra cuenta, así no se revela qué cuentas están suspendidas.
+    if user.suspended_at is not None:
+        raise Forbidden(SUSPENDED_MESSAGE, code="account_suspended")
     if security.needs_rehash(user.password_hash):
         user.password_hash = security.hash_password(data.password)
+    now = clock.now()
+    user.last_seen_at = now
     # Limpieza oportunista: las sesiones caducadas del usuario no sirven para nada.
     db.execute(
-        delete(AuthSession).where(
-            AuthSession.user_id == user.id, AuthSession.expires_at <= clock.now()
-        )
+        delete(AuthSession).where(AuthSession.user_id == user.id, AuthSession.expires_at <= now)
     )
     token = create_session(db, user, user_agent)
     db.commit()
@@ -105,7 +114,9 @@ def resolve_session(db: Session, token: str) -> AuthSession | None:
     if session is None or session.expires_at <= now:
         return None
     if now - session.last_seen_at >= SESSION_TOUCH_INTERVAL:
+        # El mismo toque horario actualiza la última actividad de la cuenta: sin escrituras extra.
         session.last_seen_at = now
+        session.user.last_seen_at = now
         db.commit()
     return session
 
@@ -115,12 +126,12 @@ def logout(db: Session, token: str) -> None:
     db.commit()
 
 
-def request_password_reset(db: Session, email: str, ip: str) -> tuple[str, str] | None:
-    """Crea un token de restablecimiento. Devuelve (correo, enlace) solo si la cuenta existe."""
-    password_reset_requests.hit_and_check(f"ip:{ip}", f"email:{email}")
-    user = _find_user_by_email(db, email)
-    if user is None:
-        return None
+def issue_password_reset(db: Session, user: User) -> str:
+    """Sustituye los tokens de restablecimiento del usuario por uno nuevo y devuelve el enlace.
+
+    No confirma la transacción: la confirma quien llama (el flujo público o el de administración,
+    que escribe la bitácora en la misma transacción). El enlace solo debe ir al correo.
+    """
     settings = get_settings()
     db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id == user.id))
     token = security.new_token()
@@ -131,8 +142,17 @@ def request_password_reset(db: Session, email: str, ip: str) -> tuple[str, str] 
             expires_at=clock.now() + timedelta(minutes=settings.password_reset_ttl_minutes),
         )
     )
+    return f"{settings.frontend_url.rstrip('/')}/reset-password?token={token}"
+
+
+def request_password_reset(db: Session, email: str, ip: str) -> tuple[str, str] | None:
+    """Crea un token de restablecimiento. Devuelve (correo, enlace) solo si la cuenta existe."""
+    password_reset_requests.hit_and_check(f"ip:{ip}", f"email:{email}")
+    user = _find_user_by_email(db, email)
+    if user is None:
+        return None
+    link = issue_password_reset(db, user)
     db.commit()
-    link = f"{settings.frontend_url.rstrip('/')}/reset-password?token={token}"
     return user.email, link
 
 

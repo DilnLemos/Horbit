@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Index, String, Text, text
+from sqlalchemy import CheckConstraint, Index, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -16,10 +16,18 @@ DEFAULT_PREFERENCES: dict[str, str] = {
     "calendar_view": "week",
 }
 
+# Roles (admin.spec.md). El rol es una columna: con dos valores no hace falta una tabla de permisos.
+ROLE_USER = "user"
+ROLE_ADMIN = "admin"
+ROLES = (ROLE_USER, ROLE_ADMIN)
+
 
 class User(TimestampMixin, Base):
     __tablename__ = "users"
-    __table_args__ = (Index("uq_users_email_lower", text("lower(email)"), unique=True),)
+    __table_args__ = (
+        Index("uq_users_email_lower", text("lower(email)"), unique=True),
+        CheckConstraint("role IN ('user', 'admin')", name="role"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
     email: Mapped[str] = mapped_column(String(254))
@@ -36,6 +44,15 @@ class User(TimestampMixin, Base):
     # creadas antes de la política.
     terms_accepted_at: Mapped[datetime | None]
     terms_version: Mapped[str | None] = mapped_column(Text)
+    role: Mapped[str] = mapped_column(Text, default=ROLE_USER, server_default=ROLE_USER)
+    # Cuenta suspendida por un administrador: no puede iniciar sesión ni usar sesiones abiertas.
+    suspended_at: Mapped[datetime | None]
+    # Última actividad conocida: registro, inicio de sesión o el toque horario de la sesión.
+    last_seen_at: Mapped[datetime | None]
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == ROLE_ADMIN and self.suspended_at is None
 
     @property
     def effective_preferences(self) -> dict[str, str]:

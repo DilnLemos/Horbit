@@ -6,9 +6,9 @@ from fastapi import Depends, Request, Response
 
 from app.core.config import get_settings
 from app.core.db import DbSession
-from app.core.errors import Unauthorized
+from app.core.errors import Forbidden, Unauthorized
 from app.modules.auth import service
-from app.modules.users.models import User
+from app.modules.users.models import ROLE_ADMIN, User
 
 SESSION_COOKIE = "horbit_session"
 
@@ -48,8 +48,21 @@ def get_current_user(db: DbSession, token: Annotated[str, Depends(session_token)
     session = service.resolve_session(db, token)
     if session is None:
         raise Unauthorized("Tu sesión expiró. Inicia sesión de nuevo.")
+    # Suspender borra las sesiones; esta comprobación cubre cualquier sesión que quedara.
+    if session.user.suspended_at is not None:
+        raise Unauthorized(service.SUSPENDED_MESSAGE, code="account_suspended")
     return session.user
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 SessionToken = Annotated[str, Depends(session_token)]
+
+
+def get_current_admin(user: CurrentUser) -> User:
+    """Usuario autenticado, no suspendido y con rol de administrador (admin.spec.md)."""
+    if user.role != ROLE_ADMIN:
+        raise Forbidden("Esta sección es solo para administradores.", code="admin_required")
+    return user
+
+
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]

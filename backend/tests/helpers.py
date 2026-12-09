@@ -30,6 +30,16 @@ def register(client: TestClient, email: str, name: str, password: str = PASSWORD
     return res.json()
 
 
+ADMIN_EMAIL = "admin@horbit.co"
+
+
+def make_admin(email: str) -> None:
+    """Da el rol de administrador como lo haría la persona dueña: con la CLI."""
+    from app.cli import main as cli_main  # import tardío: la app se configura en conftest
+
+    assert cli_main(["grant-admin", email]) == 0
+
+
 def create_company(
     client: TestClient, name: str = "Agencia Nébula", **extra: Any
 ) -> dict[str, Any]:

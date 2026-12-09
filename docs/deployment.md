@@ -247,6 +247,21 @@ Cuidados:
 
 Si algo sale mal: en Render, **Rollback** a un despliegue anterior (no deshace migraciones), o `git revert` y push. Sentry avisa por correo de los errores nuevos del backend.
 
+### 0.6 Panel de administración: nombrar al primer administrador
+
+La migración `0004_admin_panel` (rol, suspensión y última actividad en `users`; tabla `admin_audit_log`) es **solo aditiva**: columnas con valor por defecto o nulas y una tabla nueva, con un único `UPDATE` que rellena `last_seen_at` desde las sesiones. Aun así, lanza a mano el workflow `backup` antes de desplegarla. Tras el despliegue todas las cuentas tienen el rol `user` y nadie puede entrar al panel.
+
+Para nombrar al primer administrador, desde `backend/` en tu equipo y con la URL de Neon (la misma de `DATABASE_URL` en Render; no la guardes en ningún archivo del repositorio):
+
+```bash
+cd backend
+DATABASE_URL='postgresql+psycopg://<usuario>:<clave>@<host-neon>/<base>?sslmode=require' \
+  uv run python -m app.cli grant-admin tu-correo@dominio.co
+# Para quitar el rol: … uv run python -m app.cli revoke-admin otro-correo@dominio.co
+```
+
+La cuenta debe existir (regístrate antes en la web). El comando es idempotente y deja una entrada con autor `cli` en `admin_audit_log`. No hay variables de entorno nuevas. Los siguientes administradores se nombran desde el propio panel (`PUT /api/v1/admin/users/{id}/role`); nadie puede cambiar su propio rol. Detalle en `docs/specifications/admin.spec.md`.
+
 ## 1. Desplegar con Docker (alternativa: VPS)
 
 ### 1.1 Arquitectura obligatoria: mismo origen

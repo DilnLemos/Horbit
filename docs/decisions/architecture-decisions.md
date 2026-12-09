@@ -130,3 +130,14 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 **Decisión.** Un único tema oscuro en tinta azul (`#0B1020`), con latón (`#D9A441`) reservado a lo vivo y al dinero, y los colores de empresa como series de datos. La tipografía es una sola familia, Archivo variable (peso y ancho), con cifras tabulares. El movimiento característico es la «franja de efemérides» (semana × horas), y la geometría de órbita se repite en el logotipo, el cronómetro y la portada. Detalle en `docs/design/design-system.md`; wireframes en Figma.
 **Por qué un solo tema.** El producto se usa durante horas junto a herramientas oscuras. Un segundo tema duplica las pruebas de contraste y las capturas sin resolver ninguna necesidad documentada del usuario.
 **Consecuencias.** No hay selector de tema en Configuración. Si se añade en el futuro, los tokens ya están centralizados en `@theme`.
+
+---
+
+## ADR-015 — Panel de administración: solo metadatos, rol como columna y bitácora sin el correo del afectado
+
+**Contexto.** La beta necesita atender soporte (cuentas bloqueadas, abuso) y ver la salud del servicio. Horbit guarda datos personales y económicos de sus usuarios (Ley 1581 de 2012): un panel que mostrara su contenido ampliaría quién accede a ellos sin necesidad.
+**Decisión.**
+- **Solo metadatos.** El administrador ve identidad de la cuenta, fechas, estado, contadores y horas totales, y metadatos de las sesiones. Nunca contraseñas (ni su hash), documento, tarifas, importes, preferencias, nombres de empresas o actividades, notas, ni tokens o enlaces de restablecimiento. Los esquemas declaran cada campo y una prueba falla si aparece una clave o valor prohibido. Detalle en `docs/specifications/admin.spec.md`.
+- **Rol como columna** `users.role` (`user`|`admin`, con `CHECK`), no una tabla de roles y permisos: con dos roles basta, y se puede ampliar el `CHECK` si aparece un tercero. El primer administrador se nombra con `python -m app.cli grant-admin` (sin variables de entorno nuevas ni endpoints de arranque). Nadie puede cambiar su propio rol, así que siempre queda al menos un administrador.
+- **Bitácora `admin_audit_log`** escrita en la misma transacción que la acción. Del autor se copia el correo (solo administradores o `cli`) para que la entrada siga siendo legible; del afectado solo se guarda el id con `ON DELETE SET NULL`, sin copia del correo: quien ejerce su derecho de supresión no queda identificable en la bitácora.
+**Consecuencias.** Una entrada antigua sobre una cuenta borrada dice qué se hizo y quién, pero no a quién. Los cambios de rol desde la CLI quedan con autor `cli` (sin `actor_id`). Ver soporte sobre el contenido de una cuenta exige pedírselo a la persona usuaria (exportación de datos).
