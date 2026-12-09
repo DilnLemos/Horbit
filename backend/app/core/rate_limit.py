@@ -145,6 +145,8 @@ password_change_failures = RateLimiter(
     "password_change_failures", max_hits=10, window_seconds=FIFTEEN_MINUTES
 )
 registrations = RateLimiter("registrations", max_hits=20, window_seconds=60 * 60)
+# Acciones de administración que modifican datos, por administrador (admin.spec.md).
+admin_actions = RateLimiter("admin_actions", max_hits=120, window_seconds=60 * 60)
 
 ALL_LIMITERS = (
     login_failures,
@@ -153,4 +155,5 @@ ALL_LIMITERS = (
     password_reset_attempts,
     password_change_failures,
     registrations,
+    admin_actions,
 )

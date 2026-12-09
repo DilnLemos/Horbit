@@ -36,7 +36,7 @@ from alembic import command  # noqa: E402
 from app.core import clock, rate_limit  # noqa: E402
 from app.core.db import engine  # noqa: E402
 from app.main import app  # noqa: E402
-from tests.helpers import register  # noqa: E402
+from tests.helpers import ADMIN_EMAIL, make_admin, register  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -80,6 +80,15 @@ def other_client() -> TestClient:
     """Cliente de un segundo usuario, para pruebas de aislamiento."""
     c = TestClient(app)
     register(c, "mateo@horbit.co", "Mateo Ruiz")
+    return c
+
+
+@pytest.fixture
+def admin_client() -> TestClient:
+    """Cliente con sesión iniciada de una administradora (Ana), nombrada con la CLI."""
+    c = TestClient(app)
+    register(c, ADMIN_EMAIL, "Ana Admin")
+    make_admin(ADMIN_EMAIL)
     return c
 
 

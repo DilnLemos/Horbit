@@ -12,6 +12,7 @@ from app.core.db import DbSession
 from app.core.errors import register_error_handlers
 from app.core.mailer import configuration_problems
 from app.core.middleware import LIVENESS_PATH, ProxySecretMiddleware, SecurityMiddleware
+from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.companies.router import router as companies_router
 from app.modules.dashboard.router import router as dashboard_router
@@ -80,7 +81,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Content-Type"],
     )
     # El último añadido es el más externo: el secreto del proxy se comprueba antes que nada
@@ -99,6 +100,7 @@ def create_app() -> FastAPI:
         planning_router,
         dashboard_router,
         reports_router,
+        admin_router,
     ):
         api.include_router(router)
     app.include_router(api)

@@ -40,6 +40,7 @@ class UserOut(ResponseModel):
     timezone: str
     preferences: Preferences
     created_at: datetime
+    role: Literal["user", "admin"]
 
 
 class UserUpdate(RequestModel):
@@ -67,4 +68,5 @@ def user_out(user: User) -> UserOut:
         timezone=user.timezone,
         preferences=Preferences.model_validate(user.effective_preferences),
         created_at=user.created_at,
+        role=user.role,
     )
