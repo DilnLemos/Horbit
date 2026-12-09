@@ -8,6 +8,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  Shield,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
@@ -18,6 +19,11 @@ import { Dialog } from '../../ui/Dialog';
 import { Logo, OrbitGlyph } from '../../ui/misc';
 import { Universe } from '../../ui/Universe';
 import { DockTimerButton, TimerBlock, TimerRoundButton, TimerScreen } from '../timer/TimerViews';
+
+/** Solo para rol admin, separado del resto (Figma «Raíl · administrador»). */
+const ADMIN = { to: '/app/admin', label: 'Administración', icon: Shield };
+/** Secciones que en móvil viven en «Más» (el botón se marca activo dentro de ellas). */
+const MORE_SECTIONS = ['/app/companies', '/app/reports', '/app/settings', ADMIN.to];
 
 const NAV = [
   { to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -93,6 +99,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const logout = useLogout();
   const firstRender = useRef(true);
+  const isAdmin = useUser().role === 'admin';
+  const inMore = MORE_SECTIONS.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
 
   // Al cambiar de sección, el foco va al contenido (lectores de pantalla y teclado).
   useEffect(() => {
@@ -129,6 +137,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               {label}
             </NavLink>
           ))}
+          {isAdmin && (
+            <div className="mt-3 flex flex-col gap-3 pt-1">
+              <hr className="border-space-700" />
+              <NavLink to={ADMIN.to} className={railLinkClass} data-testid="nav-admin">
+                <ADMIN.icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+                {ADMIN.label}
+              </NavLink>
+            </div>
+          )}
         </nav>
         <div className="mt-auto flex flex-col gap-5">
           <TimerBlock />
@@ -157,6 +174,23 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
             </NavLink>
           ))}
+          {isAdmin && (
+            <>
+              <hr className="my-2 w-8 border-space-700" />
+              <NavLink
+                to={ADMIN.to}
+                aria-label={ADMIN.label}
+                title={ADMIN.label}
+                className={({ isActive }) =>
+                  `touch-target grid size-12 place-items-center rounded-full transition-colors duration-120 ${
+                    isActive ? 'bg-star-100 text-[#0d0d12]' : 'text-ink hover:bg-white/8'
+                  }`
+                }
+              >
+                <ADMIN.icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+              </NavLink>
+            </>
+          )}
         </nav>
         <div className="mt-auto flex flex-col items-center gap-4">
           <TimerRoundButton onOpen={() => setTimerOpen(true)} />
@@ -216,8 +250,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <DockLink to="/app/activities" label="Actividades" icon={ListChecks} />
         <DockTimerButton onOpen={() => setTimerOpen(true)} />
         <DockLink to="/app/calendar" label="Calendario" icon={CalendarDays} />
-        <button type="button" onClick={() => setMoreOpen(true)} className={dockClass(false)}>
-          <span className="grid h-7 w-11 place-items-center rounded-full">
+        <button type="button" onClick={() => setMoreOpen(true)} className={dockClass(inMore)}>
+          <span
+            className={`grid h-7 w-11 place-items-center rounded-full transition-colors duration-200 ${
+              inMore ? 'bg-star-100 text-[#0d0d12]' : ''
+            }`}
+          >
             <Menu className="size-5" strokeWidth={1.75} aria-hidden="true" />
           </span>
           Más
@@ -245,6 +283,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {label}
               </NavLink>
             ),
+          )}
+          {isAdmin && (
+            <>
+              <hr className="mx-4 my-1 border-line" />
+              <NavLink
+                to={ADMIN.to}
+                className={({ isActive }) =>
+                  `touch-target flex h-12 items-center gap-3 rounded-full px-4 text-[0.9375rem] ${
+                    isActive ? 'bg-action font-semibold text-on-action' : 'hover:bg-sunken'
+                  }`
+                }
+              >
+                <ADMIN.icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+                {ADMIN.label}
+              </NavLink>
+            </>
           )}
           <button
             type="button"

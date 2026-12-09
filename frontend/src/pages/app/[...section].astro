@@ -5,7 +5,19 @@ import App from '../../app/App';
 // La app es una SPA de React montada solo en el cliente; cada sección tiene su HTML estático
 // para que las recargas y los enlaces profundos funcionen sin reglas especiales en el servidor.
 export function getStaticPaths() {
-  return [undefined, 'dashboard', 'activities', 'calendar', 'companies', 'reports', 'settings'].map((section) => ({
+  return [
+    undefined,
+    'dashboard',
+    'activities',
+    'calendar',
+    'companies',
+    'reports',
+    'settings',
+    // Panel de administración: la ficha de una cuenta es /app/admin/users?id=… (sin HTML por cuenta).
+    'admin',
+    'admin/users',
+    'admin/audit',
+  ].map((section) => ({
     params: { section },
   }));
 }

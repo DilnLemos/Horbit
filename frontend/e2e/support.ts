@@ -1,4 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, type APIRequestContext } from '@playwright/test';
 
 /**
@@ -70,4 +73,18 @@ export async function createPlanned(
 /** Hora de pared en Bogotá (UTC-5 todo el año) como instante ISO. */
 export function bogota(date: string, time: string): string {
   return `${date}T${time}:00-05:00`;
+}
+
+const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * Nombra administrador a un usuario con la CLI del backend (`python -m app.cli grant-admin`), la
+ * misma vía que en producción. Usa el entorno del backend que arranca Playwright: la base de datos
+ * de las pruebas (en CI, DATABASE_URL del job e2e; en local, backend/.env).
+ */
+export function grantAdmin(email: string): void {
+  execFileSync('uv', ['run', '--directory', '../backend', 'python', '-m', 'app.cli', 'grant-admin', email], {
+    cwd: frontendDir,
+    stdio: 'pipe',
+  });
 }
