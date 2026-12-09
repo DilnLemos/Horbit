@@ -3,6 +3,32 @@
 @import '@fontsource-variable/big-shoulders-display';
 
 /*
+ * Respaldos con métricas ajustadas: el CSS va en línea y el texto se pinta antes de que lleguen las
+ * fuentes web (font-display: swap). Con size-adjust el respaldo ocupa casi el mismo ancho, el texto
+ * corta las líneas en el mismo sitio y el cambio de fuente no desplaza el layout (CLS).
+ * Medido con Arial/Liberation Sans (métricas idénticas); Roboto y Helvetica quedan muy cerca.
+ * Big Shoulders va en mayúsculas (utilidad `display`): 900 frente a Arial Bold = 69 %.
+ */
+@font-face {
+  font-family: 'Display Fallback';
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'),
+    local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Bold');
+  font-weight: 100 900;
+  size-adjust: 69%;
+  /* Misma caja de texto que Big Shoulders (alto ≈ 1,19 em): las líneas no se mueven al cambiar. */
+  ascent-override: 140%;
+  descent-override: 32%;
+}
+@font-face {
+  font-family: 'Geist Fallback';
+  src:
+    local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Roboto'),
+    local('Roboto-Regular'), local('Helvetica');
+  size-adjust: 102%;
+}
+
+/*
  * Tokens de Horbit · Rediseño 2026 «Spatial Brutalism».
  * Fuente: docs/design/redesign-2026/01-direccion-creativa.md (§4) y 02-movimiento.md (§2).
  *
@@ -11,8 +37,8 @@
  * para el papel; la clase `.space` los invierte para todo lo que vive sobre el espacio.
  */
 @theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', ui-sans-serif, sans-serif;
+  --font-sans: 'Geist Variable', 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Big Shoulders Display Variable', 'Display Fallback', 'Arial Narrow', ui-sans-serif, sans-serif;
 
   /* Paleta base */
   --color-space-950: #07070b;

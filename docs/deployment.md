@@ -385,7 +385,7 @@ El `Caddyfile` vive en `deploy/`, fuera de `frontend/`. Para que el `COPY` funci
 
 ### 1.5 Caddyfile (ejemplo)
 
-Con `trailingSlash: 'never'` y `build.format: 'directory'`, Astro genera `login/index.html`, `app/dashboard/index.html`, etc. y las URL públicas son `/login`, `/app/dashboard` (sin barra final). Por eso `try_files` prueba el archivo, luego `{path}/index.html` y luego `{path}.html`.
+Con `trailingSlash: 'never'` y `build.format: 'file'`, Astro genera `login.html`, `app/dashboard.html`, etc. y las URL públicas son `/login`, `/app/dashboard` (sin barra final). Cloudflare Pages sirve `/login` desde `login.html` con 200; con `'directory'` respondía 308 hacia `/login/`, en contra de las canónicas y del sitemap. Por eso `try_files` prueba el archivo, luego `{path}/index.html` y luego `{path}.html`.
 
 ```caddyfile
 # EJEMPLO. deploy/Caddyfile
