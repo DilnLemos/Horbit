@@ -15,10 +15,13 @@ export interface Preferences {
   calendar_view: CalendarView;
 }
 
+export type Role = 'user' | 'admin';
+
 export interface User {
   id: string;
   email: string;
   full_name: string;
+  role: Role;
   document_id: string | null;
   default_hourly_rate: Money;
   currency: Currency;
@@ -156,4 +159,84 @@ export interface Report {
     amount: Money;
   }[];
   totals: { tasks_count: number; entries_count: number; duration_seconds: number; amount: Money };
+}
+
+// ---------- Panel de administración (docs/specifications/admin.spec.md) ----------
+// Solo metadatos de las cuentas: estos tipos reflejan campo a campo backend/app/modules/admin/schemas.py.
+
+export type AdminUserStatus = 'all' | 'active' | 'suspended';
+export type AdminUserSort = 'created_at' | 'last_seen_at' | 'email';
+export type SortOrder = 'asc' | 'desc';
+export type AuditAction = 'suspend' | 'reactivate' | 'revoke_sessions' | 'password_reset' | 'role_change';
+
+export const AUDIT_ACTIONS: AuditAction[] = [
+  'suspend',
+  'reactivate',
+  'revoke_sessions',
+  'password_reset',
+  'role_change',
+];
+
+export interface AdminOverview {
+  users_total: number;
+  admins_total: number;
+  suspended_total: number;
+  active_7d: number;
+  active_30d: number;
+  signups_last_30d: { date: string; count: number }[];
+  time_entries_total: number;
+  hours_tracked_total: number;
+  companies_total: number;
+  tasks_total: number;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: Role;
+  created_at: string;
+  last_seen_at: string | null;
+  suspended_at: string | null;
+  terms_version: string | null;
+  terms_accepted_at: string | null;
+  companies_count: number;
+  tasks_count: number;
+  time_entries_count: number;
+  hours_tracked: number;
+  active_sessions: number;
+}
+
+export interface AdminSession {
+  id: string;
+  created_at: string;
+  last_seen_at: string;
+  expires_at: string;
+  user_agent: string | null;
+}
+
+export interface AuditEntry {
+  id: string;
+  created_at: string;
+  /** Una de `AuditAction`; se tipa como texto por si el backend añade acciones nuevas. */
+  action: string;
+  actor_id: string | null;
+  /** Correo del administrador que actuó, o `cli` si fue desde la línea de comandos. */
+  actor_email: string;
+  target_user_id: string | null;
+  /** Correo ACTUAL de la cuenta afectada: null si se eliminó. */
+  target_email: string | null;
+  details: Record<string, unknown>;
+}
+
+export interface AdminUserDetail extends AdminUser {
+  sessions: AdminSession[];
+  audit: AuditEntry[];
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  page_size: number;
 }

@@ -69,6 +69,7 @@ export function Dialog({
   // de texto iniciada dentro de un campo no debe descartar el formulario.
   const pressedBackdrop = useRef(false);
   const titleId = useId();
+  const descriptionId = useId();
   // `mounted` sigue en true durante la salida; `closing` es ese tramo.
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
@@ -157,7 +158,11 @@ export function Dialog({
               <h2 id={titleId} className={`display ${panel ? 'text-[2.5rem]' : 'text-[2.25rem]'} break-words`}>
                 {title}
               </h2>
-              {description && <div className="mt-2 text-[0.9375rem] text-ink-2">{description}</div>}
+              {description && (
+                <div id={descriptionId} className="mt-2 text-[0.9375rem] text-ink-2">
+                  {description}
+                </div>
+              )}
             </div>
             <div className="-mt-2 -mr-3 flex shrink-0 items-center gap-1">
               {headerActions}
@@ -189,6 +194,7 @@ export function Dialog({
       data-closing={closing || undefined}
       inert={closing}
       aria-labelledby={titleId}
+      aria-describedby={description && !header ? descriptionId : undefined}
       onCancel={(e) => {
         e.preventDefault();
         if (open) onClose();

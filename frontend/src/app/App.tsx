@@ -3,6 +3,7 @@ import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 
 import { ApiError } from './api/client';
+import { AdminGate } from './features/admin/AdminGate';
 import { AppShell } from './features/shell/AppShell';
 import { TimerProvider } from './features/timer/TimerProvider';
 import { SessionGate } from './session';
@@ -65,6 +66,7 @@ export default function App() {
                       <Route path="/app/companies" element={<CompaniesPage />} />
                       <Route path="/app/reports" element={<ReportsPage />} />
                       <Route path="/app/settings" element={<SettingsPage />} />
+                      <Route path="/app/admin/*" element={<AdminGate />} />
                       <Route path="*" element={<Navigate to="/app/dashboard" replace />} />
                     </Routes>
                   </Suspense>

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { bogota, createCompany, createEntry, createPlanned, createTask, registerUser } from './support';
+import { bogota, createCompany, createEntry, createPlanned, createTask, grantAdmin, registerUser } from './support';
 
 /** Reglas WCAG 2.2 A/AA. Cada pantalla se revisa con datos reales, no vacía. */
 async function audit(page: Page) {
@@ -73,5 +73,44 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
       await expect(page.getByRole('dialog', { name: 'Nueva actividad' })).toBeVisible();
       await audit(page);
     });
+  });
+  test('panel de administración', async ({ page, request }) => {
+    const admin = await registerUser(page.request, 'Ada Admin');
+    grantAdmin(admin.email);
+    const target = await registerUser(request, 'Bea Objetivo');
+
+    const screens: [string, string][] = [
+      ['/app/admin', 'Administración'],
+      [`/app/admin/users?q=${encodeURIComponent(target.email)}`, 'Administración'],
+      ['/app/admin/audit', 'Administración'],
+    ];
+    for (const [path, heading] of screens) {
+      await test.step(path, async () => {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await audit(page);
+      });
+    }
+
+    await test.step('ficha y diálogo de suspensión', async () => {
+      await page.goto(`/app/admin/users?q=${encodeURIComponent(target.email)}`);
+      await page.getByRole('table').getByTestId('admin-user-link').first().click();
+      await expect(page.getByTestId('admin-user-name')).toHaveText('Bea Objetivo');
+      await page.waitForLoadState('networkidle');
+      await audit(page);
+      await page.getByTestId('admin-action-suspend').click();
+      await expect(page.getByRole('dialog', { name: '¿Suspender a Bea Objetivo?' })).toBeVisible();
+      await audit(page);
+    });
+  });
+
+  test('«Sin acceso» para quien no es admin', async ({ page }) => {
+    await registerUser(page.request);
+    await page.goto('/app/admin');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Esta sección es solo para administradores' }),
+    ).toBeVisible();
+    await audit(page);
   });
 });
