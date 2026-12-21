@@ -71,7 +71,6 @@ function Account() {
     <div className="flex items-center gap-3 px-1">
       <NavLink
         to="/app/settings"
-        aria-label="Ir a tu perfil"
         className="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-mist"
       >
         <Avatar />
