@@ -69,15 +69,23 @@ function Account() {
   const logout = useLogout();
   return (
     <div className="flex items-center gap-3 px-1">
-      <Avatar />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[0.8125rem] font-medium" data-testid="account-name">
-          {user.full_name}
-        </p>
-        <p className="truncate text-[0.6875rem] text-ink-3">
-          {user.currency} · {cityOf(user.timezone)}
-        </p>
-      </div>
+      <NavLink
+        to="/app/settings"
+        className="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-mist"
+      >
+        <Avatar />
+        <div className="min-w-0 flex-1">
+          <p
+            className="truncate text-[0.8125rem] font-medium transition-colors duration-120 group-hover:text-star-100"
+            data-testid="account-name"
+          >
+            {user.full_name}
+          </p>
+          <p className="truncate text-[0.6875rem] text-ink-3">
+            {user.currency} · {cityOf(user.timezone)}
+          </p>
+        </div>
+      </NavLink>
       <button
         type="button"
         onClick={() => logout.mutate()}
@@ -203,7 +211,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <LogOut className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
           </button>
-          <Avatar className="size-9 text-[0.75rem]" />
+          <NavLink
+            to="/app/settings"
+            aria-label="Ir a tu perfil"
+            title="Ir a tu perfil"
+            className="rounded-full outline-none transition-opacity duration-120 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-mist"
+          >
+            <Avatar className="size-9 text-[0.75rem]" />
+          </NavLink>
         </div>
       </aside>
 
