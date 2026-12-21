@@ -36,3 +36,13 @@ Un push a `main` despliega solo: el frontend en Cloudflare Pages (sin esperar al
 - **Prefiere una rama y un pull request** frente a push directo a `main` en cambios de riesgo.
 - **Nunca hagas commit** de `.mcp.json`, `.agents/`, `skills-lock.json` ni `.env.example`, ni de claves o contraseñas. El repositorio es público.
 - Commit y push solo cuando el usuario lo pida.
+
+## Grafo de conocimiento (graphify)
+
+El proyecto tiene un grafo del código y la documentación en `graphify-out/` (no se versiona: es local a cada clon). Cualquier IA que entre al proyecto lo usa **antes** de buscar o leer archivos.
+
+- Si `graphify-out/graph.json` existe, ejecuta `graphify query "<pregunta>"` antes del primer grep, búsqueda o lectura de código fuente, y pon esta regla en el prompt de cada subagente que explore código. Lee archivos crudos solo para las líneas que el grafo o una lectura previa ya ubicaron. Usa `graphify path "<A>" "<B>"` para relaciones, `graphify explain "<concepto>"` para un concepto, y `graphify section "<encabezado>"` para el texto de una sección de un `.md`.
+- `graphify-out/GRAPH_REPORT.md` (nodos más conectados, comunidades): solo para una revisión amplia de arquitectura o si `query`/`path`/`explain` no bastan.
+- Tras modificar código, `graphify update .` (solo AST, sin coste). El hook post-commit ya lo hace en cada commit; los cambios en documentos o imágenes piden `/graphify . --update`.
+- **Clon nuevo sin `graphify-out/`:** instala la herramienta (`uv tool install graphifyy`) y genera el grafo con `/graphify .`. `.graphifyignore` deja fuera el material de video (`demo-video/`, `reels/`, `brag-output/`) y las carpetas locales de herramientas.
+- El grafo orienta, no sustituye a las fuentes de reglas: ante una duda, mandan `docs/` y el código.

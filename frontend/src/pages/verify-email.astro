@@ -1,0 +1,8 @@
+---
+import AuthLayout from '../layouts/AuthLayout.astro';
+import VerifyEmail from '../components/auth/VerifyEmail';
+---
+
+<AuthLayout title="Confirma tu correo · Horbit" tagline={['Un paso', 'y listo.']}>
+  <VerifyEmail client:only="react" />
+</AuthLayout>

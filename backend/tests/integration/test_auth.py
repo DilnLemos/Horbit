@@ -1,13 +1,20 @@
-"""auth.spec.md — AC-AUTH-01…14, 16, 17."""
+"""auth.spec.md — AC-AUTH-01…14, 16…23."""
 
+import hashlib
+import smtplib
+import threading
+import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
 
 from app import main
 from app.core import clock
@@ -15,10 +22,11 @@ from app.core.config import Settings
 from app.core.db import SessionLocal, engine
 from app.core.rate_limit import rate_limit_hits
 from app.main import app
+from app.modules.auth import service
 from app.modules.auth.legal import TERMS_VERSION
 from app.modules.auth.models import AuthSession
 from app.modules.users.models import User
-from tests.helpers import API, PASSWORD, error_code, register
+from tests.helpers import API, PASSWORD, create_company, error_code, register
 
 
 def test_register_returns_user_and_httponly_cookie(client: TestClient) -> None:  # AC-AUTH-01
@@ -154,8 +162,10 @@ def test_forgot_password_does_not_reveal_accounts(
     unknown = client.post(f"{API}/auth/password/forgot", json={"email": "nadie@horbit.co"})
     assert known.status_code == unknown.status_code == 202
     assert known.json() == unknown.json()
-    assert [m["to"] for m in outbox] == ["laura@horbit.co"]
-    assert "/reset-password?token=" in outbox[0]["body"]
+    # Al registrarse llegó también el correo de verificación (AC-AUTH-18).
+    assert [m["to"] for m in outbox] == ["laura@horbit.co", "laura@horbit.co"]
+    assert "/verify-email?token=" in outbox[0]["body"]
+    assert "/reset-password?token=" in outbox[1]["body"]
 
 
 def _reset_token(outbox: list[dict[str, str]]) -> str:
@@ -431,3 +441,219 @@ def test_login_still_accepts_old_weak_password(client: TestClient) -> None:
     assert LoginIn(email="vieja@horbit.co", password=weak).password == weak
     res = client.post(f"{API}/auth/login", json={"email": "vieja@horbit.co", "password": weak})
     assert res.status_code == 200, res.text
+
+
+# --- Verificación del correo (F1-04, AC-AUTH-18…22) ---------------------------------------------
+
+VERIFY = f"{API}/auth/email/verify"
+RESEND = f"{API}/auth/email/resend"
+
+
+def _verify_token(outbox: list[dict[str, str]]) -> str:
+    body = outbox[-1]["body"]
+    assert "/verify-email?token=" in body
+    return body.split("/verify-email?token=")[1].split()[0]
+
+
+def _register_raw(client: TestClient, email: str = "laura@horbit.co"):  # type: ignore[no-untyped-def]
+    return client.post(
+        f"{API}/auth/register",
+        json={"email": email, "password": PASSWORD, "full_name": "Laura", "accept_terms": True},
+    )
+
+
+def test_register_sends_verification_email(
+    client: TestClient, outbox: list[dict[str, str]]
+) -> None:  # AC-AUTH-18
+    res = _register_raw(client)
+    assert res.status_code == 201
+    assert res.json()["email_verified_at"] is None
+    assert [m["to"] for m in outbox] == ["laura@horbit.co"]
+    assert len(_verify_token(outbox)) >= 10
+    assert client.get(f"{API}/auth/me").json()["email_verified_at"] is None
+
+
+def test_register_survives_a_failing_smtp(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:  # AC-AUTH-18
+    from app.core import mailer
+
+    real = mailer.get_settings()
+    monkeypatch.setattr(
+        mailer, "get_settings", lambda: real.model_copy(update={"smtp_host": "smtp.invalido"})
+    )
+
+    def boom(*args: object, **kwargs: object) -> None:
+        raise OSError("sin conexión")
+
+    monkeypatch.setattr(smtplib, "SMTP", boom)
+    res = _register_raw(client)
+    assert res.status_code == 201
+    assert client.get(f"{API}/auth/me").status_code == 200
+
+
+def test_verification_email_is_sent_after_the_response(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:  # AC-AUTH-18
+    def boom(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("fallo inesperado al enviar")  # el mailer solo traga OSError/SMTP
+
+    monkeypatch.setattr(service.mailer, "send_email", boom)
+    lenient = TestClient(app, raise_server_exceptions=False)
+    res = _register_raw(lenient)
+    assert res.status_code == 201  # un envío dentro de la petición daría 500
+    assert lenient.get(f"{API}/auth/me").status_code == 200
+
+
+def test_confirm_email_with_and_without_session(
+    client: TestClient, outbox: list[dict[str, str]], freeze_now: Callable[[datetime], None]
+) -> None:  # AC-AUTH-19
+    instant = datetime(2026, 3, 5, 15, 0, tzinfo=UTC)
+    freeze_now(instant)
+    _register_raw(client)
+    token = _verify_token(outbox)
+
+    anonymous = TestClient(app)  # otro navegador, sin sesión
+    res = anonymous.post(VERIFY, json={"token": token})
+    assert res.status_code == 204
+    me = client.get(f"{API}/auth/me").json()
+    assert datetime.fromisoformat(me["email_verified_at"]) == instant
+
+    # Con sesión también se acepta (otra cuenta, otro token).
+    other = TestClient(app)
+    register(other, "mateo@horbit.co", "Mateo")
+    assert other.post(VERIFY, json={"token": _verify_token(outbox)}).status_code == 204
+
+
+def test_confirm_email_rejects_reused_expired_and_invented_tokens(
+    client: TestClient, outbox: list[dict[str, str]], freeze_now: Callable[[datetime], None]
+) -> None:  # AC-AUTH-19
+    start = datetime(2026, 3, 5, 15, 0, tzinfo=UTC)
+    freeze_now(start)
+    _register_raw(client)
+    expired = _verify_token(outbox)
+    invented = client.post(VERIFY, json={"token": "inventado-1234567890"})
+    assert invented.status_code == 422 and error_code(invented) == "invalid_verification_token"
+
+    freeze_now(start + timedelta(hours=24, seconds=1))
+    late = client.post(VERIFY, json={"token": expired})
+    assert late.status_code == 422 and error_code(late) == "invalid_verification_token"
+    assert client.get(f"{API}/auth/me").json()["email_verified_at"] is None
+
+    # Un token usado no sirve una segunda vez y no mueve la fecha.
+    freeze_now(start)
+    assert client.post(VERIFY, json={"token": expired}).status_code == 204
+    freeze_now(start + timedelta(hours=1))
+    again = client.post(VERIFY, json={"token": expired})
+    assert again.status_code == 422 and error_code(again) == "invalid_verification_token"
+    me = client.get(f"{API}/auth/me").json()
+    assert datetime.fromisoformat(me["email_verified_at"]) == start
+
+
+def test_confirm_email_verifies_the_token_owner_not_the_session(
+    client: TestClient, outbox: list[dict[str, str]]
+) -> None:  # AC-AUTH-19 (E14)
+    _register_raw(client, "laura@horbit.co")
+    token_a = _verify_token(outbox)
+    session_b = TestClient(app)
+    register(session_b, "mateo@horbit.co", "Mateo")
+    assert session_b.post(VERIFY, json={"token": token_a}).status_code == 204
+    assert client.get(f"{API}/auth/me").json()["email_verified_at"] is not None
+    assert session_b.get(f"{API}/auth/me").json()["email_verified_at"] is None
+
+
+def test_resend_issues_new_link_and_invalidates_previous(
+    client: TestClient, outbox: list[dict[str, str]]
+) -> None:  # AC-AUTH-20
+    _register_raw(client)
+    first = _verify_token(outbox)
+    res = client.post(RESEND)
+    assert res.status_code == 202
+    assert len(outbox) == 2 and outbox[-1]["to"] == "laura@horbit.co"
+    second = _verify_token(outbox)
+    assert second != first
+    old = client.post(VERIFY, json={"token": first})
+    assert old.status_code == 422 and error_code(old) == "invalid_verification_token"
+    assert client.post(VERIFY, json={"token": second}).status_code == 204
+
+
+def test_resend_requires_a_session(client: TestClient) -> None:  # AC-AUTH-20
+    res = client.post(RESEND)
+    assert res.status_code == 401 and error_code(res) == "not_authenticated"
+
+
+def test_resend_on_a_verified_account_is_a_conflict(
+    client: TestClient, outbox: list[dict[str, str]]
+) -> None:  # AC-AUTH-20
+    _register_raw(client)
+    assert client.post(VERIFY, json={"token": _verify_token(outbox)}).status_code == 204
+    sent = len(outbox)
+    # El 409 se decide antes de contar el intento: más de 3 reintentos nunca dan 429.
+    for _ in range(4):
+        res = client.post(RESEND)
+        assert res.status_code == 409 and error_code(res) == "email_already_verified"
+    assert len(outbox) == sent
+
+
+def test_resend_is_limited_to_three_per_hour(
+    client: TestClient, outbox: list[dict[str, str]]
+) -> None:  # AC-AUTH-20
+    _register_raw(client)
+    assert [client.post(RESEND).status_code for _ in range(3)] == [202, 202, 202]
+    res = client.post(RESEND)
+    assert res.status_code == 429 and error_code(res) == "rate_limited"
+
+
+def test_unverified_account_uses_the_app_normally(client: TestClient) -> None:  # AC-AUTH-21
+    _register_raw(client)
+    client.post(f"{API}/auth/logout")
+    login = client.post(
+        f"{API}/auth/login", json={"email": "laura@horbit.co", "password": PASSWORD}
+    )
+    assert login.status_code == 200 and login.json()["email_verified_at"] is None
+    assert client.get(f"{API}/auth/me").status_code == 200
+    create_company(client)
+
+
+def test_verification_token_is_only_stored_as_a_hash(
+    client: TestClient, outbox: list[dict[str, str]]
+) -> None:  # AC-AUTH-22
+    reg = _register_raw(client)
+    resend = client.post(RESEND)
+    token = _verify_token(outbox)
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT t::text FROM email_verification_tokens t")).scalars().all()
+        users = conn.execute(text("SELECT u::text FROM users u")).scalars().all()
+        stored = (
+            conn.execute(text("SELECT token_hash FROM email_verification_tokens")).scalars().all()
+        )
+    assert len(rows) == 1  # el reenvío borra los previos
+    assert all(token not in row for row in [*rows, *users])
+    assert stored == [hashlib.sha256(token.encode()).hexdigest()]
+    for res in (reg, resend, client.get(f"{API}/auth/me")):
+        assert token not in res.text
+
+
+def test_confirm_email_token_is_single_use_under_concurrency(
+    client: TestClient, outbox: list[dict[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:  # AC-AUTH-19 (FOR UPDATE)
+    _register_raw(client)
+    token = _verify_token(outbox)
+    real_get = Session.get
+
+    def slow_get(self: Session, *args: Any, **kwargs: Any) -> Any:
+        time.sleep(0.3)  # ensancha la ventana entre leer el token y confirmar
+        return real_get(self, *args, **kwargs)
+
+    monkeypatch.setattr(Session, "get", slow_get)
+    workers = 8
+    start = threading.Barrier(workers)
+
+    def attempt(_: int) -> int:
+        other = TestClient(app)  # una petición real por hilo, sin sesión
+        start.wait()
+        return other.post(VERIFY, json={"token": token}).status_code
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        codes = list(pool.map(attempt, range(workers)))
+    assert sorted(codes) == [204] + [422] * (workers - 1)

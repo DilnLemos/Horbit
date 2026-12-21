@@ -19,7 +19,7 @@ export default defineConfig({
   integrations: [
     react(),
     // La app privada y las páginas de cuenta no se indexan.
-    sitemap({ filter: (page) => !/\/(app|login|register|forgot-password|reset-password)(\/|$)/.test(page) }),
+    sitemap({ filter: (page) => !/\/(app|login|register|forgot-password|reset-password|verify-email)(\/|$)/.test(page) }),
   ],
   vite: {
     plugins: [tailwindcss()],

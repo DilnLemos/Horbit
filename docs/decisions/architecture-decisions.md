@@ -104,6 +104,8 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 
 **Decisión.** Tokens aleatorios de un solo uso (se guarda solo su hash), válidos 60 minutos. El correo se envía por SMTP configurable (`SMTP_*`). En local, `docker compose` levanta **Mailpit** (gratuito) para ver los correos en `http://localhost:8025`. Si no hay SMTP configurado, el enlace se escribe en el log del servidor (solo para desarrollo). La respuesta de "olvidé mi contraseña" es siempre la misma para no revelar qué correos existen.
 
+**Actualización:** ampliado por ADR-016 (verificación del correo).
+
 ---
 
 ## ADR-011 — PDF con ReportLab en el backend
@@ -141,3 +143,17 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 - **Rol como columna** `users.role` (`user`|`admin`, con `CHECK`), no una tabla de roles y permisos: con dos roles basta, y se puede ampliar el `CHECK` si aparece un tercero. El primer administrador se nombra con `python -m app.cli grant-admin` (sin variables de entorno nuevas ni endpoints de arranque). Nadie puede cambiar su propio rol, así que siempre queda al menos un administrador.
 - **Bitácora `admin_audit_log`** escrita en la misma transacción que la acción. Del autor se copia el correo (solo administradores o `cli`) para que la entrada siga siendo legible; del afectado solo se guarda el id con `ON DELETE SET NULL`, sin copia del correo: quien ejerce su derecho de supresión no queda identificable en la bitácora.
 **Consecuencias.** Una entrada antigua sobre una cuenta borrada dice qué se hizo y quién, pero no a quién. Los cambios de rol desde la CLI quedan con autor `cli` (sin `actor_id`). Ver soporte sobre el contenido de una cuenta exige pedírselo a la persona usuaria (exportación de datos).
+
+---
+
+## ADR-016 — Verificación del correo no bloqueante, con token en tabla propia
+
+**Contexto.** Cualquiera podía registrarse con un correo ajeno o mal escrito, y Horbit no lo sabía hasta que la recuperación de contraseña no llegaba. Se quiere confirmar el correo sin impedir el uso (roadmap F1-04). Amplía a ADR-010 (tokens de un solo uso, solo su hash, SMTP configurable). Unidad: F1-04.
+**Decisión.**
+- **No bloquea.** Una cuenta sin verificar usa todas las funciones; `users.email_verified_at` (instante o `NULL`) solo alimenta un aviso persistente en `/app/*` y el estado en Configuración. El campo es nuevo y opcional para el cliente (Pages despliega antes que Render).
+- **Tabla propia `email_verification_tokens`**, calcada de `password_reset_tokens`: token de 256 bits, en la BD solo `sha256`, un solo uso (`FOR UPDATE`). No se reutiliza la tabla del reset, porque este borra todos los tokens del usuario, ni se guarda el hash en `users`, que leen el panel y la exportación.
+- **Caducidad de 24 horas**, constante en el código (sin variable de entorno): prueba que el buzón existe, no es una credencial de acceso.
+- **Reenvío:** con sesión, 3 por cuenta y hora (`email_verification_resends`), 409 `email_already_verified` antes de contar, e invalida los enlaces anteriores. Pensado para la cuota del plan gratuito del proveedor de correo.
+- **Confirmación sin límite de intentos:** el token de 256 bits no se adivina y solo depende del token (no revela qué correos existen). Se confirma con un botón en `/verify-email`, no al cargar la página, para que un analizador de correo no lo haga por la persona.
+- **Cuentas existentes:** quedan sin verificar (`NULL`, sin `UPDATE`): la migración `0005` es aditiva.
+**Consecuencias.** Un enlace usado o vencido da 422 `invalid_verification_token`. Cambiar el correo (hoy no existe) deberá reiniciar la verificación. No se purgan ni bloquean cuentas sin verificar: sería otra unidad y tocaría la retención de datos de la política. Afecta a: `api-contracts.md` (endpoints, errores y `User`), `database-design.md` y `security-architecture.md`, ya actualizados; no cambia ninguna regla de las fuentes largas.

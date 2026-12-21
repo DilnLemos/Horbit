@@ -79,6 +79,10 @@ class ResetPasswordIn(RequestModel):
     password: Password
 
 
+class VerifyEmailIn(RequestModel):
+    token: str = Field(min_length=10, max_length=200)
+
+
 class ChangePasswordIn(RequestModel):
     current_password: str = Field(min_length=1, max_length=128)
     new_password: Password

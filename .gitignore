@@ -80,11 +80,22 @@ postgres-data/
 .claude/settings.local.json
 # Skills de terceros instalados por /setup-web (≈48 MB, reproducibles con /setup-web)
 .claude/skills/
+# Reglas de memoria compartida con identidad de esta máquina
+.claude/rules/mempalace-shared-brain*.md
+# Config local de OpenCode (rutas absolutas a herramientas de esta máquina)
+opencode.jsonc
 # Palacio de memoria local (MemPalace)
 .mempalace/
+mempalace.yaml
+..mempalace.mempalace.lock
+hallways.sqlite3-*
 hallways.json
 # Grafo local de graphify
 graphify-out/
+# Material audiovisual local (no entra en la memoria del proyecto)
+demo-video/
+reels/
+brag-output/
 
 # ── Editores y sistema operativo ─────────────────────────────
 .vscode/*
@@ -95,3 +106,7 @@ graphify-out/
 *~
 .DS_Store
 Thumbs.db
+
+# MemPalace per-project files (issue #185)
+mempalace.yaml
+entities.json

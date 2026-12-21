@@ -193,7 +193,7 @@ function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: (
         ) : undefined
       }
     >
-      {companies.isPending ? (
+      {companies.isPending || tasks.isPending ? (
         <p className="text-ink-2">Cargando…</p>
       ) : !hasCompanies ? (
         <div className="flex flex-col items-start gap-4">

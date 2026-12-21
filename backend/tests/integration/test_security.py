@@ -1,6 +1,6 @@
 """Seguridad: rutas protegidas, aislamiento entre usuarios, manipulación de IDs y CSRF.
 
-AC-AUTH-08, AC-AUTH-14, AC-COMP-07, AC-TASK-02, AC-TIME-11, AC-CAL-07, AC-REP-06.
+AC-AUTH-08, AC-AUTH-14, AC-AUTH-20, AC-COMP-07, AC-TASK-02, AC-TIME-11, AC-CAL-07, AC-REP-06.
 """
 
 import uuid
@@ -13,6 +13,7 @@ from tests.helpers import API, at, create_company, create_entry, create_task, er
 PROTECTED = [
     ("GET", "/auth/me"),
     ("POST", "/auth/password/change"),
+    ("POST", "/auth/email/resend"),
     ("PATCH", "/me"),
     ("GET", "/companies"),
     ("POST", "/companies"),
