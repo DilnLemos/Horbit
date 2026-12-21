@@ -17,6 +17,7 @@ import { Field, FormError, Input, Select } from '../../ui/Field';
 import { PasswordChecklist, PasswordInput } from '../../ui/PasswordInput';
 import { PageHeader } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
+import { EmailStatusChip, ResendVerificationButton } from '../shell/EmailVerification';
 
 const SECTIONS = [
   { id: 'perfil', label: 'Perfil', icon: UserRound },
@@ -279,9 +280,19 @@ function ProfileForm() {
           >
             {(a) => <Input {...a} {...register('document_id')} maxLength={40} />}
           </Field>
-          <Field label="Correo" hint="Es tu usuario para entrar; no se puede cambiar aquí." className="sm:col-span-2">
+          <Field
+            label="Correo"
+            badge={<EmailStatusChip />}
+            hint="Es tu usuario para entrar; no se puede cambiar aquí."
+            className="sm:col-span-2"
+          >
             {(a) => <Input {...a} value={user.email} readOnly disabled />}
           </Field>
+          {user.email_verified_at === null && (
+            <div className="sm:col-span-2">
+              <ResendVerificationButton announce={false} />
+            </div>
+          )}
         </div>
       </Section>
 

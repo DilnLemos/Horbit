@@ -1,6 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { bogota, createCompany, createEntry, createPlanned, createTask, grantAdmin, registerUser } from './support';
+import {
+  bogota,
+  createCompany,
+  createEntry,
+  createPlanned,
+  createTask,
+  grantAdmin,
+  registerUser,
+  verificationLink,
+} from './support';
 
 /** Reglas WCAG 2.2 A/AA. Cada pantalla se revisa con datos reales, no vacía. */
 async function audit(page: Page) {
@@ -39,6 +48,7 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
   });
 
   test('pantallas de la app con datos', async ({ page }) => {
+    test.slow(); // Siembra varios datos y audita varias pantallas: en la corrida completa pasa de 30 s.
     await registerUser(page.request);
     const company = await createCompany(page.request, { name: 'Café Andino S.A.S.' });
     const task = await createTask(page.request, company.id, 'Rediseño de la tienda');
@@ -74,6 +84,23 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
       await audit(page);
     });
   });
+  test('aviso de correo sin verificar y /verify-email', async ({ page }) => {
+    // AC-AUTH-23: el aviso va en cada pantalla de /app/* mientras el correo no esté verificado.
+    const user = await registerUser(page.request);
+    for (const path of ['/app/dashboard', '/app/settings']) {
+      await page.goto(path);
+      await expect(page.getByRole('region', { name: 'Verificación del correo' })).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await audit(page);
+    }
+    await page.goto(verificationLink(user.email));
+    await expect(page.getByRole('button', { name: 'Confirmar mi correo' })).toBeVisible();
+    await audit(page);
+    await page.getByRole('button', { name: 'Confirmar mi correo' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /confirmado/i })).toBeVisible();
+    await audit(page);
+  });
+
   test('panel de administración', async ({ page, request }) => {
     const admin = await registerUser(page.request, 'Ada Admin');
     grantAdmin(admin.email);

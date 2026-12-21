@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { saveBlob } from '../lib/download';
-import { api, apiFile, endSession } from './client';
+import { api, ApiError, apiFile, endSession } from './client';
 import type {
   CalendarData,
   Company,
@@ -85,6 +85,21 @@ export function useChangePassword() {
   return useMutation({
     mutationFn: (body: { current_password: string; new_password: string }) =>
       api<void>('/auth/password/change', { method: 'POST', body }),
+  });
+}
+
+/** Clave compartida: el aviso y Configuración leen el estado del reenvío con `useMutationState`. */
+export const RESEND_VERIFICATION_KEY = ['auth', 'resend-verification'] as const;
+
+export function useResendVerification() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationKey: RESEND_VERIFICATION_KEY,
+    mutationFn: () => api<{ message: string }>('/auth/email/resend', { method: 'POST' }),
+    onError: (error) => {
+      // 409: ya estaba verificada (p. ej. en otra pestaña); se refresca para quitar el aviso.
+      if (error instanceof ApiError && error.status === 409) void qc.invalidateQueries({ queryKey: keys.me });
+    },
   });
 }
 

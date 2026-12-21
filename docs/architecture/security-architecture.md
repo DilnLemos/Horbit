@@ -19,6 +19,7 @@
 | Secretos | Solo variables de entorno (`.env` ignorado por git, `.env.example` sin valores reales) |
 | Cabeceras | `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`, `Cache-Control: no-store` en la API; `Strict-Transport-Security` en producción |
 | Restablecimiento de contraseña | Token de 256 bits, hash en BD, un solo uso (fila bloqueada con `FOR UPDATE`, también ante peticiones simultáneas), 60 min, invalida tokens anteriores y todas las sesiones |
+| Verificación del correo | Token de 256 bits, hash en BD (`email_verification_tokens`), un solo uso (`FOR UPDATE`), 24 h; un reenvío invalida los anteriores. Reenvío con sesión, 3 por cuenta y hora; la confirmación no lleva límite (el token no se adivina) y solo depende del token, no revela qué correos existen. No bloquea el uso (ADR-016) |
 | Configuración por defecto | Sin variables, `ENVIRONMENT=production` y `COOKIE_SECURE=true`: un despliegue mal configurado falla del lado seguro. El desarrollo local las fija en `.env` |
 
 ## Sesiones

@@ -88,3 +88,31 @@ export function grantAdmin(email: string): void {
     stdio: 'pipe',
   });
 }
+
+/**
+ * Emite un enlace de verificación del correo con el servicio del backend (`uv run python -c`), la
+ * misma vía que `grantAdmin`: el E2E no lee el correo (el contenido lo cubre pytest). Invalida los
+ * enlaces anteriores y devuelve la ruta relativa `/verify-email?token=…`.
+ */
+export function verificationLink(email: string): string {
+  const script = [
+    'from sqlalchemy import select',
+    'from app.core.db import SessionLocal',
+    'from app.modules.auth.service import issue_email_verification',
+    'from app.modules.users.models import User',
+    'db = SessionLocal()',
+    `user = db.scalars(select(User).where(User.email == ${JSON.stringify(email.toLowerCase())})).one()`,
+    'link = issue_email_verification(db, user)',
+    'db.commit()',
+    'print(link)',
+  ].join('\n');
+  const out = execFileSync('uv', ['run', '--directory', '../backend', 'python', '-c', script], {
+    cwd: frontendDir,
+    stdio: 'pipe',
+  })
+    .toString()
+    .trim()
+    .split('\n')
+    .pop() as string;
+  return new URL(out).pathname + new URL(out).search;
+}

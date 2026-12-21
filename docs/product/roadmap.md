@@ -40,8 +40,8 @@ Con el bloque 0 resuelto, Horbit puede lanzarse como beta pública gratuita.
 | L-03 | ✅ Implementado (sin desplegar). Pages Function `frontend/functions/api/[[path]].ts` que reenvía `/api/*` a Render con `X-Horbit-Proxy-Secret` y `X-Horbit-Client-IP`; el backend rechaza en producción lo que no traiga el secreto (cierra H-01 en el nuevo diseño). | Lo exigen la cookie de sesión, la verificación de `Origin` y H-01. | S |
 | L-04 | ✅ Implementado (sin probar en real). Migraciones al arrancar el contenedor; copia diaria cifrada con `age` en `.github/workflows/backup.yml` (artefacto de 30 días). Falta configurar los secretos y hacer el simulacro de restauración en una rama de Neon. | Sin copias, un fallo pierde el historial de cobros de los usuarios. | M |
 | L-05 | ✅ Implementado en `.github/workflows/ci.yml` (verificado en local; falta la primera ejecución en GitHub y proteger `main`). CI (GitHub Actions): ruff, mypy, pytest contra PostgreSQL, vitest, `astro check`, Playwright. | Cada cambio queda verificado antes de llegar a `main`. | M |
-| L-06 | 🟡 Parcial. `/api/live` (sin base de datos) para Render y el ping; Sentry opcional con `SENTRY_DSN` y datos personales filtrados. Falta crear el monitor de UptimeRobot y el DSN tras el despliegue. | Enterarse de los errores antes que el usuario. | S |
-| L-07 | SMTP transaccional real (Postmark, Amazon SES o Brevo) con SPF, DKIM y DMARC en el dominio. | La recuperación de contraseña depende de él. | S |
+| L-06 | ✅ Hecho. `/api/live` (sin base de datos) para Render y el ping; Sentry con `SENTRY_DSN` y datos personales filtrados. Monitor de UptimeRobot creado y DSN puesto en Render. | Enterarse de los errores antes que el usuario. | S |
+| L-07 | ✅ Hecho. SMTP transaccional real con Brevo; los correos de recuperación de contraseña ya funcionan en producción. | La recuperación de contraseña depende de él. | S |
 | L-08 | ✅ Hecho (texto legal pendiente de revisión por abogado). Páginas legales: política de tratamiento de datos (Ley 1581), términos de uso y casilla de autorización en el registro con fecha y versión guardadas. | Obligación legal. | M |
 | L-09 | ✅ Hecho. **Eliminar cuenta** (Configuración → zona de peligro, con contraseña) y **exportar mis datos** (ZIP con CSV). | Derecho de supresión y confianza en el producto. | M |
 | L-10 | ✅ Hecho. Límite de intentos en PostgreSQL (`rate_limit_hits`, migración 0003) con bloqueo consultivo por clave y transacción propia. | Render gratis reinicia el proceso y la memoria se perdía. | S |
@@ -59,13 +59,26 @@ Mejoras que hacen volver al usuario cada día. Ninguna depende de las suscripcio
 | F1-01 | ✅ Hecho. Fuente TTF incrustada en el PDF (Geist, en lugar de DejaVu o Archivo). | Cualquier carácter se dibuja (limitación H-7). | S |
 | F1-02 | ✅ Parcial: la animación de salida solo funciona si el diálogo cambia su prop `open`; la mayoría se desmonta al cerrarse. Ver la limitación en `PROJECT_STATUS.md`. | Cierra una limitación conocida. | S |
 | F1-03 | ✅ Parcial: `TimerProvider` (11 pruebas) y pruebas de diálogo hechas. Falta E2E con otra zona horaria. | Deuda de pruebas registrada. | M |
-| F1-04 | Verificación del correo al registrarse (sin bloquear el uso, con un aviso persistente). | Correos de recuperación que llegan y menos cuentas falsas. | S |
+| F1-04 | ✅ Hecho. Verificación del correo al registrarse: enlace de un solo uso (24 h), aviso persistente en `/app/*` con reenvío (3 por hora) y estado en Configuración; no bloquea el uso (ADR-016, migración 0005). | Correos de recuperación que llegan y menos cuentas falsas. | S |
 | F1-05 | Recordatorios por correo de bloques planificados y aviso de cronómetro encendido más de X horas. | Evita registros olvidados, el error más caro. | M |
 | F1-06 | Atajos de teclado globales (iniciar o parar el cronómetro, nuevo registro, buscar). | Principio 4: acciones frecuentes a un clic. | S |
 | F1-07 | PWA instalable con cronómetro accesible desde el móvil. | Uso móvil inferido en PRODUCT.md. | M |
 | F1-08 | Importar CSV (desde hojas de cálculo o Toggl/Clockify). | Quita la barrera de entrada a quien ya lleva sus horas. | M |
 | F1-09 | Analítica de producto respetuosa con la privacidad (Plausible o Umami) y embudo registro → primer registro → primer PDF. | Medir antes de decidir precios. | S |
 | F1-10 | Página de estado y canal de feedback dentro de la app. | Aprender de los primeros usuarios. | S |
+| F1-11 | ✅ Hecho. Acceso al perfil desde el avatar y el nombre de la cuenta, abajo a la izquierda del panel (PR #5). | Llegar a Configuración en un clic. | S |
+| F1-12 | Selector de color de las empresas en dos modos: los colores por defecto de Horbit (los actuales) y un círculo cromático para elegir el color a mano. | Distinguir cada empresa con el color que el usuario quiera. | — |
+| F1-13 | Rediseñar la interfaz de selección de tareas al asignar horas. | Registrar horas más rápido y con menos errores al elegir la tarea. | — |
+| F1-14 | Prioridad de las tareas (alta, media, baja): la lista se ordena sola por prioridad (alta, luego media, luego baja), y además el usuario puede reordenar a mano en la propia lista, sin importar la prioridad (por ejemplo, subir una tarea baja al primer lugar). | Ver primero lo importante sin perder el control del orden. | — |
+| F1-15 | Ajustar el diseño de las órbitas: hoy en algunos casos los planetas se sobreponen al sol. Se revisarán todos los escenarios al planificarla. | La visualización principal se ve bien con cualquier cantidad de datos. | — |
+| F1-16 | Notificaciones de error en móvil: en errores específicos, en vez del panel de error al final de la pantalla (donde el usuario no lo ve), mostrar un aviso emergente que aparece un tiempo y se quita, para que el usuario lo vea y corrija. | El usuario se entera del error y sabe qué corregir. | — |
+| F1-17 | Objetivo salarial por empresa: cada empresa tiene un ingreso mensual esperado, y el dashboard principal muestra un resumen del objetivo mensual sumando todas las empresas de la misma moneda (un apartado por moneda si hay varias). Ver «Decisiones abiertas» 6. | Saber cuánto falta para la meta del mes. | — |
+| F1-18 | Varios idiomas en Horbit, empezando por el inglés. Prioridad lejana. Ver «Decisiones abiertas» 7. | Abrir Horbit a usuarios fuera de Colombia. | — |
+| F1-19 | Planear el rediseño del estilo de los planetas de Horbit. | Identidad visual más propia en la pieza central de la app. | — |
+| F1-20 | Rediseñar las animaciones de la landing page. | Mejor primera impresión. | — |
+| F1-21 | Exportar solo las actividades realizadas para una empresa, para que la empresa apruebe las horas antes de pasar la cuenta de cobro. El detalle se define al planificarla. | La empresa revisa y aprueba antes de cobrar, sin sorpresas. | — |
+
+F1-11 a F1-21 son ideas del responsable del producto (incluidas peticiones de usuarios cercanos) para la primera versión pública. Están sin planificar: el tamaño (—) y el detalle se fijan en su planificación.
 
 ---
 
@@ -188,6 +201,8 @@ Encaja en el monolito modular actual (ADR-001) como un módulo `backend/app/modu
 3. **Precio** de Pro y si habrá prueba sin tarjeta.
 4. **Pasarela**: Mercado Pago (recomendada), Wompi o Paddle.
 5. **Figura fiscal** y facturación electrónica: hay que consultarlo con un contador antes de P-03.
+6. **Objetivo salarial (F1-17) gratis o Pro:** el plan de la sección 4.2 y P-09 ponen las «metas de ingresos mensuales por empresa» como función Pro; F1-17 la sube a la fase 1. Decidir si queda gratis, Pro, o gratis ahora y Pro después.
+7. **Idiomas (F1-18) en fase 1 o fase 3:** la fase 3 ya lista «Inglés y otros mercados de LATAM», ligado a Paddle. Decidir en cuál queda y quitar el duplicado.
 
 ## Orden sugerido
 

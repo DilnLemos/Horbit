@@ -25,8 +25,8 @@ Base: `/api/v1`. JSON UTF-8. Autenticación por cookie `horbit_session` (ver `se
 | 403 | `forbidden_origin` |
 | 403 | `forbidden_proxy` (petición sin el secreto del proxy cuando `PROXY_SECRET` está configurado) |
 | 404 | `not_found` |
-| 409 | `conflict`, `email_taken`, `company_name_taken`, `timer_already_running`, `time_overlap`, `timer_running`, `already_converted`, `currency_locked`, `currency_mismatch` |
-| 422 | `validation_error`, `invalid_time_range`, `entry_in_future`, `entry_too_long`, `task_cancelled`, `company_archived`, `confirmation_mismatch`, `invalid_current_password`, `currency_mismatch`, `task_required` |
+| 409 | `conflict`, `email_taken`, `email_already_verified`, `company_name_taken`, `timer_already_running`, `time_overlap`, `timer_running`, `already_converted`, `currency_locked`, `currency_mismatch` |
+| 422 | `validation_error`, `invalid_time_range`, `entry_in_future`, `entry_too_long`, `task_cancelled`, `company_archived`, `confirmation_mismatch`, `invalid_current_password`, `invalid_verification_token`, `currency_mismatch`, `task_required` |
 | 429 | `rate_limited` |
 
 ## Tipos
@@ -42,6 +42,7 @@ interface User {
   preferences: { time_format: '24h' | '12h'; week_starts_on: 'monday' | 'sunday';
                  calendar_view: 'month' | 'week' | 'day' };
   created_at: string;
+  email_verified_at?: string | null;  // instante de la verificación del correo; null = sin verificar
 }
 interface CompanyRef { id: string; name: string; color: string; currency: Currency; status: 'active' | 'archived' }
 interface Company extends CompanyRef {
@@ -90,6 +91,8 @@ interface PlannedEvent {
 | GET | `/auth/me` | — | `200 User` · `401` |
 | POST | `/auth/password/forgot` | `{email}` | `202 {message}` (siempre igual) · `429` |
 | POST | `/auth/password/reset` | `{token, password}` | `204` · `422 validation_error` si el token es inválido/expirado |
+| POST | `/auth/email/verify` | `{token}` (10–200 caracteres) | `204` (público: con o sin sesión; verifica la cuenta del token) · `422 invalid_verification_token` (campo `token`) si es inválido, usado o expirado |
+| POST | `/auth/email/resend` | — | `202 {message}` (envía un enlace nuevo e invalida los anteriores) · `401` · `409 email_already_verified` · `429 rate_limited` tras 3 en una hora por cuenta |
 | POST | `/auth/password/change` | `{current_password, new_password}` | `204` · `422 invalid_current_password` (no es 401: la sesión sigue siendo válida) · `429` tras 10 fallos en 15 min |
 
 Contraseña: 8–128 caracteres. Nombre: 1–120. Correo válido, normalizado a minúsculas.
@@ -100,6 +103,8 @@ Contraseña: 8–128 caracteres. Nombre: 1–120. Correo válido, normalizado a 
 {"error": {"code": "validation_error", "message": "Revisa los campos marcados.",
   "details": [{"field": "accept_terms", "message": "Debes aceptar la política de tratamiento de datos y los términos para crear tu cuenta."}]}}
 ```
+
+Verificación del correo (ADR-016): el registro envía un enlace de un solo uso, válido 24 horas, y deja `email_verified_at` en `null`; no bloquea ninguna función. `email_verified_at` es un campo nuevo y opcional de `User`.
 
 El servidor guarda `terms_accepted_at` y `terms_version` (no se exponen en `User`).
 

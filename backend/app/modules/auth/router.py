@@ -17,6 +17,7 @@ from app.modules.auth.schemas import (
     MessageOut,
     RegisterIn,
     ResetPasswordIn,
+    VerifyEmailIn,
 )
 from app.modules.users.schemas import UserOut, user_out
 
@@ -28,9 +29,19 @@ FORGOT_MESSAGE = (
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-def register(data: RegisterIn, request: Request, response: Response, db: DbSession) -> UserOut:
-    user, token = service.register(db, data, client_ip(request), request.headers.get("user-agent"))
+def register(
+    data: RegisterIn,
+    request: Request,
+    response: Response,
+    background: BackgroundTasks,
+    db: DbSession,
+) -> UserOut:
+    user, token, link = service.register(
+        db, data, client_ip(request), request.headers.get("user-agent")
+    )
     set_session_cookie(response, token)
+    # En segundo plano: si el SMTP falla, el registro ya está hecho.
+    background.add_task(service.send_verification_email, user.email, link)
     return user_out(user)
 
 
@@ -52,6 +63,21 @@ def logout(request: Request, response: Response, db: DbSession) -> None:
 @router.get("/me")
 def me(user: CurrentUser) -> UserOut:
     return user_out(user)
+
+
+@router.post("/email/verify", status_code=status.HTTP_204_NO_CONTENT)
+def verify_email(data: VerifyEmailIn, db: DbSession) -> None:
+    service.confirm_email(db, data.token)
+
+
+@router.post("/email/resend", status_code=status.HTTP_202_ACCEPTED)
+def resend_verification(
+    user: CurrentUser, background: BackgroundTasks, db: DbSession
+) -> MessageOut:
+    background.add_task(
+        service.send_verification_email, *service.resend_email_verification(db, user)
+    )
+    return MessageOut(message="Te enviamos un enlace nuevo para confirmar tu correo.")
 
 
 @router.post("/password/forgot", status_code=status.HTTP_202_ACCEPTED)

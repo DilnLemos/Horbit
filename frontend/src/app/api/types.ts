@@ -28,6 +28,8 @@ export interface User {
   timezone: string;
   preferences: Preferences;
   created_at: string;
+  /** Instante de la verificación del correo; `null` = sin verificar. Ausente con un backend viejo. */
+  email_verified_at?: string | null;
 }
 
 export interface CompanyRef {

@@ -145,6 +145,10 @@ password_change_failures = RateLimiter(
     "password_change_failures", max_hits=10, window_seconds=FIFTEEN_MINUTES
 )
 registrations = RateLimiter("registrations", max_hits=20, window_seconds=60 * 60)
+# Reenvíos del correo de verificación, por cuenta (3 por hora; auth.spec.md AC-AUTH-20).
+email_verification_resends = RateLimiter(
+    "email_verification_resends", max_hits=3, window_seconds=60 * 60
+)
 # Acciones de administración que modifican datos, por administrador (admin.spec.md).
 admin_actions = RateLimiter("admin_actions", max_hits=120, window_seconds=60 * 60)
 
@@ -155,5 +159,6 @@ ALL_LIMITERS = (
     password_reset_attempts,
     password_change_failures,
     registrations,
+    email_verification_resends,
     admin_actions,
 )

@@ -5,20 +5,25 @@ interface FieldProps {
   label: string;
   error?: string;
   hint?: ReactNode;
+  /** Chip junto a la etiqueta (fuera del `<label>`, para no alterar el nombre accesible). */
+  badge?: ReactNode;
   className?: string;
   /** Recibe los atributos de accesibilidad para conectar el control con su etiqueta y error. */
   children: (control: { id: string; 'aria-invalid': boolean; 'aria-describedby'?: string }) => ReactNode;
 }
 
 /** Etiqueta visible + control + ayuda o error enlazados por aria-describedby. */
-export function Field({ label, error, hint, className = '', children }: FieldProps) {
+export function Field({ label, error, hint, badge, className = '', children }: FieldProps) {
   const id = useId();
   const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(' ');
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
-      <label htmlFor={id} className="text-[0.8125rem] font-medium text-ink">
-        {label}
-      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={id} className="text-[0.8125rem] font-medium text-ink">
+          {label}
+        </label>
+        {badge}
+      </div>
       {children({ id, 'aria-invalid': !!error, 'aria-describedby': describedBy || undefined })}
       {hint && !error && (
         <p id={`${id}-hint`} className="text-[0.8125rem] text-ink-3">

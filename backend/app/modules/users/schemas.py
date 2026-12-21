@@ -41,6 +41,7 @@ class UserOut(ResponseModel):
     preferences: Preferences
     created_at: datetime
     role: Literal["user", "admin"]
+    email_verified_at: datetime | None
 
 
 class UserUpdate(RequestModel):
@@ -69,4 +70,5 @@ def user_out(user: User) -> UserOut:
         preferences=Preferences.model_validate(user.effective_preferences),
         created_at=user.created_at,
         role=user.role,
+        email_verified_at=user.email_verified_at,
     )

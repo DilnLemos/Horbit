@@ -11,6 +11,7 @@ from app.core import clock, mailer, security
 from app.core.config import get_settings
 from app.core.errors import Conflict, Forbidden, Unauthorized, field_error
 from app.core.rate_limit import (
+    email_verification_resends,
     login_failures,
     login_ip_failures,
     password_change_failures,
@@ -19,12 +20,13 @@ from app.core.rate_limit import (
     registrations,
 )
 from app.modules.auth.legal import TERMS_VERSION
-from app.modules.auth.models import AuthSession, PasswordResetToken
+from app.modules.auth.models import AuthSession, EmailVerificationToken, PasswordResetToken
 from app.modules.auth.schemas import ChangePasswordIn, LoginIn, RegisterIn, ResetPasswordIn
 from app.modules.users.models import DEFAULT_PREFERENCES, DEFAULT_TIMEZONE, User
 
 logger = logging.getLogger("horbit.auth")
 
+EMAIL_VERIFICATION_TTL = timedelta(hours=24)
 SESSION_TOUCH_INTERVAL = timedelta(hours=1)
 SUSPENDED_MESSAGE = (
     "Tu cuenta está suspendida. Si crees que es un error, escríbenos a info@horbit.digital."
@@ -51,7 +53,10 @@ def create_session(db: Session, user: User, user_agent: str | None) -> str:
     return token
 
 
-def register(db: Session, data: RegisterIn, ip: str, user_agent: str | None) -> tuple[User, str]:
+def register(
+    db: Session, data: RegisterIn, ip: str, user_agent: str | None
+) -> tuple[User, str, str]:
+    """Crea la cuenta y devuelve (usuario, token de sesión, enlace de verificación)."""
     registrations.hit_and_check(f"ip:{ip}")
     if _find_user_by_email(db, data.email) is not None:
         raise Conflict("Ya existe una cuenta con este correo.", code="email_taken")
@@ -73,8 +78,9 @@ def register(db: Session, data: RegisterIn, ip: str, user_agent: str | None) -> 
         db.rollback()
         raise Conflict("Ya existe una cuenta con este correo.", code="email_taken") from exc
     token = create_session(db, user, user_agent)
+    link = issue_email_verification(db, user)
     db.commit()
-    return user, token
+    return user, token, link
 
 
 def login(db: Session, data: LoginIn, ip: str, user_agent: str | None) -> tuple[User, str]:
@@ -217,3 +223,65 @@ def change_password(db: Session, user: User, data: ChangePasswordIn, current_tok
         )
     )
     db.commit()
+
+
+def issue_email_verification(db: Session, user: User) -> str:
+    """Sustituye los enlaces de verificación del usuario por uno nuevo y devuelve el enlace.
+
+    No confirma la transacción: la confirma quien llama. El enlace solo debe ir al correo.
+    """
+    db.execute(delete(EmailVerificationToken).where(EmailVerificationToken.user_id == user.id))
+    token = security.new_token()
+    db.add(
+        EmailVerificationToken(
+            user_id=user.id,
+            token_hash=security.hash_token(token),
+            expires_at=clock.now() + EMAIL_VERIFICATION_TTL,
+        )
+    )
+    return f"{get_settings().frontend_url.rstrip('/')}/verify-email?token={token}"
+
+
+def send_verification_email(to: str, link: str) -> None:
+    mailer.send_email(
+        to,
+        "Confirma tu correo de Horbit",
+        "Hola,\n\n"
+        "Para confirmar que este correo es tuyo, abre este enlace (válido durante 24 horas):\n\n"
+        f"{link}\n\n"
+        "Si no creaste una cuenta en Horbit, ignora este correo.\n\n"
+        "— Horbit · Every hour has value.",
+    )
+
+
+def confirm_email(db: Session, token: str) -> None:
+    """Verifica el correo de la cuenta dueña del token, con o sin sesión."""
+    now = clock.now()
+    # FOR UPDATE: con dos clics simultáneos solo uno consume el token.
+    record = db.scalar(
+        select(EmailVerificationToken)
+        .where(EmailVerificationToken.token_hash == security.hash_token(token))
+        .with_for_update()
+    )
+    if record is None or record.used_at is not None or record.expires_at <= now:
+        raise field_error(
+            "token",
+            "El enlace no es válido o ya expiró. Solicita uno nuevo.",
+            code="invalid_verification_token",
+        )
+    user = db.get(User, record.user_id)
+    assert user is not None
+    if user.email_verified_at is None:
+        user.email_verified_at = now
+    record.used_at = now
+    db.commit()
+
+
+def resend_email_verification(db: Session, user: User) -> tuple[str, str]:
+    """Emite un enlace nuevo para la cuenta de la sesión. Devuelve (correo, enlace)."""
+    if user.email_verified_at is not None:
+        raise Conflict("Tu correo ya está verificado.", code="email_already_verified")
+    email_verification_resends.hit_and_check(f"user:{user.id}")
+    link = issue_email_verification(db, user)
+    db.commit()
+    return user.email, link

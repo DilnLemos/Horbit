@@ -18,6 +18,7 @@ import { useUser } from '../../session';
 import { Dialog } from '../../ui/Dialog';
 import { Logo, OrbitGlyph } from '../../ui/misc';
 import { Universe } from '../../ui/Universe';
+import { EmailVerificationBanner } from './EmailVerification';
 import { DockTimerButton, TimerBlock, TimerRoundButton, TimerScreen } from '../timer/TimerViews';
 
 /** Solo para rol admin, separado del resto (Figma «Raíl · administrador»). */
@@ -252,6 +253,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           key={location.pathname}
           className="mx-auto w-full max-w-[1240px] px-4 pt-6 pb-10 sm:px-6 md:px-8 md:pt-9 xl:px-10 xl:pt-10"
         >
+          <EmailVerificationBanner />
           {children}
         </div>
       </main>

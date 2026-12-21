@@ -44,6 +44,8 @@ class User(TimestampMixin, Base):
     # creadas antes de la política.
     terms_accepted_at: Mapped[datetime | None]
     terms_version: Mapped[str | None] = mapped_column(Text)
+    # Instante en que se confirmó el correo; NULL = sin verificar (no bloquea el uso).
+    email_verified_at: Mapped[datetime | None]
     role: Mapped[str] = mapped_column(Text, default=ROLE_USER, server_default=ROLE_USER)
     # Cuenta suspendida por un administrador: no puede iniciar sesión ni usar sesiones abiertas.
     suspended_at: Mapped[datetime | None]
