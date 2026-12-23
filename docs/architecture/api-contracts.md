@@ -199,7 +199,9 @@ Validaciones: `ended_at > started_at`; duración ≤ 24 h; `ended_at` ≤ ahora 
 | Método | Ruta | Query | Respuesta |
 |---|---|---|---|
 | GET | `/reports` | `company_id, from, to` (máx. 366 días) | `200 Report` |
-| GET | `/reports/pdf` | `company_id, from, to` | `200 application/pdf` (descarga) |
+| GET | `/reports/pdf` | `company_id, from, to, number?, kind?, signatures?` | `200 application/pdf` (descarga) · `422 validation_error` |
+
+Parámetros opcionales de `/reports/pdf`: `number` (entero de 1 a 9999, número del reporte; sin valor por defecto y solo se imprime en la cuenta de cobro), `kind` (`billing`, por defecto: cuenta de cobro; `hours`: reporte de horas) y `signatures` (`false` por defecto: sin espacio para firmas). Un valor no válido → 422. Contenido de cada documento: [`pdf-export.spec.md`](../specifications/pdf-export.spec.md).
 
 ```ts
 interface Report {

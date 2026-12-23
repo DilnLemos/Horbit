@@ -7,6 +7,8 @@ from app.modules.companies.schemas import CompanyOut
 from app.modules.dashboard.schemas import DatePeriod
 from app.modules.tasks.models import TaskStatus
 
+ReportKind = Literal["billing", "hours"]
+
 
 class Professional(ResponseModel):
     full_name: str

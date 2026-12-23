@@ -147,14 +147,31 @@ export function Figure({
 
 /* ── Encabezados, tarjetas y estados ── */
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  stacked = false,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  /** En móvil las acciones van debajo, apiladas, y el subtítulo usa todo el ancho. */
+  stacked?: boolean;
+}) {
   return (
     <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
-      <div className="min-w-0 flex-1">
+      <div className={`min-w-0 flex-1 ${stacked ? 'basis-72 max-sm:basis-full' : ''}`}>
         <h1 className="display text-[2.75rem] sm:text-[4rem]">{title}</h1>
         {subtitle && <p className="mt-2 text-[0.9375rem] text-ink-2">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+      {actions && (
+        <div
+          className={`flex flex-wrap items-center gap-2.5 ${stacked ? 'max-sm:w-full max-sm:flex-col max-sm:items-stretch' : ''}`}
+        >
+          {actions}
+        </div>
+      )}
     </header>
   );
 }

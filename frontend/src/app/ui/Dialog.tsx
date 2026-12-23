@@ -7,6 +7,8 @@ interface DialogProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** En móvil encoge el título con el ancho, para que no parta en dos líneas. */
+  fitTitle?: boolean;
   description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
@@ -51,6 +53,7 @@ export function Dialog({
   open,
   onClose,
   title,
+  fitTitle = false,
   description,
   children,
   footer,
@@ -155,7 +158,10 @@ export function Dialog({
           <header className={`flex items-start gap-3 ${hero ? 'px-7 pt-5' : 'px-7 pt-7'} pb-4`}>
             <div className="min-w-0 flex-1">
               {eyebrow && <div className="mb-4">{eyebrow}</div>}
-              <h2 id={titleId} className={`display ${panel ? 'text-[2.5rem]' : 'text-[2.25rem]'} break-words`}>
+              <h2
+                id={titleId}
+                className={`display ${panel ? 'text-[2.5rem]' : 'text-[2.25rem]'} ${fitTitle ? 'max-sm:text-[min(2.25rem,8.6vw)]' : ''} break-words`}
+              >
                 {title}
               </h2>
               {description && (

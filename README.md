@@ -2,7 +2,8 @@
 
 Registro de horas, actividades e ingresos por hora para trabajadores independientes en Colombia.
 Cronometras o anotas el tiempo de cada actividad, por empresa, ves cuánto vale tu semana o tu mes y
-descargas la **cuenta de cobro en PDF** con el detalle de cada registro.
+descargas el **reporte de horas en PDF**, con cada registro, para que la empresa las apruebe, y la
+**cuenta de cobro en PDF**, con el resumen por actividad. Los dos pueden llevar espacio para firmas.
 
 - Moneda por defecto COP (también USD y EUR por empresa, sin mezclar monedas en los totales).
 - Formato es-CO (`$ 1.250.000`, `dd/mm/aaaa`) y zona horaria `America/Bogota` por defecto, configurable.
@@ -19,7 +20,7 @@ descargas la **cuenta de cobro en PDF** con el detalle de cada registro.
 | Tiempo | Registros manuales y cronómetro (uno activo por usuario, persiste al recargar o cambiar de dispositivo). Registros que cruzan la medianoche cuentan para el día en que empezaron. |
 | Calendario | Vistas de mes, semana y día; bloques planificados (discontinuos) frente a trabajados (sólidos); un bloque planificado se convierte en registro o arranca el cronómetro. |
 | Dashboard | Horas e ingresos de hoy, la semana y el mes; horas por día, por empresa, próximos bloques y actividades por estado, con selector de período. |
-| Reportes | Totales por empresa y período, resumen por actividad, detalle de registros y **Exportar cuenta de cobro PDF**. |
+| Reportes | Totales por empresa y período, resumen por actividad, detalle de registros, **Enviar a aprobación** (reporte de horas en PDF) y **Exportar cuenta de cobro PDF**. |
 | Configuración | Perfil, tarifa y moneda por defecto, zona horaria, formato de hora, inicio de semana y vista inicial del calendario. |
 
 Toda la lógica de negocio (duraciones, importes, redondeo, atribución de días, validaciones) vive en el

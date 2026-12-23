@@ -73,11 +73,31 @@ export function Textarea({ className = '', ...props }: ComponentProps<'textarea'
   return <textarea className={`field min-h-24 resize-y ${className}`} {...props} />;
 }
 
-export function Checkbox({ label, ...props }: ComponentProps<'input'> & { label: string }) {
+export function Checkbox({ label, hint, ...props }: ComponentProps<'input'> & { label: string; hint?: string }) {
+  const id = useId();
   return (
-    <label className="inline-flex cursor-pointer items-center gap-2.5 text-ink select-none">
-      <input type="checkbox" className="size-[18px] rounded accent-ink" {...props} />
-      {label}
+    <label
+      className={`touch-target cursor-pointer gap-2.5 text-ink select-none ${hint ? 'flex items-start' : 'inline-flex items-center'}`}
+    >
+      <input
+        type="checkbox"
+        className={`size-[18px] shrink-0 rounded accent-ink ${hint ? 'mt-0.5' : ''}`}
+        aria-labelledby={hint ? `${id}-label` : undefined}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...props}
+      />
+      {hint ? (
+        <span>
+          <span id={`${id}-label`} className="block font-medium">
+            {label}
+          </span>
+          <span id={`${id}-hint`} className="mt-0.5 block text-[0.8125rem] text-ink-2">
+            {hint}
+          </span>
+        </span>
+      ) : (
+        label
+      )}
     </label>
   );
 }

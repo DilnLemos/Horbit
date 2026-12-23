@@ -79,6 +79,19 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
       });
     }
 
+    // AC-PDF-10: los dos diálogos de PDF de Reportes.
+    for (const [button, name] of [
+      ['Enviar a aprobación', 'Enviar a aprobación'],
+      ['Exportar cuenta de cobro PDF', 'Exportar cuenta de cobro'],
+    ] as const) {
+      await test.step(`diálogo «${name}»`, async () => {
+        await page.goto(`/app/reports?company=${company.id}&from=2026-11-01&to=2026-11-30`);
+        await page.getByRole('button', { name: button }).click();
+        await expect(page.getByRole('dialog', { name })).toBeVisible();
+        await audit(page);
+      });
+    }
+
     await test.step('diálogo de nueva actividad', async () => {
       await page.goto('/app/activities?new=1');
       await expect(page.getByRole('dialog', { name: 'Nueva actividad' })).toBeVisible();
