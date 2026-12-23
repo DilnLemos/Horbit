@@ -1,13 +1,13 @@
-# CI de Horbit (L-05). Verifica cada cambio que llega a `main` antes de desplegarlo.
+# CI de Horbit (L-05). Verifica cada cambio que llega a `dev` (integración) o a `main` (despliega).
 # Versiones: Python en backend/.python-version, Node en frontend/.nvmrc, PostgreSQL 16 como en
 # docker-compose.yml (y como debe crearse el proyecto de Neon). Guía: docs/deployment.md, sección 3.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 # Un push nuevo a la misma rama o PR cancela la ejecución anterior y ahorra minutos.
