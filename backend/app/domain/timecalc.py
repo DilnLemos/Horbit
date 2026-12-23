@@ -31,6 +31,13 @@ def duration_seconds(started_at: datetime, ended_at: datetime) -> int:
     return int((ended_at - started_at).total_seconds())
 
 
+def timer_reminder_at(
+    started_at: datetime, confirmed_at: datetime | None, minutes: int
+) -> datetime:
+    """Cuándo toca avisar: un umbral completo desde el inicio o desde la última respuesta."""
+    return max(started_at, confirmed_at or started_at) + timedelta(minutes=minutes)
+
+
 def validate_start(started_at: datetime, now: datetime) -> None:
     if started_at > now + FUTURE_TOLERANCE:
         raise field_error(

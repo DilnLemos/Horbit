@@ -35,6 +35,8 @@ class PlannedEvent(TimestampMixin, Base):
     converted_entry_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("time_entries.id", ondelete="SET NULL")
     )
+    # Ya salió en un correo de bloques sin registrar: no se vuelve a avisar.
+    reminded_at: Mapped[datetime | None]
 
     company: Mapped[Company | None] = relationship(lazy="joined")
     task: Mapped[Task | None] = relationship(lazy="joined")

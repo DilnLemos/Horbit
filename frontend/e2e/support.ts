@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type APIRequestContext } from '@playwright/test';
+import resetLimiters from './global-setup';
 
 /**
  * Preparación de datos por la API real. Cada prueba crea su propio usuario, así que las pruebas
@@ -26,7 +27,14 @@ async function post<T>(api: APIRequestContext, path: string, data: unknown): Pro
 
 export async function registerUser(api: APIRequestContext, fullName = 'Ana Prueba'): Promise<TestUser> {
   const email = `e2e-${randomUUID()}@example.com`;
-  await post(api, '/auth/register', { email, password: PASSWORD, full_name: fullName, accept_terms: true });
+  const data = { email, password: PASSWORD, full_name: fullName, accept_terms: true };
+  // La suite entera registra más cuentas que las permitidas por hora e IP: se vacía el limitador y se reintenta.
+  let response = await api.post('/api/v1/auth/register', { data });
+  if (response.status() === 429) {
+    resetLimiters();
+    response = await api.post('/api/v1/auth/register', { data });
+  }
+  expect(response.ok(), `/auth/register → ${response.status()} ${await response.text()}`).toBeTruthy();
   return { email, fullName };
 }
 
@@ -68,6 +76,18 @@ export async function createPlanned(
     ends_at: data.endsAt,
     company_id: data.companyId ?? null,
   });
+}
+
+/**
+ * Cronómetro en marcha que empezó hace `elapsedSeconds`: se inicia por la API y se corrige el inicio,
+ * como haría la persona. Con el umbral por defecto (7200 s), lo que falte vence con la web abierta.
+ */
+export async function startTimerSince(api: APIRequestContext, taskId: string, elapsedSeconds: number): Promise<void> {
+  const entry = await post<{ id: string }>(api, '/timer/start', { task_id: taskId });
+  const response = await api.patch(`/api/v1/time-entries/${entry.id}`, {
+    data: { started_at: new Date(Date.now() - elapsedSeconds * 1000).toISOString() },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
 }
 
 /** Hora de pared en Bogotá (UTC-5 todo el año) como instante ISO. */

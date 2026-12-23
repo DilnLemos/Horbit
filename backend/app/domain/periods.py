@@ -92,3 +92,18 @@ def validated_range(start_date: date, end_date: date, max_days: int) -> None:
         raise field_error("to", "La fecha final debe ser igual o posterior a la inicial.")
     if (end_date - start_date).days + 1 > max_days:
         raise field_error("to", f"El período no puede superar {max_days} días.")
+
+
+def last_cut(now: datetime, at: time, zone: ZoneInfo) -> datetime:
+    """Último corte diario a la hora local `at` que no es posterior a `now`."""
+    day = local_date(now, zone)
+    cut = datetime.combine(day, at, tzinfo=zone).astimezone(UTC)
+    if cut > now:
+        cut = datetime.combine(day - timedelta(days=1), at, tzinfo=zone).astimezone(UTC)
+    return cut
+
+
+def next_cut(after: datetime, at: time, zone: ZoneInfo) -> datetime:
+    """Corte del día local posterior al de `after`: nunca hay dos el mismo día."""
+    day = local_date(after, zone) + timedelta(days=1)
+    return datetime.combine(day, at, tzinfo=zone).astimezone(UTC)

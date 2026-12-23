@@ -157,3 +157,15 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 - **Confirmación sin límite de intentos:** el token de 256 bits no se adivina y solo depende del token (no revela qué correos existen). Se confirma con un botón en `/verify-email`, no al cargar la página, para que un analizador de correo no lo haga por la persona.
 - **Cuentas existentes:** quedan sin verificar (`NULL`, sin `UPDATE`): la migración `0005` es aditiva.
 **Consecuencias.** Un enlace usado o vencido da 422 `invalid_verification_token`. Cambiar el correo (hoy no existe) deberá reiniciar la verificación. No se purgan ni bloquean cuentas sin verificar: sería otra unidad y tocaría la retención de datos de la política. Afecta a: `api-contracts.md` (endpoints, errores y `User`), `database-design.md` y `security-architecture.md`, ya actualizados; no cambia ninguna regla de las fuentes largas.
+
+---
+
+## ADR-017 — Recordatorios: hilo en el backend, próximo vencimiento en memoria y marca en la BD antes de enviar
+
+**Contexto.** F1-05 envía correos a una hora (cronómetro encendido y bloques sin registrar). El despliegue gratuito no tiene jobs ni cron propio (presupuesto 0), Neon cobra cómputo por cada consulta que la despierta, Render puede reiniciar el servicio en cualquier momento y durante un despliegue conviven dos instancias. Unidad: F1-05.
+**Decisión.**
+- **Disparador dentro del backend:** un hilo que arranca y para con `lifespan` (`modules/reminders/`) y duerme hasta el próximo vencimiento. Se descartan el sondeo (mantiene Neon despierta), un cron externo (otro servicio) y una tarea asyncio (BD y SMTP son síncronos y bloquearían el event loop).
+- **Enterarse de los cambios:** eventos de `SessionLocal` (`after_flush`, `after_commit`); si cambió un `TimeEntry` o un `User`, despiertan el hilo, sin llamadas desde cada servicio.
+- **A lo sumo una vez:** se bloquea la fila (`FOR UPDATE`), se relee el estado, se marca, se hace `commit` y después se envía. La memoria solo decide cuándo mirar; la BD decide si se envía.
+- **Solape de instancias:** cada arranque repite la consulta una vez a los 10 minutos para recoger lo que atendió la instancia vieja. Se descarta `LISTEN/NOTIFY`: la conexión de escucha mantendría Neon despierta.
+**Consecuencias.** Sin servicios ni variables nuevas, y sin consultas cuando no hay nada por vencer. Un fallo tras el `commit` (SMTP caído, proceso reiniciado) pierde ese correo: se prefiere a duplicarlo. Un cambio hecho por la otra instancia puede salir con hasta 10 minutos de retraso. El hilo solo corre mientras el servicio está despierto: en Render free depende del monitor cada 5 minutos (`deployment.md`), y lo vencido con el servicio dormido sale al arrancar. Con el correo diario activado hay un despertar al día por cada hora distinta elegida. Un escritor que no pase por el ORM no despierta el hilo. La migración `0006` es aditiva. Afecta a: `api-contracts.md`, `database-design.md` y `deployment.md`, ya actualizados; `system-architecture.md` (tabla de módulos) aún no nombra `reminders`.

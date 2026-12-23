@@ -394,6 +394,23 @@ dialog[data-variant='panel'][data-closing][open] {
     transform: translateY(100%);
   }
 }
+/* Aviso del cronómetro: sale por donde entró, más rápido. */
+.toast-out {
+  opacity: 0;
+  transform: translateY(100%);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+/* Mientras el aviso está visible, la hoja reserva su alto para que no tape el foco. */
+html {
+  scroll-padding-bottom: var(--timer-reminder-h, 0px);
+}
+#main::after {
+  content: '';
+  display: block;
+  height: var(--timer-reminder-h, 0px);
+}
 @keyframes rise-in {
   from {
     opacity: 0;
@@ -673,6 +690,10 @@ dialog[data-variant='panel'][data-closing][open] {
   /* Sin desplazamiento: el aviso solo aparece. */
   .toast-in {
     transition: opacity 200ms ease;
+  }
+  .toast-out {
+    transform: none;
+    transition: opacity 150ms ease;
   }
   .orbit-arm,
   .orbit-arm > .orbit-body,

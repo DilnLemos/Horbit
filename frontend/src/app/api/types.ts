@@ -13,6 +13,12 @@ export interface Preferences {
   time_format: TimeFormat;
   week_starts_on: 'monday' | 'sunday';
   calendar_view: CalendarView;
+  // Recordatorios: ausentes mientras el backend desplegado sea anterior a F1-05.
+  timer_reminder_enabled?: boolean;
+  timer_reminder_minutes?: number;
+  timer_chime_enabled?: boolean;
+  blocks_reminder_enabled?: boolean;
+  blocks_reminder_time?: string;
 }
 
 export type Role = 'user' | 'admin';
@@ -114,6 +120,8 @@ export interface Quote {
 export interface TimerState {
   entry: TimeEntry | null;
   server_time: string;
+  /** Cuándo toca avisar; `null` sin cronómetro o con el aviso desactivado. */
+  reminder_at?: string | null;
 }
 
 export interface Dashboard {

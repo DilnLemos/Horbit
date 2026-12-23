@@ -277,6 +277,21 @@ def test_export_zip_contents(user_client: TestClient, freeze_now) -> None:  # ty
     assert loose["Empresa"] == "" and loose["ID de empresa"] == ""
 
 
+def test_export_profile_appends_reminder_preferences(user_client: TestClient) -> None:
+    # AC-SET-13 (S14): cinco columnas nuevas al final de perfil.csv.
+    res = user_client.patch(
+        f"{API}/me",
+        json={"preferences": {"timer_reminder_minutes": 95, "blocks_reminder_time": "07:35"}},
+    )
+    assert res.status_code == 200, res.text
+    [profile] = read_zip(user_client.get(f"{API}/me/export").content)["perfil.csv"]
+    headers = list(profile)
+    assert len(headers) == 20
+    assert headers[14] == "Versión de la política y los términos"
+    added = list(profile.values())[-5:]
+    assert "95" in added and "07:35" in added
+
+
 def test_export_respects_user_timezone(user_client: TestClient) -> None:  # AC-SET-09
     seed(user_client, "Tokio")
     user_client.patch(f"{API}/me", json={"timezone": "Asia/Tokyo"})

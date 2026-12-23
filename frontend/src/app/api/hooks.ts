@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { saveBlob } from '../lib/download';
+import { notifyTabs } from '../lib/tabs';
 import { api, ApiError, apiFile, endSession } from './client';
 import type {
   CalendarData,
@@ -76,6 +77,7 @@ export function useUpdateProfile() {
     mutationFn: (body: ProfileUpdate) => api<User>('/me', { method: 'PATCH', body }),
     onSuccess: (user) => {
       qc.setQueryData(keys.me, user);
+      notifyTabs();
       void invalidateWork(qc); // la zona horaria cambia los días y los totales
     },
   });
@@ -340,6 +342,7 @@ export function useStartTimer() {
         server_time: new Date().toISOString(),
         skew_ms: old?.skew_ms ?? 0,
       }));
+      notifyTabs();
       return invalidateWork(qc);
     },
   });
@@ -351,6 +354,7 @@ export function useStopTimer() {
     mutationFn: (body: { ended_at?: string } = {}) => api<TimeEntry>('/timer/stop', { method: 'POST', body }),
     onSuccess: () => {
       qc.setQueryData<TimerSnapshot>(keys.timer, (old) => old && { ...old, entry: null });
+      notifyTabs();
       return invalidateWork(qc);
     },
   });
@@ -362,7 +366,20 @@ export function useDiscardTimer() {
     mutationFn: () => api<void>('/timer/discard', { method: 'POST' }),
     onSuccess: () => {
       qc.setQueryData<TimerSnapshot>(keys.timer, (old) => old && { ...old, entry: null });
+      notifyTabs();
       return invalidateWork(qc);
+    },
+  });
+}
+
+/** «Sigo trabajando»: reinicia la cuenta del aviso sin tocar el registro. */
+export function useContinueTimer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<TimerState>('/timer/continue', { method: 'POST' }),
+    onSuccess: (state) => {
+      qc.setQueryData<TimerSnapshot>(keys.timer, { ...state, skew_ms: Date.parse(state.server_time) - Date.now() });
+      notifyTabs();
     },
   });
 }

@@ -48,7 +48,7 @@ def build_dashboard(
     periods.validated_range(start_date, end_date, MAX_PERIOD_DAYS)
     period = periods.period_between(start_date, end_date, zone)
 
-    week_first = periods.week_start(today, user.effective_preferences["week_starts_on"])  # type: ignore[arg-type]
+    week_first = periods.week_start(today, user.effective_preferences["week_starts_on"])
     kpi_ranges = {
         "today": periods.period_between(today, today, zone),
         "week": periods.period_between(week_first, week_first + timedelta(days=6), zone),

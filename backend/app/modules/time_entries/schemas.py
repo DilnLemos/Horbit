@@ -92,6 +92,7 @@ class TimeEntryList(ResponseModel):
 class TimerState(ResponseModel):
     entry: TimeEntryOut | None
     server_time: datetime
+    reminder_at: datetime | None
 
 
 def entry_out(entry: TimeEntry) -> TimeEntryOut:

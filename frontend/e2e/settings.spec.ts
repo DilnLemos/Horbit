@@ -8,13 +8,15 @@ test('AC-SET-05: cambiar el nombre en Configuración se refleja en la barra late
 
   await page.getByLabel('Nombre completo').fill('Ana María Prueba');
   const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/api/v1/') && r.ok());
-  await page.getByRole('button', { name: 'Guardar cambios' }).first().click();
+  // El botón del formulario del perfil: Recordatorios tiene otro con el mismo nombre.
+  const save = page.locator('form', { has: page.locator('#perfil') }).getByRole('button', { name: 'Guardar cambios' });
+  await save.click();
   await saved;
 
   await page.reload();
   await expect(page.getByTestId('account-name')).toHaveText('Ana María Prueba');
   await expect(page.getByText('Ana Prueba', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
+  await expect(save).toBeDisabled();
 });
 
 test('AC-SET-11: «Descargar mis datos» descarga un ZIP con los cinco CSV', async ({ page }) => {
@@ -65,4 +67,42 @@ test('AC-SET-12: eliminar la cuenta termina sin sesión en la portada y el corre
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page.getByText('Correo o contraseña incorrectos.')).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
+});
+
+test('AC-SET-14: los recordatorios siguen ahí tras recargar y avisan del correo sin verificar', async ({ page }) => {
+  await registerUser(page.request, 'Ana Prueba'); // sin verificar
+  await page.goto('/app/settings#recordatorios');
+  const section = page.getByRole('region', { name: 'Recordatorios' });
+  await expect(section.getByRole('button', { name: 'Reenviar correo' })).toBeVisible();
+
+  const bell = section.getByRole('group', { name: /campana/i });
+  const daily = section.getByRole('group', { name: /bloques|correo diario/i });
+  const chosen: (string | null)[] = [];
+  for (const group of [bell, daily]) {
+    // Dos opciones: se elige la que no está marcada (silenciar la campana, activar el correo).
+    await group
+      .locator('label')
+      .filter({ has: page.locator('input:not(:checked)') })
+      .click();
+    chosen.push(await group.locator('input:checked').getAttribute('value'));
+  }
+  await section.getByLabel('Horas en marcha').fill('1');
+  await section.getByLabel('Minutos').fill('30');
+  await section.locator('input[type="time"]').fill('07:45');
+  await section.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByText('Recordatorios guardados.')).toBeVisible();
+
+  await page.reload();
+  await expect(section.getByLabel('Horas en marcha')).toHaveValue('1');
+  await expect(section.getByLabel('Minutos')).toHaveValue('30');
+  await expect(section.locator('input[type="time"]')).toHaveValue('07:45');
+  await expect(bell.locator('input:checked')).toHaveValue(chosen[0]!);
+  await expect(daily.locator('input:checked')).toHaveValue(chosen[1]!);
+  const me = (await (await page.request.get('/api/v1/auth/me')).json()) as { preferences: Record<string, unknown> };
+  expect(me.preferences).toMatchObject({
+    timer_reminder_minutes: 90,
+    timer_chime_enabled: false,
+    blocks_reminder_enabled: true,
+    blocks_reminder_time: '07:45',
+  });
 });

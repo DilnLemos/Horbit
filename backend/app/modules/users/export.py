@@ -74,6 +74,10 @@ def _text(value: str | None) -> str:
     return f"'{value}" if value.startswith(_FORMULA_PREFIXES) else value
 
 
+def _yes_no(value: bool) -> str:
+    return "Sí" if value else "No"
+
+
 def _money(value: Decimal | None) -> str:
     return "" if value is None else format(value, "f")
 
@@ -142,6 +146,11 @@ def _profile(user: User, zone: ZoneInfo) -> Table:
         *_instant("Cuenta creada", zone),
         *_instant("Política y términos aceptados", zone),
         "Versión de la política y los términos",
+        "Aviso de cronómetro encendido",
+        "Minutos para el aviso del cronómetro",
+        "Campana del aviso",
+        "Correo diario de bloques sin registrar",
+        "Hora del correo diario",
     ]
     row = [
         _id(user.id),
@@ -157,6 +166,11 @@ def _profile(user: User, zone: ZoneInfo) -> Table:
         *_both(user.created_at, zone),
         *_both(user.terms_accepted_at, zone),
         _text(user.terms_version),
+        _yes_no(prefs["timer_reminder_enabled"]),
+        str(prefs["timer_reminder_minutes"]),
+        _yes_no(prefs["timer_chime_enabled"]),
+        _yes_no(prefs["blocks_reminder_enabled"]),
+        prefs["blocks_reminder_time"],
     ]
     return "perfil.csv", header, [row]
 
@@ -271,7 +285,7 @@ def _entries(db: Session, user: User, zone: ZoneInfo) -> Table:
             _money(e.hourly_rate),
             e.task.company.currency,
             _money(e.amount),
-            "Sí" if e.billable else "No",
+            _yes_no(e.billable),
             SOURCE_LABELS.get(e.source, e.source),
             _text(e.notes),
             *_both(e.created_at, zone),

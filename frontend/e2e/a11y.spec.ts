@@ -8,6 +8,7 @@ import {
   createTask,
   grantAdmin,
   registerUser,
+  startTimerSince,
   verificationLink,
 } from './support';
 
@@ -98,6 +99,19 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
     await audit(page);
     await page.getByRole('button', { name: 'Confirmar mi correo' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /confirmado/i })).toBeVisible();
+    await audit(page);
+  });
+
+  test('aviso de cronómetro encendido', async ({ page }) => {
+    // AC-TIME-15
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await registerUser(page.request);
+    const company = await createCompany(page.request);
+    const task = await createTask(page.request, company.id);
+    await startTimerSince(page.request, task.id, 2 * 3600 + 60);
+    await page.goto('/app/dashboard');
+    await expect(page.getByRole('region', { name: 'Aviso del cronómetro' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
     await audit(page);
   });
 

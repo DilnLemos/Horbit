@@ -24,6 +24,10 @@
   - Planificado: editar, eliminar, **Registrar como trabajado** (si ya terminó), **Iniciar cronómetro**, abrir tarea.
   - Real: abrir actividad, editar registro.
 - Accesible por teclado: cada bloque es un botón con etiqueta descriptiva.
+- **Correo diario de bloques sin registrar** (F1-05): desactivado por defecto; se activa y se elige la hora en Configuración (`settings.spec.md`). A esa hora, en la zona del usuario, sale un único correo con los bloques ya terminados que siguen sin registrar.
+  - Un bloque está **sin registrar** si no se ha convertido, no se solapa con ningún registro real (incluido el cronómetro en marcha) y su actividad no está cancelada ni su empresa archivada (esos no se pueden registrar).
+  - Cada bloque se avisa una sola vez: el correo cubre los terminados desde el corte anterior; el primero tras activar cubre las 24 h previas. Sin bloques pendientes no se envía. Si al activarlo, o al cambiar la hora, la hora de hoy ya pasó, empieza mañana.
+  - Solo a cuentas con el correo verificado y no suspendidas. El enlace lleva a la app: el correo no registra horas.
 
 ## Criterios de aceptación
 
@@ -37,3 +41,4 @@
 | AC-CAL-06 | Convertir sin tarea ni empresa → 422 |
 | AC-CAL-07 | `task_id`/`company_id` ajenos en un evento → 404 |
 | AC-CAL-08 | (E2E) Navegar entre semanas/meses y ver bloques planificados y reales diferenciados |
+| AC-CAL-09 | Cuando llega la hora elegida en la zona del usuario y el correo diario está activado, entonces sale un solo correo ese día con los bloques terminados desde el corte anterior y sin registrar; no incluye los convertidos, los que se solapan con un registro real, los de actividades canceladas o empresas archivadas, los que aún no terminan ni los ya avisados; sin bloques que incluir no sale correo; no se duplica tras un reinicio, con dos instancias a la vez ni al cambiar la hora el mismo día. Una cuenta sin verificar o suspendida no lo recibe |

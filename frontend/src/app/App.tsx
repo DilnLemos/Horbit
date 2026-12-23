@@ -6,6 +6,7 @@ import { ApiError } from './api/client';
 import { AdminGate } from './features/admin/AdminGate';
 import { AppShell } from './features/shell/AppShell';
 import { TimerProvider } from './features/timer/TimerProvider';
+import { TimerReminder } from './features/timer/TimerReminder';
 import { SessionGate } from './session';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { Skeleton } from './ui/misc';
@@ -72,6 +73,7 @@ export default function App() {
                   </Suspense>
                 </RouteBoundary>
               </AppShell>
+              <TimerReminder />
             </TimerProvider>
           </SessionGate>
         </ToastProvider>

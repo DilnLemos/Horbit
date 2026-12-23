@@ -10,10 +10,15 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.db import Base, TimestampMixin, new_id
 
 DEFAULT_TIMEZONE = "America/Bogota"
-DEFAULT_PREFERENCES: dict[str, str] = {
+DEFAULT_PREFERENCES: dict[str, Any] = {
     "time_format": "24h",
     "week_starts_on": "monday",
     "calendar_view": "week",
+    "timer_reminder_enabled": True,
+    "timer_reminder_minutes": 120,
+    "timer_chime_enabled": True,
+    "blocks_reminder_enabled": False,
+    "blocks_reminder_time": "18:00",
 }
 
 # Roles (admin.spec.md). El rol es una columna: con dos valores no hace falta una tabla de permisos.
@@ -51,11 +56,13 @@ class User(TimestampMixin, Base):
     suspended_at: Mapped[datetime | None]
     # Última actividad conocida: registro, inicio de sesión o el toque horario de la sesión.
     last_seen_at: Mapped[datetime | None]
+    # Último corte diario cubierto por el correo de bloques sin registrar.
+    blocks_reminder_cut_at: Mapped[datetime | None]
 
     @property
     def is_admin(self) -> bool:
         return self.role == ROLE_ADMIN and self.suspended_at is None
 
     @property
-    def effective_preferences(self) -> dict[str, str]:
+    def effective_preferences(self) -> dict[str, Any]:
         return {**DEFAULT_PREFERENCES, **(self.preferences or {})}

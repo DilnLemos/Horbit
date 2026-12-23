@@ -24,7 +24,7 @@ Base: `/api/v1`. JSON UTF-8. Autenticación por cookie `horbit_session` (ver `se
 | 401 | `not_authenticated`, `invalid_credentials` |
 | 403 | `forbidden_origin` |
 | 403 | `forbidden_proxy` (petición sin el secreto del proxy cuando `PROXY_SECRET` está configurado) |
-| 404 | `not_found` |
+| 404 | `not_found`, `no_running_timer` |
 | 409 | `conflict`, `email_taken`, `email_already_verified`, `company_name_taken`, `timer_already_running`, `time_overlap`, `timer_running`, `already_converted`, `currency_locked`, `currency_mismatch` |
 | 422 | `validation_error`, `invalid_time_range`, `entry_in_future`, `entry_too_long`, `task_cancelled`, `company_archived`, `confirmation_mismatch`, `invalid_current_password`, `invalid_verification_token`, `currency_mismatch`, `task_required` |
 | 429 | `rate_limited` |
@@ -40,7 +40,13 @@ interface User {
   id: string; email: string; full_name: string; document_id: string | null;
   default_hourly_rate: Money; currency: Currency; timezone: string;
   preferences: { time_format: '24h' | '12h'; week_starts_on: 'monday' | 'sunday';
-                 calendar_view: 'month' | 'week' | 'day' };
+                 calendar_view: 'month' | 'week' | 'day';
+                 // Recordatorios (F1-05). Opcionales para el cliente: un backend anterior no los envía.
+                 timer_reminder_enabled?: boolean;   // def. true
+                 timer_reminder_minutes?: number;    // def. 120; de 30 a 1380
+                 timer_chime_enabled?: boolean;      // def. true
+                 blocks_reminder_enabled?: boolean;  // def. false
+                 blocks_reminder_time?: string };    // "HH:MM" en la zona del usuario; def. "18:00"
   created_at: string;
   email_verified_at?: string | null;  // instante de la verificación del correo; null = sin verificar
 }
@@ -115,6 +121,8 @@ El servidor guarda `terms_accepted_at` y `terms_version` (no se exponen en `User
 
 `timezone` debe ser un identificador IANA válido.
 
+`preferences` se guarda de forma parcial: las claves que no se envían no cambian. Un `timer_reminder_minutes` fuera de 30–1380 o un `blocks_reminder_time` que no sea `HH:MM` → `422 validation_error` y no se guarda nada. `perfil.csv` añade al final cinco columnas con los recordatorios.
+
 Exportación: CSV en UTF-8 con BOM (Excel abre bien las tildes), separador coma, encabezados en español. Dinero como decimal con punto (`50000.50`; importes en la unidad de la moneda, como en el resto de la API). Cada instante va en dos columnas: ISO-8601 UTC y la hora local en la zona del usuario (`Inicio (UTC)`, `Inicio (America/Bogota)`). Las referencias llevan id y nombre. Los textos libres que empiezan por `=`, `+`, `-`, `@`, tabulador o retorno de carro llevan un apóstrofo delante para que Excel no los ejecute como fórmula. Nunca incluye el hash de la contraseña ni tokens.
 
 ## Empresas — `/companies`
@@ -153,10 +161,13 @@ Validaciones: `ended_at > started_at`; duración ≤ 24 h; `ended_at` ≤ ahora 
 ## Cronómetro — `/timer`
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| GET | `/timer` | — | `200 {entry: TimeEntry \| null, server_time}` |
+| GET | `/timer` | — | `200 {entry: TimeEntry \| null, server_time, reminder_at: string \| null}` |
+| POST | `/timer/continue` | — | «Sigo trabajando»: `200` con el mismo cuerpo que `GET /timer` · `401 not_authenticated` · `404 no_running_timer` |
 | POST | `/timer/start` | `{task_id}` o `{company_id, title}` · `notes?` | `201 TimeEntry` · `409 timer_already_running` |
 | POST | `/timer/stop` | `{ended_at?}` (corrección manual) | `200 TimeEntry` · `404` si no hay cronómetro |
 | POST | `/timer/discard` | — | `204` (descarta el cronómetro sin guardar) |
+
+`reminder_at` es el instante del aviso en pantalla: `started_at` o la última respuesta «Sigo trabajando», la mayor de las dos, más el umbral; `null` sin cronómetro o con el aviso desactivado. `POST /timer/continue` no cambia el registro (ni inicio, duración ni importe). El correo del cronómetro sale 10 minutos después de `reminder_at` (ADR-017).
 
 ## Planificación y calendario
 | Método | Ruta | Cuerpo / query | Respuesta |

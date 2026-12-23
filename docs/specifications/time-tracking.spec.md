@@ -38,6 +38,13 @@ total            = Σ amount (ya redondeados)
 - La UI muestra el tiempo transcurrido calculado desde `started_at` del servidor, corrigiendo el desfase de reloj con `server_time`.
 - Widget global en la barra lateral, disponible en todas las pantallas de la app.
 
+### Aviso de cronómetro encendido (F1-05)
+
+- **Umbral:** 2 h por defecto; se configura o se desactiva en Configuración (`settings.spec.md`). La cuenta empieza en `started_at` o en el último «Sigo trabajando».
+- **En la web abierta:** al llegar al umbral aparece un aviso con **Detener** y **Sigo trabajando**, y suena una campana suave una sola vez, en una sola pestaña. La campana se silencia aparte. Si el navegador bloquea el sonido, queda el aviso visual.
+- **Sigo trabajando:** reinicia la cuenta; vuelve a avisar tras otro umbral completo. No cambia el inicio, la duración ni el importe del registro.
+- **Correo:** si nadie responde, 10 minutos después del umbral sale un único correo. Solo a cuentas con el correo verificado y no suspendidas. El enlace lleva a la app: el correo no detiene el cronómetro.
+
 ## Registro manual
 
 Fecha + hora de inicio + hora de fin en la zona del usuario. Si la hora de fin es menor o igual a la de inicio, el formulario indica "termina al día siguiente" y lo envía así (cruce de medianoche). Vista previa de duración e importe vía `POST /time-entries/quote`.
@@ -58,3 +65,6 @@ Fecha + hora de inicio + hora de fin en la zona del usuario. Si la hora de fin e
 | AC-TIME-10 | Registros no facturables no suman importe ni horas facturables |
 | AC-TIME-11 | `task_id` ajeno en crear/editar → 404 |
 | AC-TIME-12 | (E2E) Iniciar el cronómetro, recargar la página, sigue corriendo; detenerlo crea el registro |
+| AC-TIME-13 | Cuando el cronómetro sigue en marcha y nadie responde, entonces sale un solo correo al cumplirse el umbral más 10 minutos (con 2 h: a las 2 h 9 min no hay correo y a las 2 h 10 min sí); no sale un segundo aunque el servicio se reinicie o dos instancias procesen el mismo aviso a la vez, y si el servicio estaba caído a esa hora el correo sale al arrancar. Una cuenta sin verificar o suspendida no lo recibe |
+| AC-TIME-14 | Cuando se responde «Sigo trabajando», entonces el siguiente aviso y su correo se cuentan desde esa respuesta y `started_at` no cambia; si el cronómetro se detiene o se descarta, o el aviso se desactiva, antes del envío, no sale correo; sin cronómetro en marcha → 404 `no_running_timer`; sin sesión → 401 `not_authenticated` |
+| AC-TIME-15 | (E2E) Cuando el cronómetro llega al umbral con la web abierta, entonces aparece el aviso con «Detener» y «Sigo trabajando», utilizables con el teclado, y la campana suena una vez y en una sola de las pestañas abiertas; con la campana silenciada o el sonido bloqueado por el navegador el aviso aparece igual; responder en una pestaña lo quita de las demás |

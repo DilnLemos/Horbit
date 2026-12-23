@@ -36,6 +36,7 @@ PROTECTED = [
     ("POST", "/timer/start"),
     ("POST", "/timer/stop"),
     ("POST", "/timer/discard"),
+    ("POST", "/timer/continue"),  # AC-TIME-14
     ("GET", "/planned-events?from=2026-03-01&to=2026-03-31"),
     ("POST", "/planned-events"),
     ("PATCH", f"/planned-events/{uuid.uuid4()}"),

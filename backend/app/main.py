@@ -1,6 +1,8 @@
 """Punto de entrada de la API de Horbit."""
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 import sentry_sdk
 from fastapi import APIRouter, FastAPI
@@ -17,6 +19,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.companies.router import router as companies_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.planning.router import router as planning_router
+from app.modules.reminders.scheduler import ReminderScheduler
 from app.modules.reports.router import router as reports_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.time_entries.router import router as time_entries_router
@@ -54,6 +57,16 @@ def init_sentry(settings: Settings) -> bool:
     return True
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    scheduler = ReminderScheduler()
+    scheduler.start()
+    try:
+        yield
+    finally:
+        scheduler.stop()
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     logging.basicConfig(
@@ -71,6 +84,7 @@ def create_app() -> FastAPI:
         docs_url="/api/docs" if docs else None,
         redoc_url=None,
         openapi_url="/api/openapi.json" if docs else None,
+        lifespan=lifespan,
     )
     register_error_handlers(app)
 

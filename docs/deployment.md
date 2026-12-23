@@ -56,7 +56,7 @@ UptimeRobot ──cada 5 min──► https://<sitio>.pages.dev/api/live
 
 **Por qué `--no-proxy-headers`.** El backend ya no confía en `X-Forwarded-For`. La IP del cliente para los límites de intentos llega en `X-Horbit-Client-IP`, copiada de `CF-Connecting-IP`, y solo se acepta si la petición trae `X-Horbit-Proxy-Secret` correcto. Por eso llamar directamente a `onrender.com` no permite falsear la IP (ver el paso de verificación 0.4).
 
-**Limitaciones de la beta gratuita (asumidas).** Primera petición tras 15 min de inactividad: unos 60 s. Un monitor cada 5 min mantiene el servicio despierto (consume horas de instancia: 24 h × 31 d = 744 h, dentro de las 750 h, pero **sin margen** si hay otro servicio free en el mismo espacio de trabajo). Un solo worker. El limitador de intentos se guarda en PostgreSQL (tabla `rate_limit_hits`, L-10), así que sobrevive a los reinicios de Render; cada intento es una escritura en Neon (**verificar** que el volumen de escrituras y el cómputo siguen dentro del plan).
+**Limitaciones de la beta gratuita (asumidas).** Primera petición tras 15 min de inactividad: unos 60 s. Un monitor cada 5 min mantiene el servicio despierto (consume horas de instancia: 24 h × 31 d = 744 h, dentro de las 750 h, pero **sin margen** si hay otro servicio free en el mismo espacio de trabajo). Un solo worker. El limitador de intentos se guarda en PostgreSQL (tabla `rate_limit_hits`, L-10), así que sobrevive a los reinicios de Render; cada intento es una escritura en Neon (**verificar** que el volumen de escrituras y el cómputo siguen dentro del plan). Los recordatorios por correo (ADR-017) salen de un hilo del propio backend: mientras Render duerme no se envían, así que sin el monitor llegan tarde (salen al despertar).
 
 ### 0.3 Paso a paso
 

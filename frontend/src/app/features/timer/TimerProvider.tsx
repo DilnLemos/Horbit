@@ -26,7 +26,12 @@ interface TimerApi {
   loading: boolean;
   openStart: (preset?: StartPreset) => void;
   stop: () => void;
+  /** Como `stop`, pero el error lo muestra quien llama (sin toast). */
+  stopWith: (onError: (error: unknown) => void) => void;
   stopping: boolean;
+  /** Cuándo toca el aviso de cronómetro encendido (lo calcula el backend). */
+  reminderAt: string | null;
+  refetch: () => Promise<unknown>;
   requestDiscard: () => void;
 }
 
@@ -61,19 +66,26 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const [correcting, setCorrecting] = useState(false);
   const [discarding, setDiscarding] = useState(false);
 
-  const stop = useCallback(() => {
-    stopMutation.mutate(
-      {},
-      {
-        onSuccess: () => toast('Registro guardado.'),
-        onError: (error) => {
-          if (error instanceof ApiError && error.code === 'entry_too_long') setCorrecting(true);
-          else if (error instanceof ApiError && error.code === 'no_running_timer') void timer.refetch();
-          else toast(errorMessage(error), 'error');
+  const { refetch } = timer;
+  const reminderAt = timer.data?.reminder_at ?? null;
+
+  const stopWith = useCallback(
+    (onError: (error: unknown) => void) => {
+      stopMutation.mutate(
+        {},
+        {
+          onSuccess: () => toast('Registro guardado.'),
+          onError: (error) => {
+            if (error instanceof ApiError && error.code === 'entry_too_long') setCorrecting(true);
+            else if (error instanceof ApiError && error.code === 'no_running_timer') void refetch();
+            else onError(error);
+          },
         },
-      },
-    );
-  }, [stopMutation, timer, toast]);
+      );
+    },
+    [stopMutation, refetch, toast],
+  );
+  const stop = useCallback(() => stopWith((error) => toast(errorMessage(error), 'error')), [stopWith, toast]);
 
   const value = useMemo<TimerApi>(
     () => ({
@@ -92,10 +104,24 @@ export function TimerProvider({ children }: { children: ReactNode }) {
             )
           : setStartPreset(preset),
       stop,
+      stopWith,
       stopping: stopMutation.isPending,
+      reminderAt,
+      refetch,
       requestDiscard: () => setDiscarding(true),
     }),
-    [running, skewMs, timer.isPending, stop, stopMutation.isPending, startMutation, toast],
+    [
+      running,
+      skewMs,
+      timer.isPending,
+      stop,
+      stopWith,
+      stopMutation.isPending,
+      reminderAt,
+      refetch,
+      startMutation,
+      toast,
+    ],
   );
 
   return (

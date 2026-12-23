@@ -15,6 +15,9 @@ def _check_timezone(value: str) -> str:
     return value
 
 
+ReminderMinutes = Annotated[int, Field(ge=30, le=1380)]
+ClockTime = Annotated[str, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
+
 TimezoneName = Annotated[str, Field(max_length=64), AfterValidator(_check_timezone)]
 
 
@@ -22,12 +25,22 @@ class Preferences(ResponseModel):
     time_format: Literal["24h", "12h"] = "24h"
     week_starts_on: Literal["monday", "sunday"] = "monday"
     calendar_view: Literal["month", "week", "day"] = "week"
+    timer_reminder_enabled: bool = True
+    timer_reminder_minutes: int = 120
+    timer_chime_enabled: bool = True
+    blocks_reminder_enabled: bool = False
+    blocks_reminder_time: str = "18:00"
 
 
 class PreferencesUpdate(RequestModel):
     time_format: Literal["24h", "12h"] | None = None
     week_starts_on: Literal["monday", "sunday"] | None = None
     calendar_view: Literal["month", "week", "day"] | None = None
+    timer_reminder_enabled: bool | None = None
+    timer_reminder_minutes: ReminderMinutes | None = None
+    timer_chime_enabled: bool | None = None
+    blocks_reminder_enabled: bool | None = None
+    blocks_reminder_time: ClockTime | None = None
 
 
 class UserOut(ResponseModel):

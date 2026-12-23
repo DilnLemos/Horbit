@@ -1,6 +1,6 @@
 """Períodos en la zona del usuario (ADR-007)."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -56,3 +56,46 @@ def test_validated_range() -> None:
 def test_timezone_validation() -> None:
     assert periods.is_valid_timezone("America/Bogota")
     assert not periods.is_valid_timezone("Marte/Olympus")
+
+
+# AC-CAL-09: corte diario a las 18:00 de Bogotá (23:00 UTC).
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (datetime(2026, 3, 4, 22, 59, 59, tzinfo=UTC), datetime(2026, 3, 3, 23, 0, tzinfo=UTC)),
+        (datetime(2026, 3, 4, 23, 0, tzinfo=UTC), datetime(2026, 3, 4, 23, 0, tzinfo=UTC)),
+        (datetime(2026, 3, 5, 4, 0, tzinfo=UTC), datetime(2026, 3, 4, 23, 0, tzinfo=UTC)),
+    ],
+)
+def test_last_cut(now: datetime, expected: datetime) -> None:
+    assert periods.last_cut(now, time(18, 0), BOGOTA) == expected
+
+
+@pytest.mark.parametrize(
+    ("after", "at", "zone", "expected"),
+    [
+        # El siguiente es del día local posterior, aunque la hora nueva sea más tarde hoy (E15).
+        (
+            datetime(2026, 3, 4, 23, 0, tzinfo=UTC),
+            time(20, 0),
+            "America/Bogota",
+            datetime(2026, 3, 6, 1, 0, tzinfo=UTC),
+        ),
+        # Cambio de zona: el día se cuenta en la zona nueva.
+        (
+            datetime(2026, 3, 4, 23, 0, tzinfo=UTC),
+            time(18, 0),
+            "America/Los_Angeles",
+            datetime(2026, 3, 6, 2, 0, tzinfo=UTC),
+        ),
+        # Horario de verano: las 18:00 de Madrid pasan de 17:00 a 16:00 UTC.
+        (
+            datetime(2026, 3, 28, 17, 0, tzinfo=UTC),
+            time(18, 0),
+            "Europe/Madrid",
+            datetime(2026, 3, 29, 16, 0, tzinfo=UTC),
+        ),
+    ],
+)
+def test_next_cut(after: datetime, at: time, zone: str, expected: datetime) -> None:
+    assert periods.next_cut(after, at, ZoneInfo(zone)) == expected
