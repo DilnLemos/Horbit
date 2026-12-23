@@ -30,7 +30,7 @@ Formato colombiano en toda la interfaz: `$ 1.250.000`, `dd/mm/aaaa`, «2 h 30 mi
 
 ## Funcionalidades pendientes
 
-- **Publicar los recordatorios (F1-05):** implementados, pero el pull request de `dev` a `main` está bloqueado hasta fijar las fechas de la política de privacidad y `TERMS_VERSION` y avisar antes a los usuarios (cambio sustancial). Detalle en [`specs/F1-05-reminders.md`](specs/F1-05-reminders.md). Las notificaciones push quedan para F1-07.
+- **Publicar los recordatorios (F1-05):** implementados en `dev`; el pull request de `dev` a `main` se mergea el 28 de diciembre de 2026, fecha de vigencia de la política de privacidad y de `TERMS_VERSION`. Detalle en [`specs/F1-05-reminders.md`](specs/F1-05-reminders.md). Las notificaciones push quedan para F1-07.
 - **Importación o exportación** de datos (CSV) y **multiusuario por equipo**: fuera de alcance.
 - **Tema claro:** la identidad es solo oscura por decisión de diseño (ADR-014).
 

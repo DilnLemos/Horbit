@@ -5,7 +5,7 @@
 ## Comportamiento
 
 1. **Registro** (`/register`): nombre, correo y contraseña (8–128). El correo se normaliza a minúsculas y es único. Al registrarse se inicia sesión y se redirige a `/app/dashboard`.
-   - **Autorización de tratamiento de datos** (Ley 1581 de 2012, Decreto 1377 de 2013; roadmap L-08): el registro exige aceptar de forma expresa la política de tratamiento de datos y los términos (`accept_terms: true`). Como prueba de la autorización se guardan en `users` el instante (`terms_accepted_at`, reloj del servidor) y la versión aceptada (`terms_version`, constante `TERMS_VERSION` en `app/modules/auth/legal.py`, hoy `2026-12-03` = «Vigente desde el 3 de diciembre de 2026»), en la misma transacción que crea la cuenta. Las cuentas anteriores a la política quedan con ambos campos en `NULL`.
+   - **Autorización de tratamiento de datos** (Ley 1581 de 2012, Decreto 1377 de 2013; roadmap L-08): el registro exige aceptar de forma expresa la política de tratamiento de datos y los términos (`accept_terms: true`). Como prueba de la autorización se guardan en `users` el instante (`terms_accepted_at`, reloj del servidor) y la versión aceptada (`terms_version`, constante `TERMS_VERSION` en `app/modules/auth/legal.py`, hoy `2026-12-28` = «Vigente desde el 28 de diciembre de 2026» en la política), en la misma transacción que crea la cuenta. Las cuentas anteriores a la política quedan con ambos campos en `NULL`.
 2. **Login** (`/login`): correo + contraseña. Error genérico "Correo o contraseña incorrectos". Tras 10 intentos fallidos en 15 min por IP o correo → 429.
 3. **Sesión**: cookie `HttpOnly` de 30 días; recargar o volver otro día mantiene la sesión.
 4. **Logout**: borra la sesión del servidor y la cookie; vuelve a `/login`.

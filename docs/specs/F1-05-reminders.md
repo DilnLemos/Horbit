@@ -373,9 +373,9 @@ El reloj se mueve con `freeze_now` y se llama a `run_due()`: sin esperas reales.
 
 **ADR:** ADR-017 (hilo en el backend, próximo vencimiento en memoria y marca en la BD antes de enviar), en `docs/decisions/architecture-decisions.md`.
 
-**Bloquea la publicación (PR de `dev` a `main`):**
-- Fijar «Vigente desde» y «rige desde» en `privacidad.astro`, y `TERMS_VERSION` con su prueba en `test_auth.py` (tabla de «Texto para `privacidad.astro`»).
-- Avisar a los usuarios antes de publicar (cambio sustancial, sección 11 de la política).
+**Publicación (PR de `dev` a `main`): el 28 de diciembre de 2026, no antes.**
+- «Vigente desde» y «rige desde» en `privacidad.astro`, y `TERMS_VERSION` con su prueba, quedan en esa fecha. Si la publicación se mueve, cambian con ella.
+- Aviso previo: el usuario confirma (2026-12-23) que la única persona activa ya conoce los cambios. Mantiene S9 y no pide una nueva autorización a las cuentas existentes; asume ese riesgo legal.
 
 **Pendiente, sin bloquear el PR a `dev`:**
 - El aviso y la sección Recordatorios no se compararon con Figma (aviso: nodo `107:2754`); el título y los textos de ayuda son propios.
