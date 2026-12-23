@@ -6,7 +6,7 @@ al registrarse se guarda el instante y la versión de la política aceptada.
 
 # Versión vigente de la política de tratamiento de datos y los términos (fecha de vigencia).
 # Al publicar una nueva versión de las páginas legales, cambia también este valor.
-TERMS_VERSION = "2026-12-03"
+TERMS_VERSION = "2026-12-28"
 
 TERMS_REQUIRED_MESSAGE = (
     "Debes aceptar la política de tratamiento de datos y los términos para crear tu cuenta."

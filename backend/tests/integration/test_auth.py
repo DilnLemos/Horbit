@@ -107,7 +107,7 @@ def test_register_stores_terms_acceptance_evidence(  # AC-AUTH-17
     with SessionLocal() as db:
         user = db.scalars(select(User)).one()
     assert user.terms_accepted_at == instant
-    assert user.terms_version == TERMS_VERSION == "2026-12-03"
+    assert user.terms_version == TERMS_VERSION == "2026-12-28"
 
 
 def test_login_success_and_generic_failure(client: TestClient) -> None:  # AC-AUTH-04
