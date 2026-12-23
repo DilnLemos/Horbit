@@ -33,7 +33,7 @@ Un push a `main` despliega solo: el frontend en Cloudflare Pages (sin esperar al
 - **Variables de entorno nuevas:** también en `render.yaml` y en `docs/deployment.md`; el valor lo pone el usuario en Render.
 - **Prueba en local antes del push:** `pytest`, `ruff`, `mypy` y `astro check`.
 - **Textos legales** (`privacidad.astro`, `terminos.astro`): no los cambies sin que el usuario lo pida; un cambio sustancial exige avisar a los usuarios.
-- **Prefiere una rama y un pull request** frente a push directo a `main` en cambios de riesgo.
+- **Ramas:** cada cambio sale de `dev` en su rama y vuelve a `dev` por pull request. Cuando hay varias funciones terminadas, `dev` se mergea a `main` por pull request, y eso despliega. Nunca push directo a `dev` ni a `main`.
 - **Nunca hagas commit** de `.mcp.json`, `.agents/`, `skills-lock.json` ni `.env.example`, ni de claves o contraseñas. El repositorio es público.
 - Commit y push solo cuando el usuario lo pida.
 
