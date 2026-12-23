@@ -7,7 +7,7 @@ import { Button, IconButton } from '../../ui/Button';
 import { CompanyDot, Skeleton } from '../../ui/misc';
 import { useTimerControls, useTimerElapsed } from './TimerProvider';
 
-const reducedQuery = typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+const reducedQuery = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : null;
 function useReducedMotion(): boolean {
   return useSyncExternalStore(
     (cb) => {
@@ -26,7 +26,7 @@ function useDialAngle(elapsed: number): number {
   return ((reduced ? Math.floor(inHour / 60) * 60 : inHour) / 3600) * 360;
 }
 
-function LiveDot({ className = 'bg-ink' }: { className?: string }) {
+export function LiveDot({ className = 'bg-ink' }: { className?: string }) {
   return (
     <span
       className={`inline-block size-2 rounded-full ${className} motion-safe:animate-[pulse-dot_2s_var(--ease-in-out)_infinite]`}

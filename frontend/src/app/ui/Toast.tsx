@@ -12,6 +12,13 @@ interface Toast {
 
 const ToastContext = createContext<(message: string, tone?: Tone, detail?: string) => void>(() => {});
 
+const DockContext = createContext<HTMLElement | null>(null);
+
+/** Nodo bajo los toasts para avisos que no caducan (p. ej. el del cronómetro). */
+export function useToastDock(): HTMLElement | null {
+  return useContext(DockContext);
+}
+
 export function useToast() {
   return useContext(ToastContext);
 }
@@ -21,6 +28,7 @@ let nextId = 1;
 /** Avisos: píldoras de tinta que suben desde abajo (400 ms) y salen por donde entraron. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
 
   const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
   const push = useCallback(
@@ -36,7 +44,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={value}>
-      {children}
+      <DockContext.Provider value={dock}>{children}</DockContext.Provider>
       <div className="pointer-events-none fixed inset-x-4 bottom-28 z-50 flex flex-col items-center gap-2 lg:inset-x-auto lg:right-8 lg:bottom-8 lg:items-end">
         {/* Regiones vivas siempre montadas (un lector solo anuncia cambios dentro de una región
             que ya existía); cada aviso se anuncia una vez, en la región de su tono. */}
@@ -46,6 +54,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <div role="alert" className="flex w-full flex-col items-center gap-2 lg:items-end">
           {toasts.filter((t) => t.tone === 'error').map(renderToast)}
         </div>
+        <div ref={setDock} className="flex w-full flex-col items-center empty:hidden lg:items-end" />
       </div>
     </ToastContext.Provider>
   );

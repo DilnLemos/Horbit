@@ -252,6 +252,33 @@ def get_running(db: Session, user: User) -> TimeEntry | None:
     ).first()
 
 
+def reminder_at(user: User, entry: TimeEntry | None) -> datetime | None:
+    """Instante del aviso del cronómetro; None sin cronómetro o con el aviso desactivado."""
+    prefs = user.effective_preferences
+    if entry is None or not prefs["timer_reminder_enabled"]:
+        return None
+    return timecalc.timer_reminder_at(
+        entry.started_at, entry.timer_confirmed_at, prefs["timer_reminder_minutes"]
+    )
+
+
+def continue_timer(db: Session, user: User) -> TimeEntry:
+    """«Sigo trabajando»: reinicia la cuenta del aviso sin tocar el registro."""
+    # El bloqueo evita perder la marca que el hilo de recordatorios escriba a la vez.
+    entry = db.scalars(
+        select(TimeEntry)
+        .where(TimeEntry.user_id == user.id, TimeEntry.ended_at.is_(None))
+        .with_for_update(of=TimeEntry)
+    ).first()
+    if entry is None:
+        raise NotFound("No hay ningún cronómetro en marcha.", code="no_running_timer")
+    entry.timer_confirmed_at = clock.now()
+    entry.timer_reminded_at = None
+    db.commit()
+    db.refresh(entry)
+    return entry
+
+
 def start_timer_for_task(
     db: Session, user: User, task: Task, *, notes: str | None = None, source: str = "timer"
 ) -> TimeEntry:

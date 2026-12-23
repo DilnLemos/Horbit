@@ -40,6 +40,9 @@ class TimeEntry(TimestampMixin, Base):
     billable: Mapped[bool] = mapped_column(default=True)
     notes: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str] = mapped_column(String(16), default="manual")
+    # Recordatorio del cronómetro: última respuesta «Sigo trabajando» y correo ya enviado.
+    timer_confirmed_at: Mapped[datetime | None]
+    timer_reminded_at: Mapped[datetime | None]
 
     task: Mapped[Task] = relationship(lazy="joined")
 

@@ -60,14 +60,13 @@ Mejoras que hacen volver al usuario cada día. Ninguna depende de las suscripcio
 | F1-02 | ✅ Parcial: la animación de salida solo funciona si el diálogo cambia su prop `open`; la mayoría se desmonta al cerrarse. Ver la limitación en `PROJECT_STATUS.md`. | Cierra una limitación conocida. | S |
 | F1-03 | ✅ Parcial: `TimerProvider` (11 pruebas) y pruebas de diálogo hechas. Falta E2E con otra zona horaria. | Deuda de pruebas registrada. | M |
 | F1-04 | ✅ Hecho. Verificación del correo al registrarse: enlace de un solo uso (24 h), aviso persistente en `/app/*` con reenvío (3 por hora) y estado en Configuración; no bloquea el uso (ADR-016, migración 0005). | Correos de recuperación que llegan y menos cuentas falsas. | S |
-| F1-05 | Recordatorios por correo de bloques planificados y aviso de cronómetro encendido más de X horas. | Evita registros olvidados, el error más caro. | M |
+| F1-05 | ✅ Hecho. Aviso de cronómetro encendido (pantalla, campana y correo; 2 h por defecto) y correo diario opcional de bloques planificados sin registrar, configurables en Configuración (ADR-017, migración 0006). | Evita registros olvidados, el error más caro. | M |
 | F1-06 | Atajos de teclado globales (iniciar o parar el cronómetro, nuevo registro, buscar). | Principio 4: acciones frecuentes a un clic. | S |
 | F1-07 | PWA instalable con cronómetro accesible desde el móvil. | Uso móvil inferido en PRODUCT.md. | M |
 | F1-08 | Importar CSV (desde hojas de cálculo o Toggl/Clockify). | Quita la barrera de entrada a quien ya lleva sus horas. | M |
 | F1-09 | Analítica de producto respetuosa con la privacidad (Plausible o Umami) y embudo registro → primer registro → primer PDF. | Medir antes de decidir precios. | S |
 | F1-10 | Página de estado y canal de feedback dentro de la app. | Aprender de los primeros usuarios. | S |
 | F1-11 | ✅ Hecho. Acceso al perfil desde el avatar y el nombre de la cuenta, abajo a la izquierda del panel (PR #5). | Llegar a Configuración en un clic. | S |
-| F1-12 | Selector de color de las empresas en dos modos: los colores por defecto de Horbit (los actuales) y un círculo cromático para elegir el color a mano. | Distinguir cada empresa con el color que el usuario quiera. | — |
 | F1-13 | Rediseñar la interfaz de selección de tareas al asignar horas. | Registrar horas más rápido y con menos errores al elegir la tarea. | — |
 | F1-14 | Prioridad de las tareas (alta, media, baja): la lista se ordena sola por prioridad (alta, luego media, luego baja), y además el usuario puede reordenar a mano en la propia lista, sin importar la prioridad (por ejemplo, subir una tarea baja al primer lugar). | Ver primero lo importante sin perder el control del orden. | — |
 | F1-15 | Ajustar el diseño de las órbitas: hoy en algunos casos los planetas se sobreponen al sol. Se revisarán todos los escenarios al planificarla. | La visualización principal se ve bien con cualquier cantidad de datos. | — |
@@ -103,9 +102,11 @@ F1-11 a F1-21 son ideas del responsable del producto (incluidas peticiones de us
 | Exportar reportes a Excel | — | ✓ |
 | Recordatorios (F1-05) | Básicos | Personalizables |
 | Metas de ingresos mensuales por empresa | — | ✓ |
-| Enviar la cuenta de cobro al cliente por correo desde Horbit | — | ✓ |
-| Enlace público de solo lectura del reporte para el cliente | — | ✓ |
+| Enviar la cuenta de cobro al cliente por correo desde Horbit | ✓ | ✓ |
+| Enlace público de solo lectura del reporte para el cliente (enlace temporal) | — | ✓ |
 | Sincronización con Google Calendar | — | ✓ |
+| Planificación de actividades repetitivas por bloques | — | ✓ |
+| Selector de color de las empresas en dos modos: los colores por defecto de Horbit (los actuales) y un círculo cromático para elegir el color a mano. | — | ✓ |
 
 **Precio (hipótesis por validar, no publicar todavía):** Pro mensual alrededor de COP 19.900 y anual alrededor de COP 199.000 (dos meses gratis), con 14 días de prueba de Pro sin tarjeta para cada cuenta nueva. Hay que validar el precio con los primeros usuarios y con la analítica (F1-09) antes de publicarlo. PRODUCT.md prohíbe inventar precios en la landing.
 

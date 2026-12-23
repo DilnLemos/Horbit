@@ -1,5 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Clock3, Download, FileText, LockKeyhole, LogOut, Trash2, TriangleAlert, UserRound } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  Clock3,
+  Download,
+  FileText,
+  LockKeyhole,
+  LogOut,
+  Trash2,
+  TriangleAlert,
+  UserRound,
+} from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -13,16 +24,18 @@ import { newPasswordSchema } from '../../lib/password';
 import { useUser } from '../../session';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/Dialog';
-import { Field, FormError, Input, Select } from '../../ui/Field';
+import { Field, FieldError, FormError, Input, Select } from '../../ui/Field';
 import { PasswordChecklist, PasswordInput } from '../../ui/PasswordInput';
 import { PageHeader } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
 import { EmailStatusChip, ResendVerificationButton } from '../shell/EmailVerification';
+import { remindersSchema, toReminderPreferences, toReminderValues, type ReminderValues } from './reminders';
 
 const SECTIONS = [
   { id: 'perfil', label: 'Perfil', icon: UserRound },
   { id: 'cobro', label: 'Cobro', icon: FileText },
   { id: 'tiempo', label: 'Tiempo y calendario', icon: Clock3 },
+  { id: 'recordatorios', label: 'Recordatorios', icon: Bell },
   { id: 'contrasena', label: 'Contraseña', icon: LockKeyhole },
   { id: 'datos', label: 'Tus datos', icon: Download },
   { id: 'sesion', label: 'Sesión', icon: LogOut },
@@ -32,14 +45,22 @@ const SECTIONS = [
 export default function SettingsPage() {
   useDocumentTitle('Configuración');
   const logout = useLogout();
-  const active = useActiveSection(SECTIONS.map((x) => x.id));
+  // Mientras Render despliega, el backend puede no enviar aún los recordatorios.
+  const hasReminders = useUser().preferences.timer_reminder_minutes !== undefined;
+  const sections = SECTIONS.filter((x) => x.id !== 'recordatorios' || hasReminders);
+  const active = useActiveSection(sections.map((x) => x.id));
+  // Los correos enlazan a `#recordatorios`: la página se pinta después de que el navegador lo busque.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="Configuración" subtitle="Tu perfil, cómo cobras y cómo ves el tiempo." />
       <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)]">
         <nav aria-label="Secciones de configuración" className="max-lg:hidden">
           <ul className="sticky top-6 flex flex-col gap-1">
-            {SECTIONS.map(({ id, label, icon: Icon }) => (
+            {sections.map(({ id, label, icon: Icon }) => (
               <li key={id}>
                 <a
                   href={`#${id}`}
@@ -59,6 +80,7 @@ export default function SettingsPage() {
         </nav>
         <div className="flex min-w-0 flex-col gap-5">
           <ProfileForm />
+          {hasReminders && <RemindersForm />}
           <PasswordForm />
           <DataSection />
           <Section id="sesion" title="Sesión">
@@ -374,6 +396,128 @@ function ProfileForm() {
           <Button variant="ghost" onClick={() => reset()} disabled={!formState.isDirty || update.isPending}>
             Descartar
           </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            loading={update.isPending}
+            disabled={!formState.isDirty}
+            icon={<Check className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
+          >
+            Guardar cambios
+          </Button>
+        </div>
+      </Section>
+    </form>
+  );
+}
+
+const ON_OFF = (on: string, off: string) => [
+  { value: 'on', label: on },
+  { value: 'off', label: off },
+];
+
+/** Recordatorios (AC-SET-13 y 14): formulario propio para que un error aquí no bloquee el perfil. */
+function RemindersForm() {
+  const user = useUser();
+  const update = useUpdateProfile();
+  const toast = useToast();
+  const [formError, setFormError] = useState<string | null>(null);
+  const { register, handleSubmit, setError, formState, reset, watch } = useForm<ReminderValues>({
+    resolver: zodResolver(remindersSchema),
+    defaultValues: toReminderValues(user.preferences),
+  });
+  const thresholdId = useId();
+
+  function onSubmit(v: ReminderValues) {
+    setFormError(null);
+    update.mutate(
+      { preferences: toReminderPreferences(v) },
+      {
+        onSuccess: () => {
+          toast('Recordatorios guardados.');
+          reset(v);
+        },
+        onError: (error) =>
+          setFormError(
+            applyApiErrors(error, setError, {
+              'preferences.timer_reminder_minutes': 'hours',
+              'preferences.blocks_reminder_time': 'time',
+            }),
+          ),
+      },
+    );
+  }
+
+  const e = formState.errors;
+  const threshold = {
+    type: 'number',
+    min: 0,
+    inputMode: 'numeric',
+    'aria-invalid': !!e.hours,
+    'aria-describedby': `${thresholdId}-note`,
+  } as const;
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <Section id="recordatorios" title="Recordatorios">
+        <div className="flex flex-col gap-6">
+          {user.email_verified_at === null && (
+            <div className="flex flex-col items-start gap-3 rounded-[var(--radius-field)] bg-warning-soft px-3.5 py-3">
+              <p className="text-[0.875rem] font-medium">
+                Los correos de recordatorio no te llegarán hasta que confirmes tu correo.
+              </p>
+              <ResendVerificationButton announce={false} />
+            </div>
+          )}
+          <Choice
+            legend="Aviso de cronómetro encendido"
+            options={ON_OFF('Activado', 'Desactivado')}
+            {...register('timer')}
+          />
+          {watch('timer') === 'on' && (
+            <>
+              <fieldset>
+                <legend className="sr-only">Avisarme cuando el cronómetro lleve</legend>
+                <div className="grid max-w-sm grid-cols-2 gap-4">
+                  <label className="flex flex-col gap-2 text-[0.8125rem] font-medium">
+                    Horas en marcha
+                    <Input {...threshold} {...register('hours')} />
+                  </label>
+                  <label className="flex flex-col gap-2 text-[0.8125rem] font-medium">
+                    Minutos
+                    <Input {...threshold} {...register('minutes')} />
+                  </label>
+                </div>
+                <div id={`${thresholdId}-note`} className="mt-2">
+                  {e.hours ? (
+                    <FieldError>{e.hours.message}</FieldError>
+                  ) : (
+                    <p className="text-[0.8125rem] text-ink-2">
+                      Entre 30 min y 23 h. Si no respondes en 10 minutos, te escribimos un correo.
+                    </p>
+                  )}
+                </div>
+              </fieldset>
+              <Choice legend="Campana del aviso" options={ON_OFF('Con sonido', 'Silenciada')} {...register('chime')} />
+            </>
+          )}
+          <Choice
+            legend="Correo diario de bloques sin registrar"
+            options={ON_OFF('Activado', 'Desactivado')}
+            {...register('blocks')}
+          />
+          {watch('blocks') === 'on' && (
+            <Field
+              label="Hora del correo"
+              error={e.time?.message}
+              hint="En tu zona horaria. Solo sale si hay bloques terminados sin registrar."
+              className="max-w-[12rem]"
+            >
+              {(a) => <Input {...a} type="time" {...register('time')} />}
+            </Field>
+          )}
+        </div>
+        <FormError message={formError} />
+        <div className="mt-7 flex justify-end border-t border-line pt-5">
           <Button
             variant="primary"
             type="submit"

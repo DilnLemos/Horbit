@@ -1,13 +1,15 @@
 """Perfil, preferencias y supresión de la cuenta del usuario (settings.spec.md)."""
 
 import logging
+from datetime import time
 
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from app.core import security
+from app.core import clock, security
 from app.core.errors import field_error
 from app.core.rate_limit import password_change_failures
+from app.domain import periods
 from app.modules.users.models import User
 from app.modules.users.schemas import DeleteAccountIn, UserUpdate
 
@@ -25,7 +27,25 @@ def update_profile(db: Session, user: User, data: UserUpdate) -> User:
         setattr(user, field, value)
     if data.preferences is not None:
         updates = data.preferences.model_dump(exclude_none=True)
-        user.preferences = {**user.effective_preferences, **updates}
+        previous = user.effective_preferences
+        user.preferences = {**previous, **updates}
+        if user.preferences["blocks_reminder_enabled"]:
+            now = clock.now()
+            at = time.fromisoformat(user.preferences["blocks_reminder_time"])
+            zone = periods.get_zone(user.timezone)
+            previous_cut = user.blocks_reminder_cut_at
+            activated = not previous["blocks_reminder_enabled"]
+            # Cambiar la hora solo mueve el corte si la nueva deja un vencimiento ya pasado: así
+            # empieza mañana sin perder lo pendiente cuando la hora de hoy aún no llegó.
+            overdue = (
+                user.preferences["blocks_reminder_time"] != previous["blocks_reminder_time"]
+                and previous_cut is not None
+                and periods.next_cut(previous_cut, at, zone) <= now
+            )
+            if activated or overdue:
+                # El primer correo cubre las 24 h previas; si la hora de hoy ya pasó, es mañana.
+                cut = periods.last_cut(now, at, zone)
+                user.blocks_reminder_cut_at = max(previous_cut or cut, cut)
     db.commit()
     db.refresh(user)
     return user

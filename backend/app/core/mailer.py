@@ -33,9 +33,10 @@ def send_email(to: str, subject: str, text: str) -> None:
             if settings.smtp_username and settings.smtp_password:
                 smtp.login(settings.smtp_username, settings.smtp_password)
             smtp.send_message(message)
-    except (OSError, smtplib.SMTPException):
+    except (OSError, smtplib.SMTPException) as exc:
         # El envío ocurre en segundo plano: se registra el fallo sin exponerlo al cliente.
-        logger.exception("No se pudo enviar el correo '%s'", subject)
+        # Solo el tipo: el mensaje y la traza pueden llevar la dirección del destinatario.
+        logger.error("No se pudo enviar el correo '%s' (%s)", subject, type(exc).__name__)
 
 
 def configuration_problems(settings: Settings) -> list[str]:

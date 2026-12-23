@@ -27,10 +27,11 @@ users 1───* sessions
 | default_hourly_rate | numeric(14,2) | ≥ 0, por defecto 0 |
 | currency | varchar(3) | `COP` \| `USD` \| `EUR`, por defecto `COP` |
 | timezone | varchar(64) | IANA, por defecto `America/Bogota` |
-| preferences | jsonb | `{time_format, week_starts_on, calendar_view}` |
+| preferences | jsonb | `{time_format, week_starts_on, calendar_view, timer_reminder_enabled, timer_reminder_minutes, timer_chime_enabled, blocks_reminder_enabled, blocks_reminder_time}`; las claves ausentes toman el valor por defecto del código |
 | terms_accepted_at | timestamptz null | instante en que aceptó la política de tratamiento de datos y los términos al registrarse (prueba de la autorización, Ley 1581/2012). `NULL` en cuentas anteriores a la política (migración `0002`, sin backfill) |
 | terms_version | text null | versión aceptada (`TERMS_VERSION`, p. ej. `2026-12-03`) |
 | email_verified_at | timestamptz null | instante en que confirmó su correo; `NULL` = sin verificar, también en las cuentas anteriores (migración `0005`, sin relleno) |
+| blocks_reminder_cut_at | timestamptz null | último corte diario cubierto por el correo de bloques sin registrar; `NULL` = nunca activado (migración `0006`) |
 | created_at, updated_at | timestamptz | |
 
 ### `sessions`
@@ -92,6 +93,8 @@ users 1───* sessions
 | billable | boolean | por defecto `true` |
 | notes | text null | ≤ 2000 |
 | source | varchar(16) | `manual` \| `timer` \| `planned` |
+| timer_confirmed_at | timestamptz null | última respuesta «Sigo trabajando»; desde ahí se vuelve a contar el aviso (migración `0006`) |
+| timer_reminded_at | timestamptz null | correo del cronómetro ya enviado (o intentado); «Sigo trabajando» lo vuelve a `NULL` (migración `0006`) |
 | created_at, updated_at | timestamptz | |
 
 Restricciones:
@@ -114,6 +117,7 @@ Duración e importe **no se almacenan**: `duration = ended_at − started_at` (s
 | notes | text null | |
 | starts_at, ends_at | timestamptz | `CHECK (ends_at > starts_at)` |
 | converted_entry_id | uuid FK → time_entries SET NULL, null | |
+| reminded_at | timestamptz null | el bloque ya salió en un correo diario; no se vuelve a avisar (migración `0006`) |
 | created_at, updated_at | timestamptz | |
 
 Los eventos planificados **pueden** solaparse entre sí y con registros reales: son estimaciones.
@@ -130,3 +134,5 @@ Los eventos planificados **pueden** solaparse entre sí y con registros reales: 
 ## Migraciones
 
 Alembic, una revisión por cambio de esquema, nombres `NNNN_descripcion.py`. `alembic upgrade head` crea todo desde cero; cada migración tiene `downgrade`.
+
+`0006` (recordatorios, F1-05) es aditiva: cuatro columnas `timestamptz` nulas, sin relleno, índices ni restricciones.

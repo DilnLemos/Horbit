@@ -1,3 +1,9 @@
+import logging
+import smtplib
+
+import pytest
+
+from app.core import mailer
 from app.core.config import Settings
 from app.core.mailer import configuration_problems
 
@@ -60,3 +66,22 @@ def test_development_and_test_are_never_reported() -> None:
             database_url="postgresql+psycopg://u:p@localhost/db",
         )
         assert configuration_problems(settings) == []
+
+
+def test_failed_send_log_has_no_recipient_address(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    address = "laura@horbit.co"
+
+    def refused(*args: object, **kwargs: object) -> None:
+        raise smtplib.SMTPRecipientsRefused({address: (550, b"no such user")})
+
+    monkeypatch.setattr(mailer, "get_settings", production)
+    monkeypatch.setattr(smtplib, "SMTP", refused)
+    # El `fileConfig` de Alembic puede haber desactivado el logger durante la suite.
+    monkeypatch.setattr(logging.getLogger("horbit.mail"), "disabled", False)
+
+    mailer.send_email(address, "Asunto", "Texto")
+
+    assert "SMTPRecipientsRefused" in caplog.text
+    assert address not in caplog.text

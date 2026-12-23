@@ -8,6 +8,7 @@
 - **Facturación**: tarifa predeterminada (≥ 0) y moneda (COP por defecto; USD, EUR). Las empresas nuevas las heredan; las existentes no cambian.
 - **Región**: zona horaria IANA (America/Bogota por defecto). Cambiarla no altera los instantes guardados, solo cómo se agrupan por día.
 - **Visualización**: formato de hora (24 h / 12 h), inicio de semana (lunes/domingo), vista inicial del calendario.
+- **Recordatorios** (F1-05): aviso de cronómetro encendido (activado, 2 h; de 30 min a 23 h en minutos enteros, o desactivado), campana (activada; se silencia aparte) y correo diario de bloques sin registrar (desactivado; hora inicial 18:00, en la zona del usuario). Los correos exigen el correo verificado: sin verificar se puede configurar todo, y la sección lo advierte. El comportamiento de cada aviso está en `time-tracking.spec.md` y `calendar.spec.md`.
 - **Cuenta**: correo, fecha de creación, cambio de contraseña, cerrar sesión.
 - **Tus datos** (L-09): «Descargar mis datos» genera un ZIP con un CSV por tabla (perfil, empresas, actividades, registros, planificados). Formato en `api-contracts.md`.
 - **Zona de peligro** (L-09, Ley 1581 — derecho de supresión): «Eliminar cuenta» pide escribir el correo y la contraseña actual. Borra de forma irreversible la cuenta, sus sesiones, empresas, actividades, registros y bloques planificados en una sola transacción (cascadas de la base de datos), borra la cookie y lleva a `/`. Los fallos de contraseña cuentan en el mismo límite que el cambio de contraseña (10 en 15 min → 429).
@@ -29,3 +30,5 @@
 | AC-SET-10 | La exportación solo contiene datos del usuario y nunca el hash de la contraseña ni tokens de sesión o de restablecimiento |
 | AC-SET-11 | (E2E) «Descargar mis datos» en Configuración descarga el ZIP |
 | AC-SET-12 | (E2E) Eliminar la cuenta desde Configuración termina sin sesión en `/` y el correo ya no puede iniciar sesión |
+| AC-SET-13 | Cuando una cuenta, nueva o anterior a F1-05, no ha tocado sus recordatorios, entonces `GET /auth/me` los devuelve con el aviso de cronómetro activado a 120 minutos, la campana activada, el correo diario desactivado y las 18:00 como hora; `PATCH /me` guarda cada uno sin alterar las demás preferencias; un umbral menor de 30 o mayor de 1380 minutos, o una hora no válida → 422 `validation_error` |
+| AC-SET-14 | (E2E) Cuando en Configuración → Recordatorios se cambia el umbral, se silencia la campana o se activa el correo diario con otra hora, entonces los valores siguen ahí tras recargar; con el correo sin verificar, la sección advierte que los correos no llegarán hasta confirmarlo |

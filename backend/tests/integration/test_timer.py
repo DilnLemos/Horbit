@@ -1,4 +1,4 @@
-"""Cronómetro: AC-TIME-05…08."""
+"""Cronómetro: AC-TIME-05…08 y AC-TIME-14."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -117,3 +117,50 @@ def test_manual_entry_cannot_overlap_running_timer(user_client: TestClient, free
         },
     )
     assert res.status_code == 409 and error_code(res) == "time_overlap"
+
+
+def reminder_at(client: TestClient) -> datetime | None:
+    value = client.get(f"{API}/timer").json()["reminder_at"]
+    return None if value is None else datetime.fromisoformat(value)
+
+
+def test_timer_state_exposes_reminder_at(user_client: TestClient, freeze_now) -> None:  # type: ignore[no-untyped-def]  # AC-TIME-14
+    freeze_now(T0)
+    assert reminder_at(user_client) is None
+    task = create_task(user_client, create_company(user_client)["id"])
+    user_client.post(f"{API}/timer/start", json={"task_id": task["id"]})
+    assert reminder_at(user_client) == T0 + timedelta(hours=2)
+    user_client.patch(f"{API}/me", json={"preferences": {"timer_reminder_minutes": 90}})
+    assert reminder_at(user_client) == T0 + timedelta(minutes=90)
+    user_client.patch(f"{API}/me", json={"preferences": {"timer_reminder_enabled": False}})
+    assert reminder_at(user_client) is None
+
+
+def test_keep_working_restarts_the_reminder(user_client: TestClient, freeze_now) -> None:  # type: ignore[no-untyped-def]  # AC-TIME-14
+    freeze_now(T0)
+    task = create_task(user_client, create_company(user_client)["id"])
+    started = user_client.post(f"{API}/timer/start", json={"task_id": task["id"]}).json()
+    freeze_now(T0 + timedelta(minutes=125))
+    res = user_client.post(f"{API}/timer/continue")
+    assert res.status_code == 200, res.text
+    state = res.json()
+    assert datetime.fromisoformat(state["reminder_at"]) == T0 + timedelta(minutes=245)
+    assert state["entry"]["id"] == started["id"]
+    assert state["entry"]["started_at"] == started["started_at"]
+    assert state["entry"]["ended_at"] is None
+    assert reminder_at(user_client) == T0 + timedelta(minutes=245)
+
+
+def test_keep_working_only_touches_own_running_timer(  # type: ignore[no-untyped-def]  # AC-TIME-14
+    user_client: TestClient, other_client: TestClient, freeze_now
+) -> None:
+    freeze_now(T0)
+    task = create_task(user_client, create_company(user_client)["id"])
+    user_client.post(f"{API}/timer/start", json={"task_id": task["id"]})
+    freeze_now(T0 + timedelta(hours=1))
+    res = other_client.post(f"{API}/timer/continue")
+    assert res.status_code == 404 and error_code(res) == "no_running_timer"
+    assert reminder_at(user_client) == T0 + timedelta(hours=2)
+    user_client.post(f"{API}/timer/stop")
+    res = user_client.post(f"{API}/timer/continue")
+    assert res.status_code == 404 and error_code(res) == "no_running_timer"

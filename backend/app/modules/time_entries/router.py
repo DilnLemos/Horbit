@@ -8,6 +8,7 @@ from app.core import clock
 from app.core.db import DbSession
 from app.modules.auth.deps import CurrentUser
 from app.modules.time_entries import service
+from app.modules.time_entries.models import TimeEntry
 from app.modules.time_entries.schemas import (
     QuoteIn,
     QuoteOut,
@@ -20,6 +21,7 @@ from app.modules.time_entries.schemas import (
     TimerStop,
     entry_out,
 )
+from app.modules.users.models import User
 
 router = APIRouter(tags=["time-entries"])
 
@@ -68,10 +70,22 @@ def delete_entry(entry_id: uuid.UUID, user: CurrentUser, db: DbSession) -> None:
     service.delete_entry(db, user, entry_id)
 
 
+def _timer_state(user: User, running: TimeEntry | None) -> TimerState:
+    return TimerState(
+        entry=entry_out(running) if running else None,
+        server_time=clock.now(),
+        reminder_at=service.reminder_at(user, running),
+    )
+
+
 @router.get("/timer")
 def get_timer(user: CurrentUser, db: DbSession) -> TimerState:
-    running = service.get_running(db, user)
-    return TimerState(entry=entry_out(running) if running else None, server_time=clock.now())
+    return _timer_state(user, service.get_running(db, user))
+
+
+@router.post("/timer/continue")
+def continue_timer(user: CurrentUser, db: DbSession) -> TimerState:
+    return _timer_state(user, service.continue_timer(db, user))
 
 
 @router.post("/timer/start", status_code=status.HTTP_201_CREATED)
