@@ -1,6 +1,7 @@
 """Seguridad: rutas protegidas, aislamiento entre usuarios, manipulación de IDs y CSRF.
 
-AC-AUTH-08, AC-AUTH-14, AC-AUTH-20, AC-COMP-07, AC-TASK-02, AC-TIME-11, AC-CAL-07, AC-REP-06.
+AC-AUTH-08, AC-AUTH-14, AC-AUTH-20, AC-COMP-07, AC-TASK-02, AC-TIME-11, AC-CAL-07, AC-REP-06,
+AC-REP-12.
 """
 
 import uuid
@@ -46,6 +47,9 @@ PROTECTED = [
     ("GET", "/dashboard"),
     ("GET", f"/reports?company_id={uuid.uuid4()}&from=2026-03-01&to=2026-03-31"),
     ("GET", f"/reports/pdf?company_id={uuid.uuid4()}&from=2026-03-01&to=2026-03-31"),
+    ("POST", "/reports/shares"),  # AC-REP-12
+    ("GET", f"/reports/shares?company_id={uuid.uuid4()}"),
+    ("DELETE", f"/reports/shares/{uuid.uuid4()}"),
 ]
 
 
@@ -108,6 +112,14 @@ def test_cross_user_access_returns_404(
     user_client: TestClient, other_client: TestClient, victim: dict[str, str]
 ) -> None:  # AC-COMP-07, AC-TIME-11, AC-CAL-07, AC-REP-06
     c, t, e, ev = victim["company"], victim["task"], victim["entry"], victim["event"]
+    share_body = {
+        "company_id": c,
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "expires_in_minutes": 1440,
+    }
+    share = user_client.post(f"{API}/reports/shares", json=share_body)  # AC-REP-12
+    assert share.status_code == 201, share.text
     attempts = [
         ("GET", f"/companies/{c}", None),
         ("PATCH", f"/companies/{c}", {"name": "Robada"}),
@@ -123,6 +135,9 @@ def test_cross_user_access_returns_404(
         ("POST", f"/planned-events/{ev}/convert", {"mode": "log"}),
         ("GET", f"/reports?company_id={c}&from=2026-03-01&to=2026-03-31", None),
         ("GET", f"/reports/pdf?company_id={c}&from=2026-03-01&to=2026-03-31", None),
+        ("POST", "/reports/shares", share_body),
+        ("GET", f"/reports/shares?company_id={c}", None),
+        ("DELETE", f"/reports/shares/{share.json()['id']}", None),
     ]
     for method, path, body in attempts:
         res = other_client.request(method, f"{API}{path}", json=body)
@@ -188,6 +203,8 @@ def test_cross_user_access_returns_404(
     assert cal == {"planned": [], "entries": []}
 
     # Y los datos de Laura siguen intactos
+    listed = user_client.get(f"{API}/reports/shares?company_id={c}").json()["items"]
+    assert [x["id"] for x in listed] == [share.json()["id"]]
     assert user_client.get(f"{API}/companies/{c}").json()["name"] == "Cliente secreto"
     assert user_client.get(f"{API}/tasks/{t}").json()["title"] == "Proyecto confidencial"
 

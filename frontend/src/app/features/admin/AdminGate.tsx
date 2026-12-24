@@ -9,7 +9,7 @@ import { lazy } from 'react';
 import { useDocumentTitle } from '../../lib/forms';
 import { useUser } from '../../session';
 import { ButtonLink } from '../../ui/Button';
-import planetUrl from './planet-undiscovered.svg?url';
+import planetUrl from '../../ui/planet-undiscovered.svg?url';
 
 const AdminSection = lazy(() => import('./AdminSection'));
 
@@ -23,16 +23,16 @@ export function NoAccess() {
   useDocumentTitle('Sin acceso');
   return (
     <div className="grid min-h-[calc(100dvh-14rem)] place-items-center md:min-h-[calc(100dvh-8rem)]">
-      <div className="flex max-w-[30rem] flex-col items-center gap-3 px-2 text-center">
-        <img src={planetUrl} alt="" width={132} height={96} className="mb-1" />
-        <h1 className="font-display text-[2rem] leading-[0.96] font-extrabold uppercase sm:text-[2.5rem]">
+      <div className="flex max-w-[40rem] flex-col items-center gap-4 text-center">
+        <img src={planetUrl} alt="" width={520} height={300} className="mb-2 w-[358px] md:mb-4 md:w-[520px]" />
+        <h1 className="font-display text-[2.75rem] leading-[1.02] font-extrabold text-balance uppercase md:text-[4rem]">
           Esta sección es solo para administradores
         </h1>
-        <p className="text-[0.9375rem] text-ink-2">
+        <p className="text-[1.0625rem] text-balance text-ink-2 md:text-[1.125rem]">
           Tu cuenta no tiene permiso para abrir el panel de administración. Si crees que deberías tenerlo, pídeselo a
           quien administra Horbit.
         </p>
-        <ButtonLink to="/app/dashboard" variant="primary" className="mt-3" data-testid="no-access-home">
+        <ButtonLink to="/app/dashboard" variant="primary" className="mt-2 md:mt-4" data-testid="no-access-home">
           <House className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
           Volver al dashboard
         </ButtonLink>

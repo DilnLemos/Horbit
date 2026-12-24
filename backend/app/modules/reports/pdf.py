@@ -1,4 +1,4 @@
-"""PDF de soporte de cuenta de cobro (pdf-export.spec.md, ADR-011).
+"""PDF de cuenta de cobro y de reporte de horas (pdf-export.spec.md, ADR-011).
 
 Se genera a partir del mismo `ReportOut` que ve el usuario en pantalla: los totales impresos
 son exactamente los del reporte.
@@ -9,6 +9,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
+from zoneinfo import ZoneInfo
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT
@@ -30,7 +31,7 @@ from reportlab.platypus import (
 
 from app.domain import periods
 from app.modules.reports import formatting as fmt
-from app.modules.reports.schemas import ReportOut
+from app.modules.reports.schemas import ReportKind, ReportOut
 
 # Paleta de impresión del sistema de diseño «Spatial Brutalism» (docs/design/redesign-2026):
 # tinta sobre papel, Solar como único acento.
@@ -66,6 +67,20 @@ DISCLAIMER = (
     "Este documento es un soporte de actividades. No es una factura electrónica "
     "ni un documento tributario oficial."
 )
+
+# Lo que cambia entre los dos documentos; el detalle solo va en el reporte de horas.
+TEXTS: dict[ReportKind, dict[str, str]] = {
+    "billing": {
+        "title": "Cuenta de cobro — Soporte de actividades",
+        "name": "Cuenta de cobro",
+        "total": "Total a cobrar",
+    },
+    "hours": {
+        "title": "Reporte de horas — Para aprobación",
+        "name": "Reporte de horas",
+        "total": "Valor de las horas",
+    },
+}
 
 _styles = {
     "title": ParagraphStyle("title", fontName=FONT_BOLD, fontSize=17, leading=21, textColor=INK),
@@ -227,7 +242,75 @@ def _info_block(label: str, lines: list[str]) -> list[Paragraph]:
     return [_p(label.upper(), "label"), *(_p(escape(line), "body") for line in lines if line)]
 
 
-def render_report_pdf(report: ReportOut, number: int | None = None) -> bytes:
+def _detail(report: ReportOut, zone: ZoneInfo) -> Table:
+    currency = report.currency
+    tf = report.time_format
+    header = ["#", "Fecha", "Actividad", "Inicio", "Fin", "Duración", "Tarifa/h", "Importe"]
+    data: list[list[Any]] = [header]
+    for i, e in enumerate(report.entries, start=1):
+        description = (e.task_description or "").strip()
+        if len(description) > 160:
+            description = description[:157].rstrip() + "…"
+        activity = [_p(f"<b>{escape(e.task_title)}</b>", "cell")]
+        if description:
+            activity.append(_p(escape(description), "cell_small"))
+        end_text = fmt.clock_time(e.ended_at, zone, tf)
+        extra_days = (e.ended_at.astimezone(zone).date() - e.date).days
+        if extra_days > 0:
+            end_text += f" (+{extra_days} d)"
+        data.append(
+            [
+                str(i),
+                fmt.day(e.date),
+                activity,
+                fmt.clock_time(e.started_at, zone, tf),
+                end_text,
+                fmt.duration(e.duration_seconds),
+                fmt.rate(e.hourly_rate, currency),
+                fmt.money(e.amount, currency),
+            ]
+        )
+    widths = [18, 52, 168, 46, 54, 46, 60, 66]
+    scale = CONTENT_W / sum(widths)
+    detail = Table(data, colWidths=[w * scale for w in widths], repeatRows=1, splitByRow=True)
+    detail.setStyle(_table_style(numeric_from=5, rows=len(data)))
+    return detail
+
+
+def _signatures() -> KeepTogether:
+    """Espacio para firmar a mano; va entero en una página."""
+    captions = ["Firma", "Nombre", "Fecha"]
+    data: list[list[Any]] = [[_p("PRESTADOR", "label"), "", _p("APROBADO POR", "label")]]
+    for caption in captions:
+        data += [["", "", ""], [_p(caption, "note"), "", _p(caption, "note")]]
+    gap = 14 * mm
+    column = (CONTENT_W - gap) / 2
+    table = Table(
+        data, colWidths=[column, gap, column], rowHeights=[None, 37, None, 18, None, 18, None]
+    )
+    lines = [("LINEABOVE", (c, r), (c, r), 0.8, INK) for c in (0, 2) for r in (2, 4, 6)]
+    table.setStyle(
+        TableStyle(
+            [
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                *lines,
+            ]
+        )
+    )
+    return KeepTogether([_p("Firmas", "h2"), table])
+
+
+def render_report_pdf(
+    report: ReportOut,
+    number: int | None = None,
+    *,
+    kind: ReportKind = "billing",
+    signatures: bool = False,
+) -> bytes:
+    texts = TEXTS[kind]
+    if kind == "hours":
+        number = None  # el número de reporte es solo de la cuenta de cobro
     zone = periods.get_zone(report.timezone)
     currency = report.currency
     tf = report.time_format
@@ -244,14 +327,14 @@ def render_report_pdf(report: ReportOut, number: int | None = None) -> bytes:
         rightMargin=MARGIN_X - FRAME_PADDING,
         topMargin=TOP,
         bottomMargin=BOTTOM,
-        title=f"Cuenta de cobro — {report.company.name}",
+        title=f"{texts['name']} — {report.company.name}",
         author=report.professional.full_name,
         subject=f"Soporte de actividades {period_text}",
         creator="Horbit",
     )
 
     story: list[Any] = [
-        _p("Cuenta de cobro — Soporte de actividades", "title"),
+        _p(texts["title"], "title"),
         Spacer(1, 3),
         _p(f"Generado: {generated_text} &nbsp;·&nbsp; Moneda: {currency}", "meta"),
         Spacer(1, 12),
@@ -296,43 +379,14 @@ def render_report_pdf(report: ReportOut, number: int | None = None) -> bytes:
             ]
         )
     )
-    story += [info, Spacer(1, 14), _p("Detalle de actividades", "h2")]
+    story.append(info)
 
-    if not report.entries:
-        story.append(_p("Sin actividades en el período seleccionado.", "body"))
+    if kind == "hours" and report.entries:
+        story += [Spacer(1, 14), _p("Detalle de actividades", "h2"), _detail(report, zone)]
+
+    if not report.tasks:
+        story += [Spacer(1, 14), _p("Sin actividades en el período seleccionado.", "body")]
     else:
-        header = ["#", "Fecha", "Actividad", "Inicio", "Fin", "Duración", "Tarifa/h", "Importe"]
-        data: list[list[Any]] = [header]
-        for i, e in enumerate(report.entries, start=1):
-            description = (e.task_description or "").strip()
-            if len(description) > 160:
-                description = description[:157].rstrip() + "…"
-            activity = [_p(f"<b>{escape(e.task_title)}</b>", "cell")]
-            if description:
-                activity.append(_p(escape(description), "cell_small"))
-            end_text = fmt.clock_time(e.ended_at, zone, tf)
-            extra_days = (e.ended_at.astimezone(zone).date() - e.date).days
-            if extra_days > 0:
-                end_text += f" (+{extra_days} d)"
-            data.append(
-                [
-                    str(i),
-                    fmt.day(e.date),
-                    activity,
-                    fmt.clock_time(e.started_at, zone, tf),
-                    end_text,
-                    fmt.duration(e.duration_seconds),
-                    fmt.rate(e.hourly_rate, currency),
-                    fmt.money(e.amount, currency),
-                ]
-            )
-        widths = [18, 52, 168, 46, 54, 46, 60, 66]
-        scale = CONTENT_W / sum(widths)
-        detail = Table(data, colWidths=[w * scale for w in widths], repeatRows=1, splitByRow=True)
-        detail.setStyle(_table_style(numeric_from=5, rows=len(data)))
-        story.append(detail)
-
-    if report.tasks:
         story += [Spacer(1, 16), _p("Resumen por actividad", "h2")]
         summary: list[list[Any]] = [
             ["Actividad", "Registros", "Duración", "Tarifa(s)/h", "Importe"]
@@ -368,7 +422,7 @@ def render_report_pdf(report: ReportOut, number: int | None = None) -> bytes:
                 ),
             ],
             [
-                _p(f"<b>Total a cobrar ({currency})</b>", "body"),
+                _p(f"<b>{texts['total']} ({currency})</b>", "body"),
                 _p(fmt.money(totals.amount, currency), "grand_value"),
             ],
         ],
@@ -404,7 +458,12 @@ def render_report_pdf(report: ReportOut, number: int | None = None) -> bytes:
         ),
     ]
 
-    subtitle = f"Cuenta de cobro · {company.name}"
+    if signatures:
+        story += [Spacer(1, 20), _signatures()]
+
+    # El reporte de horas lleva el título completo en la cabecera de cada página.
+    heading = texts["title" if kind == "hours" else "name"]
+    subtitle = f"{heading} · {company.name}"
     doc.build(
         story,
         onFirstPage=lambda c, d: _header(c, d, subtitle, number),

@@ -23,7 +23,6 @@ import { usePrefs } from '../../session';
 import { IconButton } from '../../ui/Button';
 import { CHEVRON } from '../../ui/Field';
 import { actionLabel, auditDetail } from './rules';
-import planetUrl from './planet-undiscovered.svg?url';
 
 /* ── Insignias: siempre texto + forma, nunca solo color ── */
 
@@ -291,32 +290,5 @@ export function HistoryEntry({ entry, showTarget = false }: { entry: AuditEntry;
         <DateTime instant={entry.created_at} />
       </span>
     </li>
-  );
-}
-
-/* ── Estado vacío del panel: planeta sin descubrir, título en display y una acción ── */
-
-export function AdminEmpty({
-  title,
-  children,
-  action,
-  as: Heading = 'h2',
-  className = '',
-}: {
-  title: string;
-  children?: ReactNode;
-  action?: ReactNode;
-  as?: 'h1' | 'h2';
-  className?: string;
-}) {
-  return (
-    <div className={`flex flex-col items-center gap-3 px-6 py-12 text-center ${className}`}>
-      <img src={planetUrl} alt="" width={132} height={96} className="mb-1" />
-      <Heading className="max-w-[24ch] font-display text-[2rem] leading-[0.96] font-extrabold uppercase sm:text-[2.5rem]">
-        {title}
-      </Heading>
-      {children && <div className="max-w-[26rem] text-[0.9375rem] text-ink-2">{children}</div>}
-      {action && <div className="mt-2">{action}</div>}
-    </div>
   );
 }

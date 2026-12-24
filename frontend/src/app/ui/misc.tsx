@@ -3,6 +3,7 @@ import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import type { CompanyRef, TaskStatus } from '../api/types';
 import { STATUS_LABELS } from '../lib/format';
 import { stickerFill } from '../lib/stickers';
+import planetUrl from './planet-undiscovered.svg?url';
 
 /* ── Fases lunares: el estado de una actividad sin depender del color ── */
 
@@ -146,14 +147,31 @@ export function Figure({
 
 /* ── Encabezados, tarjetas y estados ── */
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  stacked = false,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  /** En móvil las acciones van debajo, apiladas, y el subtítulo usa todo el ancho. */
+  stacked?: boolean;
+}) {
   return (
     <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
-      <div className="min-w-0 flex-1">
+      <div className={`min-w-0 flex-1 ${stacked ? 'basis-72 max-sm:basis-full' : ''}`}>
         <h1 className="display text-[2.75rem] sm:text-[4rem]">{title}</h1>
         {subtitle && <p className="mt-2 text-[0.9375rem] text-ink-2">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+      {actions && (
+        <div
+          className={`flex flex-wrap items-center gap-2.5 ${stacked ? 'max-sm:w-full max-sm:flex-col max-sm:items-stretch' : ''}`}
+        >
+          {actions}
+        </div>
+      )}
     </header>
   );
 }
@@ -167,27 +185,27 @@ export function Card({ className = '', children, ...rest }: ComponentProps<'sect
   );
 }
 
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+/** Estado vacío: planeta sin descubrir, título en display y una acción (Figma «Estado vacío»). */
+export function EmptyState({
+  title,
+  children,
+  action,
+  as: Heading = 'h2',
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+  as?: 'h1' | 'h2';
+}) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] border-[1.5px] border-dashed border-line-strong bg-surface/60 px-6 py-12 text-center">
-      <EmptyPlanet />
-      <h2 className="mt-1 text-[1.0625rem] font-semibold">{title}</h2>
-      {children && <div className="max-w-md text-ink-2">{children}</div>}
+    <div className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] bg-surface px-6 py-12 text-center md:rounded-[var(--radius-space)]">
+      <img src={planetUrl} alt="" width={260} height={150} className="mb-1" />
+      <Heading className="max-w-[24ch] font-display text-[2rem] leading-[1.1] font-extrabold wrap-anywhere uppercase sm:text-[2.5rem]">
+        {title}
+      </Heading>
+      {children && <div className="max-w-[26rem] text-[0.9375rem] text-ink-2">{children}</div>}
       {action && <div className="mt-2">{action}</div>}
     </div>
-  );
-}
-
-/** Planeta neutro con su satélite: da una vuelta al aparecer (estado vacío). */
-function EmptyPlanet() {
-  return (
-    <span className="relative grid size-20 place-items-center" aria-hidden="true">
-      <span className="absolute inset-1 rounded-full border border-dashed border-line-strong" />
-      <span className="planet size-10" style={{ '--c': '#E5E7ED' } as CSSProperties} />
-      <span className="absolute inset-0 motion-safe:animate-[spin_900ms_var(--ease-in-out)_1]">
-        <span className="absolute top-0 left-1/2 size-2.5 -translate-x-1/2 rounded-full border-[1.5px] border-ink bg-solar" />
-      </span>
-    </span>
   );
 }
 
@@ -258,7 +276,7 @@ export function Logo({ className = '', onSpace = true }: { className?: string; o
 interface SegmentedProps<T extends string> {
   label: string;
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: ReactNode }[];
   onChange: (value: T) => void;
   className?: string;
 }

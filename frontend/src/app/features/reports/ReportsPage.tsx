@@ -1,4 +1,4 @@
-import { ArrowRight, Download, Info } from 'lucide-react';
+import { ArrowRight, Download, Info, Send } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -14,6 +14,7 @@ import { Button } from '../../ui/Button';
 import { Select } from '../../ui/Field';
 import { EmptyState, ErrorState, Figure, PageHeader, Planet, Skeleton, StatusPill } from '../../ui/misc';
 import { PeriodPicker } from '../shared/PeriodPicker';
+import { ApprovalDialog } from './ApprovalDialog';
 import { ExportDialog } from './ExportDialog';
 
 /** Registros visibles antes de «Ver los N registros». */
@@ -35,6 +36,7 @@ export default function ReportsPage() {
   const company = companies.data?.find((c) => c.id === companyId);
   const report = useReport(companyId, from, to);
   const [exporting, setExporting] = useState(false);
+  const [approving, setApproving] = useState(false);
 
   const set = (patch: Record<string, string>) =>
     setParams({ company: companyId ?? '', from, to, ...patch }, { replace: true });
@@ -45,15 +47,26 @@ export default function ReportsPage() {
       <PageHeader
         title="Reportes"
         subtitle="Horas e importes por empresa y período, listos para cobrar."
+        stacked
         actions={
-          <Button
-            variant="primary"
-            disabled={!hasEntries}
-            onClick={() => setExporting(true)}
-            icon={<Download className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
-          >
-            Exportar cuenta de cobro PDF
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              disabled={!hasEntries}
+              onClick={() => setApproving(true)}
+              icon={<Send className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
+            >
+              Enviar a aprobación
+            </Button>
+            <Button
+              variant="primary"
+              disabled={!hasEntries}
+              onClick={() => setExporting(true)}
+              icon={<Download className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
+            >
+              Exportar cuenta de cobro PDF
+            </Button>
+          </>
         }
       />
 
@@ -128,6 +141,7 @@ export default function ReportsPage() {
         </>
       )}
 
+      {approving && report.data && <ApprovalDialog report={report.data} onClose={() => setApproving(false)} />}
       {exporting && report.data && <ExportDialog report={report.data} onClose={() => setExporting(false)} />}
     </div>
   );
