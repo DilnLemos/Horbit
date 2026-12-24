@@ -186,7 +186,7 @@ export function useShareLink(report: Report, active: boolean, onClose: () => voi
               <CircleAlert className="mt-0.5 size-[18px] shrink-0 text-danger" strokeWidth={1.75} aria-hidden="true" />
               <div>
                 <p className="text-[0.9375rem] font-semibold text-danger">
-                  {limited ? 'Llegaste al límite de 20 enlaces por hora' : 'No se pudo crear el enlace'}
+                  {limited ? 'Llegaste al límite de 10 enlaces por día' : 'No se pudo crear el enlace'}
                 </p>
                 <p className="mt-1">
                   {limited

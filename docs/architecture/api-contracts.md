@@ -225,7 +225,7 @@ Incluye solo registros terminados, facturables, de tareas no canceladas, atribui
 | DELETE | `/reports/shares/{id}` | — | `204` · `404 not_found` |
 | POST | `/shared-reports/open` | `{token}` (máx. 200), **sin sesión** | `200 SharedReport` · `404 share_unavailable` · `422 validation_error` |
 
-- Las tres rutas de `/reports/shares` exigen sesión (`401 not_authenticated`). Límite: 20 enlaces creados por cuenta y hora; un 422 o una empresa ajena no gastan cupo. Abrir no lleva límite.
+- Las tres rutas de `/reports/shares` exigen sesión (`401 not_authenticated`). Límite: 10 enlaces creados por cuenta cada 24 horas; un 422 o una empresa ajena no gastan cupo. Abrir no lleva límite.
 - `url` es `{FRONTEND_URL}/reporte#<token>` y solo se entrega al crear. El token va en el cuerpo de `open`, nunca en la ruta ni en la consulta.
 - `share_unavailable` responde igual si el enlace no existe, venció, se revocó o la cuenta está suspendida (también si la empresa o la cuenta se eliminaron).
 

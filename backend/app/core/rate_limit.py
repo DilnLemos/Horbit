@@ -153,7 +153,8 @@ email_verification_resends = RateLimiter(
 admin_actions = RateLimiter("admin_actions", max_hits=120, window_seconds=60 * 60)
 
 # Enlaces temporales creados, por cuenta (reports.spec.md AC-REP-08). Abrir no lleva límite.
-report_shares = RateLimiter("report_shares", max_hits=20, window_seconds=60 * 60)
+# Ninguno dura más que la ventana, así que tampoco hay más de 10 copias vigentes por cuenta.
+report_shares = RateLimiter("report_shares", max_hits=10, window_seconds=24 * 60 * 60)
 
 ALL_LIMITERS = (
     login_failures,

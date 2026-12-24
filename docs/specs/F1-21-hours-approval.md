@@ -89,7 +89,7 @@ Requisitos de la entrega 2:
 | E10 | 2 | Token inventado, vencido, revocado o de cuenta suspendida | Se abre | El mismo 404 `share_unavailable` (R10) |
 | E11 | 2 | Enlace de la cuenta A | La cuenta B intenta revocarlo | 404 `not_found`; sigue abriendo (R11) |
 | E12 | 2 | Sin sesión | Se intenta crear, listar o revocar | 401 `not_authenticated` (R11) |
-| E13 | 2 | 20 enlaces creados en la última hora | Se crea otro | 429 `rate_limited` (plan) |
+| E13 | 2 | 10 enlaces creados en las últimas 24 horas | Se crea otro | 429 `rate_limited` (usuario, H7) |
 | E14 | 2 | Página pública abierta y servidor dormido | Tarda cerca de un minuto | Se ve el estado de carga, no un error (R13) |
 | E15 | 2 | Sin conexión al abrir | Falla la petición | Error de red con «Reintentar», distinto de «no disponible» (R13) |
 
@@ -143,7 +143,7 @@ Ninguna.
 - Migración solo aditiva y en un paso. (CLAUDE.md · Producción)
 - El token tiene 256 bits, en la base solo queda su hash y no viaja en la ruta ni en la consulta de ninguna petición, para que no quede en registros ni en Sentry. (plan; ADR-016)
 - La respuesta pública declara cada campo; nunca reutiliza el reporte completo, que incluye correos y documento. (plan; ADR-015 como precedente)
-- Límite de 20 enlaces por cuenta y hora. Abrir no lleva límite. (plan; ADR-016)
+- Límite de 10 enlaces creados por cuenta cada 24 horas; antes eran 20 por hora. Abrir no lleva límite. (usuario, H7; ADR-016)
 - Los vencidos se borran al crear otro enlace, sin tareas en segundo plano. (plan; deployment.md §0.2)
 - Hora actual con `clock.now()`; fechas y horas en la zona de la persona usuaria, también para quien abre el enlace. (ADR-007)
 - Sin dependencias, servicios de pago ni variables de entorno nuevas. (plan; perfil · Producción 8)
@@ -187,7 +187,7 @@ Ninguna.
 | | copiado | `120:3897` | `120:3990` |
 | | error al copiar | `120:4088` | `120:4186` |
 | | error al crear | `120:4285` | `120:4384` |
-| | límite de 20 por hora | `120:4483` | `120:4582` |
+| | límite de 10 por día | `120:4483` | `120:4582` |
 | | lista cargando | `120:4661` | `120:4740` |
 | | error de la lista | `121:3775` | `121:3866` |
 | | revocando y error al revocar | `120:4839` | `120:4938` |
@@ -309,7 +309,7 @@ pdf_filename(report, kind="billing") -> str
 - `SharedSnapshot`: `professional_name`, `company_name`, `period`, `currency`, `timezone`, `time_format`, `generated_at`, `entries[]` (`date`, `task_title`, `task_description`, `started_at`, `ended_at`, `duration_seconds`, `hourly_rate`, `amount`), `tasks[]` (`title`, `entries_count`, `duration_seconds`, `rates`, `amount`), `totals`. `SharedReportOut` añade `expires_at`, que sale de la columna.
 - Dinero como texto y fechas ISO; ida y vuelta comprobada sin pérdida. Al leer se valida y se ignora lo sobrante. **Regla:** un campo nuevo lleva valor por defecto, porque puede haber copias de hasta 24 h.
 - `expires_at = generated_at + plazo`; abre si `expires_at > clock.now()`.
-- `report_shares = RateLimiter("report_shares", max_hits=20, window_seconds=3600)`, en `ALL_LIMITERS`, clave `user:<id>`.
+- `report_shares = RateLimiter("report_shares", max_hits=10, window_seconds=86400)`, en `ALL_LIMITERS`, clave `user:<id>`.
 - Si la empresa se borra mientras se crea, `IntegrityError` → 404 `not_found`.
 - **Token:** solo en `url` y en el cuerpo de `open`. No se registra; Sentry ya descarta cuerpos y variables.
 - **`/reporte`:** `client:only`, con `fallback` de carga. Token de `location.hash`; sin él, «no disponible» sin petición. `hashchange` recarga, por si se pega otro enlace en la misma pestaña. `share_unavailable` o 422 → «no disponible»; cualquier otro error → reintento.
@@ -400,7 +400,7 @@ Ninguna. Tampoco variables de entorno.
 - Mutación: 32 en el servidor y 6 en la interfaz, todas detectadas; dos pruebas del servidor se reforzaron para lograrlo.
 - Verificación independiente: pytest 385, Vitest 171 y E2E con axe 31, sin fallas; ida y vuelta de la migración `0007`; revisión visual a 375, 768, 1280 y 1920 px con el backend real.
 - Desvíos aceptados: el nombre completo de cada plazo va como texto oculto y no con `ariaLabel` (WCAG 2.5.3); el aviso «Enlace revocado» se pinta dentro del diálogo, porque detrás no se vería ni se anunciaría.
-- Por decidir (H7, no bloquea): no hay tope de enlaces vigentes por cuenta; con 20 por hora puede haber hasta 480.
+- H7, decidido por el usuario: 10 enlaces creados por cuenta cada 24 horas. Como ninguno dura más de 24 horas, tampoco puede haber más de 10 vigentes. Medido en PostgreSQL: unos 3 KB por enlace en un mes normal (40 registros) y unos 80 KB en uno muy cargado (150 registros con descripciones largas).
 - Si se publica después del 28 de diciembre de 2026, la política de privacidad necesita fecha y `TERMS_VERSION` nuevas.
 
 **Pendiente para otra unidad:** nada nuevo; lo excluido está en «Fuera de alcance».

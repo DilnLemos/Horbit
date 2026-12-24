@@ -181,7 +181,7 @@ def test_invalid_period_is_rejected(user_client: TestClient, period: dict[str, s
     assert stored_shares() == 0
 
 
-def test_twenty_shares_per_hour_and_account(
+def test_ten_shares_per_day_and_account(
     user_client: TestClient, other_client: TestClient, freeze_now: Freeze, start: datetime
 ) -> None:  # AC-REP-08
     company = seed(user_client)["company"]
@@ -190,15 +190,17 @@ def test_twenty_shares_per_hour_and_account(
     for _ in range(11):
         assert post_share(user_client, company, 120).status_code == 422
         assert post_share(user_client, theirs).status_code == 404
-    for _ in range(20):
+    for _ in range(10):
         create_share(user_client, company)
 
     blocked = post_share(user_client, company)
     assert blocked.status_code == 429 and error_code(blocked) == "rate_limited"
-    assert stored_shares() == 20
+    assert stored_shares() == 10
     create_share(other_client, theirs)  # el cupo es por cuenta
 
-    freeze_now(start + timedelta(hours=1, seconds=1))
+    freeze_now(start + timedelta(hours=23, minutes=59))
+    assert post_share(user_client, company).status_code == 429
+    freeze_now(start + timedelta(hours=24, seconds=1))
     create_share(user_client, company)
 
 
