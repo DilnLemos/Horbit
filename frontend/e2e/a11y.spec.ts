@@ -14,6 +14,20 @@ import {
 
 /** Reglas WCAG 2.2 A/AA. Cada pantalla se revisa con datos reales, no vacía. */
 async function audit(page: Page) {
+  // A mitad de un fundido, axe mide un contraste que nadie llega a ver.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.playState === 'running' &&
+            a.timeline instanceof DocumentTimeline &&
+            a.effect?.getComputedTiming().endTime !== Infinity,
+        )
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
