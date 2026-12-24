@@ -75,7 +75,7 @@ Mejoras que hacen volver al usuario cada día. Ninguna depende de las suscripcio
 | F1-18 | Varios idiomas en Horbit, empezando por el inglés. Prioridad lejana. Ver «Decisiones abiertas» 7. | Abrir Horbit a usuarios fuera de Colombia. | — |
 | F1-19 | Planear el rediseño del estilo de los planetas de Horbit. | Identidad visual más propia en la pieza central de la app. | — |
 | F1-20 | Rediseñar las animaciones de la landing page. | Mejor primera impresión. | — |
-| F1-21 | 🟡 Parcial: hecha la entrega 1 (reporte de horas en PDF, cuenta de cobro resumida y firmas opcionales); falta la entrega 2 (enlace temporal). Exportar solo las actividades realizadas para una empresa, para que la empresa apruebe las horas antes de pasar la cuenta de cobro. El detalle se define al planificarla. | La empresa revisa y aprueba antes de cobrar, sin sorpresas. | — |
+| F1-21 | ✅ Hecho (sin publicar en producción). La persona envía sus horas a la empresa para que las apruebe antes de la cuenta de cobro: reporte de horas en PDF, cuenta de cobro resumida, firmas opcionales y enlace temporal de solo lectura (ADR-018, migración 0007). El enlace es gratis en la beta; se reevalúa con los planes (4.2 y P-09 lo marcan como Pro). | La empresa revisa y aprueba antes de cobrar, sin sorpresas. | — |
 
 F1-11 a F1-21 son ideas del responsable del producto (incluidas peticiones de usuarios cercanos) para la primera versión pública. Están sin planificar: el tamaño (—) y el detalle se fijan en su planificación.
 

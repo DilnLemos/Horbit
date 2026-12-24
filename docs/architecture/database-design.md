@@ -51,6 +51,20 @@ users 1───* sessions
 ### `email_verification_tokens`
 | id uuid PK · user_id FK CASCADE (índice) · token_hash char(64) único · expires_at (24 h) · used_at null · created_at |
 
+### `report_shares`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| user_id | uuid FK → users ON DELETE CASCADE | índice |
+| company_id | uuid FK → companies ON DELETE CASCADE | |
+| token_hash | char(64) | único, `sha256` hex del token; el token no se guarda |
+| period_from, period_to | date | |
+| snapshot | jsonb | copia fija del contenido visible del reporte |
+| expires_at | timestamptz | |
+| created_at | timestamptz | |
+
+Todas `NOT NULL`. Revocar borra la fila; las vencidas de una cuenta se borran cuando esa cuenta crea otro enlace. La copia de seguridad excluye sus datos (`deployment.md`).
+
 ### `companies`
 | Columna | Tipo | Notas |
 |---|---|---|
@@ -127,7 +141,7 @@ Los eventos planificados **pueden** solaparse entre sí y con registros reales: 
 | Acción | Efecto |
 |---|---|
 | Eliminar usuario | Cascada total |
-| Eliminar empresa | Cascada a tareas → registros; eventos planificados quedan sin empresa/tarea |
+| Eliminar empresa | Cascada a enlaces temporales y a tareas → registros; eventos planificados quedan sin empresa/tarea |
 | Eliminar tarea | Cascada a registros; eventos planificados quedan sin tarea |
 | Archivar empresa | No borra nada; oculta la empresa de listas por defecto y bloquea nuevos registros |
 
@@ -136,3 +150,5 @@ Los eventos planificados **pueden** solaparse entre sí y con registros reales: 
 Alembic, una revisión por cambio de esquema, nombres `NNNN_descripcion.py`. `alembic upgrade head` crea todo desde cero; cada migración tiene `downgrade`.
 
 `0006` (recordatorios, F1-05) es aditiva: cuatro columnas `timestamptz` nulas, sin relleno, índices ni restricciones.
+
+`0007` (enlaces temporales, F1-21) es aditiva: la tabla nueva `report_shares`, sin tocar datos.

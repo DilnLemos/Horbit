@@ -140,7 +140,7 @@ Da 64 caracteres (mínimo exigido: 32). Guárdalo; lo pegarás en Render (c) y e
 
    La cadena de conexión se arma a mano (Neon no muestra la contraseña de los roles creados por SQL): `postgresql://horbit_backup:CLAVE@HOST_DIRECTO/NOMBRE_BD?sslmode=require`, con el host de **Connect** sin *Connection pooling*. Crea el secreto desde la web de GitHub: `gh secret set` ejecutado sin terminal interactiva (por ejemplo con `!` en Claude Code) guarda un secreto **vacío** y el workflow falla con "Falta el secreto NEON_BACKUP_URL".
 4. **Actions → backup → Run workflow** (rama `main`). Debe terminar en verde y dejar un artefacto `horbit-AAAAMMDD-HHMM` con un archivo `.dump.age`.
-5. Programación: cada día a las 08:15 UTC (03:15 en Bogotá). Retención: 30 días. El workflow nunca sube ni imprime el volcado en claro (lo escribe en un directorio temporal, lo valida con `pg_restore --list`, lo cifra y lo borra).
+5. Programación: cada día a las 08:15 UTC (03:15 en Bogotá). Retención: 30 días. El workflow nunca sube ni imprime el volcado en claro (lo escribe en un directorio temporal, lo valida con `pg_restore --list`, lo cifra y lo borra). No incluye los datos de `report_shares` (`--exclude-table-data`): así la copia de un enlace revocado no sigue 30 días en el respaldo.
 
 **Aviso de GitHub.** En un repositorio público, los workflows programados se desactivan automáticamente tras 60 días sin actividad en el repositorio. Cómo enterarte: GitHub avisa por correo cuando lo desactiva (**verificar**), pero no confíes en ello. Cada semana (o tras cada despliegue) mira que exista un artefacto de menos de 48 h en **Actions → backup**; si el workflow aparece como "disabled", reactívalo en esa misma pantalla (**Enable workflow**). Un commit normal al repositorio reinicia el contador. Además, el monitor del paso (h) no vigila las copias: añade un recordatorio en tu calendario.
 
@@ -179,6 +179,8 @@ Da 64 caracteres (mínimo exigido: 32). Guárdalo; lo pegarás en Render (c) y e
    ```
 
    (Ajusta nombres de tablas y columnas a los del esquema real; **verificar** `users`/`created_at` con `\dt` y `\d users`.)
+   Tras restaurar, `report_shares` queda vacía: los enlaces temporales dejan de abrir y hay que crear otros. (La restauración a un punto en el tiempo de Neon sí recupera la tabla: un enlace revocado después de ese instante volvería a abrir hasta vencer.)
+
 6. Borra la rama `restore-test` y el `horbit.dump` en claro del disco.
 
 **(h) UptimeRobot**
@@ -237,12 +239,12 @@ Un `push` a `main` actualiza la web, pero cada pieza se despliega a su manera:
 
 Cuidados:
 
-1. **Migraciones (lo más delicado).** Al arrancar, el contenedor ejecuta `alembic upgrade head` antes de `uvicorn`, sobre los **datos reales** y sin marcha atrás automática. Las migraciones aditivas (columna nueva con valor por defecto o nula, tabla nueva) son seguras. Borrar o renombrar columnas o cambiar tipos puede perder datos o romper la versión anterior: hazlo en dos pasos (primero añadir y usar lo nuevo, después retirar lo viejo). Antes de una migración riesgosa, lanza a mano el workflow `backup`. El CI valida las migraciones con una base vacía, así que una migración puede pasar las pruebas y fallar con datos reales.
+1. **Migraciones (lo más delicado).** Al arrancar, el contenedor ejecuta `alembic upgrade head` antes de `uvicorn`, sobre los **datos reales** y sin marcha atrás automática. Las migraciones aditivas (columna nueva con valor por defecto o nula, tabla nueva) son seguras. Borrar o renombrar columnas o cambiar tipos puede perder datos o romper la versión anterior: hazlo en dos pasos (primero añadir y usar lo nuevo, después retirar lo viejo). Antes de una migración riesgosa, lanza a mano el workflow `backup`. El CI valida las migraciones con una base vacía, así que una migración puede pasar las pruebas y fallar con datos reales. La `0007_report_shares` (F1-21) es solo aditiva: una tabla nueva, sin tocar datos.
 2. **Frontend y backend no se despliegan a la vez.** Si cambias un endpoint y la pantalla que lo usa en el mismo commit, durante unos minutos puede haber un desajuste. Mantén la API compatible hacia atrás: añade el endpoint nuevo primero y retira el viejo después.
 3. **Cada despliegue reinicia el servicio**, y Render gratis duerme tras inactividad (la primera petición tarda ~50 s). Las sesiones y los datos no se pierden, pero quien esté conectado puede ver un error breve.
 4. **Variables de entorno.** Cambiarlas en Render redespliega, pero no pasan por Git: si añades una variable nueva, también va en `render.yaml` y en esta guía, o el siguiente cambio la olvidará. Las claves de las copias (`NEON_BACKUP_URL`) se cambian por la web de GitHub, no con `gh` sin terminal.
 5. **Prueba en local antes del push:** las pruebas del backend (`pytest`, `ruff`, `mypy`) y `astro check` en el frontend. Es más rápido que esperar a que falle el CI.
-6. **Textos legales** (privacidad y términos): cada cambio altera lo que aceptan los usuarios. Si es sustancial, hay que avisarles antes, como dice la sección 11 de la política.
+6. **Textos legales** (privacidad y términos): cada cambio altera lo que aceptan los usuarios. Si es sustancial, hay que avisarles antes, como dice la sección 11 de la política. El texto sobre el enlace temporal (F1-21) usa la fecha 2026-12-28, la misma de `TERMS_VERSION`: si se publica después de ese día, la política necesita fecha y `TERMS_VERSION` nuevas.
 7. **Trabaja en una rama que salga de `dev` y abre el pull request hacia `dev`:** el CI corre sin desplegar, y Cloudflare Pages genera una vista previa del frontend. Cuando haya varias funciones terminadas, abre un pull request de `dev` a `main` (con *merge commit*, para que las dos ramas no diverjan): ese merge es el que despliega. Antes de hacerlo, revisa todas las migraciones y variables de entorno nuevas acumuladas en `dev`.
 
 Si algo sale mal: en Render, **Rollback** a un despliegue anterior (no deshace migraciones), o `git revert` y push. Sentry avisa por correo de los errores nuevos del backend.

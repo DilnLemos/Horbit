@@ -169,3 +169,19 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 - **A lo sumo una vez:** se bloquea la fila (`FOR UPDATE`), se relee el estado, se marca, se hace `commit` y después se envía. La memoria solo decide cuándo mirar; la BD decide si se envía.
 - **Solape de instancias:** cada arranque repite la consulta una vez a los 10 minutos para recoger lo que atendió la instancia vieja. Se descarta `LISTEN/NOTIFY`: la conexión de escucha mantendría Neon despierta.
 **Consecuencias.** Sin servicios ni variables nuevas, y sin consultas cuando no hay nada por vencer. Un fallo tras el `commit` (SMTP caído, proceso reiniciado) pierde ese correo: se prefiere a duplicarlo. Un cambio hecho por la otra instancia puede salir con hasta 10 minutos de retraso. El hilo solo corre mientras el servicio está despierto: en Render free depende del monitor cada 5 minutos (`deployment.md`), y lo vencido con el servicio dormido sale al arrancar. Con el correo diario activado hay un despertar al día por cada hora distinta elegida. Un escritor que no pase por el ORM no despierta el hilo. La migración `0006` es aditiva. Afecta a: `api-contracts.md`, `database-design.md` y `deployment.md`, ya actualizados; `system-architecture.md` (tabla de módulos) aún no nombra `reminders`.
+
+---
+
+## ADR-018 — Enlace temporal: copia fija y token en el fragmento
+
+**Contexto.** La empresa debe poder revisar las horas antes de la cuenta de cobro sin tener cuenta en Horbit (F1-21). El enlace expone tarifas e importes a quien lo tenga, los registros pueden cambiar mientras se revisan, y el despliegue gratuito no tiene tareas programadas. Sigue el criterio de tokens de ADR-010 y ADR-016. Unidad: F1-21.
+**Decisión.**
+- **Copia fija** en `report_shares.snapshot` (JSONB) con un esquema público propio, que declara cada campo. Un solo cálculo (`build_report`) y el frontend no calcula dinero.
+- **Token de 256 bits en el fragmento** (`/reporte#<token>`): no viaja en la ruta ni en la consulta, y en la base solo queda `sha256`. La API lo recibe en el cuerpo.
+- **Vencimiento cerrado** (30 min, 1 h, 12 h o 24 h) y revocación que borra la fila.
+- **404 único** `share_unavailable`: no revela si el enlace existió.
+- **Purga al crear** otro enlace; 20 creaciones por cuenta y hora y ningún límite al abrir.
+- **Sin copia de seguridad** de los datos de `report_shares`.
+
+**Alternativas descartadas.** Guardar ids y recalcular, o reutilizar `ReportOut`: la copia cambiaría o expondría documento y correos. Token en la ruta o en la consulta: quedaría en registros del servidor y en Sentry. Guardar el token en claro: quien leyera la base podría abrir los enlaces. Un error distinto para «vencido»: confirma que existió. Tarea en segundo plano para purgar: una pieza más que mantener. Respaldar las copias: una revocada seguiría 30 días en el respaldo.
+**Consecuencias.** Un enlace no se puede volver a copiar: se crea otro, y también si cambian las horas. Todo campo nuevo de la copia lleva valor por defecto, porque puede haber copias guardadas de hasta 24 h. Una copia vencida sigue en la base hasta que la cuenta crea otro enlace o se elimina la empresa o la cuenta. No hay tope de enlaces vigentes por cuenta (hasta 480 con el límite por hora). Restaurar una copia de seguridad deja sin efecto los enlaces. Horbit no registra la aprobación. La migración `0007` es aditiva. Afecta a: `api-contracts.md`, `database-design.md`, `security-architecture.md` y `deployment.md`, ya actualizados; `system-architecture.md` no se revisó.

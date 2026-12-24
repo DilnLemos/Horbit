@@ -3,7 +3,7 @@
  * backend: nunca suma, multiplica ni redondea dinero (ADR-006).
  */
 import type { Currency } from '../api/types';
-import { type DateStr } from './zoned';
+import { localDate, type DateStr } from './zoned';
 
 const SYMBOLS: Record<Currency, string> = { COP: '$', USD: 'US$', EUR: '€' };
 const DECIMALS: Record<Currency, number> = { COP: 0, USD: 2, EUR: 2 };
@@ -141,3 +141,14 @@ export const CURRENCY_LABELS: Record<Currency, string> = {
   USD: 'Dólar estadounidense (USD)',
   EUR: 'Euro (EUR)',
 };
+
+/** "01/12/2026, 10:15": día y hora de un instante en la zona dada. */
+export function formatDateTime(instant: string, timeZone: string, timeFormat: '24h' | '12h'): string {
+  return `${formatDate(localDate(instant, timeZone))}, ${formatTime(instant, timeZone, timeFormat)}`;
+}
+
+/** "hora estándar de Colombia": nombre genérico, que no cambia con la época del año. */
+export function formatTimeZone(timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('es-CO', { timeZone, timeZoneName: 'longGeneric' }).formatToParts();
+  return parts.find((p) => p.type === 'timeZoneName')?.value ?? timeZone;
+}

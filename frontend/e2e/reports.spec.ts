@@ -116,3 +116,88 @@ test('AC-PDF-10: la cuenta de cobro trae las firmas solo si se marcan', async ({
     expect(/aprobado por/i.test(pdf.text)).toBe(signed);
   }
 });
+
+test('AC-REP-13: crear el enlace, abrirlo sin sesión y revocarlo', async ({ page, browser, baseURL }) => {
+  test.slow(); // Dos navegadores, un enlace y una recarga.
+  await registerUser(page.request, 'Valentina Ríos');
+  const company = await createCompany(page.request, { name: 'Nube Logística', rate: '80000' });
+  const task = await createTask(page.request, company.id, 'Tablero de envíos');
+  const description = 'Mapa de rutas con el estado de cada entrega.';
+  expect((await page.request.patch(`/api/v1/tasks/${task.id}`, { data: { description } })).ok()).toBeTruthy();
+  await createEntry(page.request, task.id, bogota('2026-11-10', '09:00'), bogota('2026-11-10', '11:00'));
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(`/app/reports?company=${company.id}&from=2026-11-01&to=2026-11-30`);
+
+  await page.getByRole('button', { name: 'Enviar a aprobación' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Enviar a aprobación' });
+  await dialog.getByRole('group', { name: 'Cómo lo envías' }).getByRole('button', { name: 'Enlace temporal' }).click();
+  const expiry = dialog.getByRole('group', { name: 'Vence en' });
+  await expect(expiry.getByRole('button')).toHaveCount(4);
+  for (const name of ['30 minutos', '1 hora', '12 horas', '24 horas']) {
+    await expect(expiry.getByRole('button', { name, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      String(name === '24 horas'),
+    );
+  }
+  await expect(dialog).toContainText('Cualquiera que tenga el enlace podrá verlo');
+  await expect(dialog).toContainText('No hay enlaces vigentes. Cuando crees uno, podrás revocarlo desde aquí.');
+
+  const creating = page.waitForRequest(
+    (r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/v1/reports/shares',
+  );
+  await dialog.getByRole('button', { name: 'Crear enlace' }).click();
+  expect((await creating).postDataJSON()).toEqual({
+    company_id: company.id,
+    from: '2026-11-01',
+    to: '2026-11-30',
+    expires_in_minutes: 1440,
+  });
+  await expect(dialog).toContainText('Enlace creado');
+  const url = await dialog.getByRole('textbox', { name: 'Enlace', exact: true }).inputValue();
+  expect(url).toMatch(/\/reporte#[\w-]{43}$/);
+  const token = url.split('#')[1]!;
+  const copy = dialog.getByRole('button', { name: 'Copiar enlace' });
+  await expect(copy).toBeFocused();
+  await copy.click();
+  await expect(dialog).toContainText('Enlace copiado');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+
+  // Quien recibe el enlace: otro navegador, sin sesión. La URL trae el origen de FRONTEND_URL; se usa el del E2E.
+  const visitor = await browser.newContext({ baseURL, locale: 'es-CO' });
+  const shared = await visitor.newPage();
+  const requested: string[] = [];
+  shared.on('request', (r) => requested.push(r.url()));
+  const opening = shared.waitForRequest((r) => new URL(r.url()).pathname === '/api/v1/shared-reports/open');
+  await shared.goto(`/reporte#${token}`);
+  const open = await opening;
+  expect(open.method()).toBe('POST');
+  expect(open.postDataJSON()).toEqual({ token });
+
+  await expect(shared.getByRole('heading', { level: 1, name: 'Reporte de horas' })).toBeVisible();
+  const body = shared.locator('body');
+  await expect(body).toContainText(
+    'Valentina Ríos te comparte las horas que trabajó para Nube Logística del 01/11/2026 al 30/11/2026.',
+  );
+  for (const text of ['Por actividad', 'Detalle de registros', 'Copia del', 'hora estándar de Colombia']) {
+    await expect(body).toContainText(text);
+  }
+  await expect(body).toContainText('Tablero de envíos');
+  await expect(body).toContainText(description);
+  await expect(body).toContainText(/\$\s160\.000/);
+  await expect(shared.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(shared).not.toHaveTitle(/Nube|Valentina/);
+  // El token va tras «#»: ninguna petición lo lleva en la ruta ni en la consulta.
+  expect(requested.length).toBeGreaterThan(1);
+  expect(requested.filter((r) => r.split('#')[0]!.includes(token))).toEqual([]);
+  const sitemap = await (await shared.request.get('/sitemap-0.xml')).text();
+  expect(sitemap).toContain('/privacidad');
+  expect(sitemap).not.toContain('/reporte');
+
+  await dialog.getByRole('button', { name: /^Revocar/ }).click();
+  await expect(page.getByText('Enlace revocado. Ya no abre.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^Revocar/ })).toHaveCount(0);
+
+  await shared.reload();
+  await expect(shared.getByRole('heading', { level: 1, name: 'Este enlace no está disponible' })).toBeVisible();
+  await visitor.close();
+});

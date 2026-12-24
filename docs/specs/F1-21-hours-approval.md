@@ -1,6 +1,6 @@
 # F1-21 · Enviar las horas a la empresa para que las apruebe
 
-- **Estado:** aprobada (GATE 1, 2026-12-23)
+- **Estado:** verificada
 - **Unidad:** Fase 1 · F1-21 — Exportar las actividades realizadas para una empresa, para que apruebe las horas antes de la cuenta de cobro
 - **Issue:** #13
 - **Rama:** feat/orbit-empty-states, con un solo PR a `dev` (#12) para las dos entregas, por decisión del usuario
@@ -301,8 +301,8 @@ pdf_filename(report, kind="billing") -> str
 
 | Endpoint | Entrada | Salida |
 |---|---|---|
-| `POST /reports/shares` | `{company_id, from, to, expires_in_minutes: 30\|60\|720\|1440}` | 201 `{id, period, expires_at, url}` |
-| `GET /reports/shares?company_id=` | — | `{items: [{id, period, expires_at}]}` |
+| `POST /reports/shares` | `{company_id, from, to, expires_in_minutes: 30\|60\|720\|1440}` | 201 `{id, period, created_at, expires_at, url}` |
+| `GET /reports/shares?company_id=` | — | `{items: [{id, period, created_at, expires_at}]}` |
 | `DELETE /reports/shares/{id}` | — | 204 |
 | `POST /shared-reports/open` (`public_router`) | `{token}`, máx. 200 | `SharedReportOut` |
 
@@ -378,13 +378,13 @@ Ninguna. Tampoco variables de entorno.
 - [x] T6. [desarrollador] `README.md` y dos frases de `index.astro` → R6 (AC-PDF-02)
 
 **Entrega 2**, al terminar la entrega 1
-- [ ] T7. [tester] Rojo de AC-REP-08 a 13 → `backend/tests/integration/{test_report_shares,test_security,test_account}.py`, `frontend/src/components/report/SharedReportPage.test.tsx`, `frontend/src/app/lib/format.test.ts`, `frontend/e2e/{reports,a11y}.spec.ts`
-- [ ] T8. [desarrollador] Modelo, registro en `app/models.py` y migración `0007` → AC-REP-09, 11, 12
-- [ ] T9. [desarrollador] Esquemas, `shares.py`, rutas, `main.py` y límite → AC-REP-08 a 12
-- [ ] T10. [desarrollador] `ShareLink.tsx`, selector de forma, hooks, tipos y `Segmented` → AC-REP-08, 12, 13
-- [ ] T11. [desarrollador] `reporte.astro`, `SharedReportPage.tsx`, zona y sitemap → AC-REP-10, 11, 13
-- [ ] T12. [desarrollador] `privacidad.astro`, con el texto aprobado en el GATE 1 → R15 (AC-REP-11)
-- [ ] T13. [desarrollador] `--exclude-table-data=report_shares` en `backup.yml` → R15 (AC-REP-10)
+- [x] T7. [tester] Rojo de AC-REP-08 a 13 → `backend/tests/integration/{test_report_shares,test_security,test_account}.py`, `frontend/src/components/report/SharedReportPage.test.tsx`, `frontend/src/app/lib/format.test.ts`, `frontend/e2e/{reports,a11y}.spec.ts`
+- [x] T8. [desarrollador] Modelo, registro en `app/models.py` y migración `0007` → AC-REP-09, 11, 12
+- [x] T9. [desarrollador] Esquemas, `shares.py`, rutas, `main.py` y límite → AC-REP-08 a 12
+- [x] T10. [desarrollador] `ShareLink.tsx`, selector de forma, hooks, tipos y `Segmented` → AC-REP-08, 12, 13
+- [x] T11. [desarrollador] `reporte.astro`, `SharedReportPage.tsx`, zona y sitemap → AC-REP-10, 11, 13
+- [x] T12. [desarrollador] `privacidad.astro`, con el texto aprobado en el GATE 1 → R15 (AC-REP-11)
+- [x] T13. [desarrollador] `--exclude-table-data=report_shares` en `backup.yml` → R15 (AC-REP-10)
 
 ## 4. Cierre
 **Entrega 1** (2026-12-23; la unidad sigue abierta):
@@ -393,4 +393,14 @@ Ninguna. Tampoco variables de entorno.
 - Verificación independiente: pytest 354, Vitest 160 y E2E con axe 30, sin fallas; 21 de 21 mutaciones detectadas; revisión visual a 375, 768, 1280 y 1920 px. Después solo cambió la ayuda de «Descripción» en `TaskDialog.tsx`, que decía que salía en la cuenta de cobro.
 - Riesgo aceptado: mientras Render despliega, el backend anterior puede dar la cuenta de cobro sin las firmas pedidas.
 
-**Pendiente:** entrega 2 (T7 a T13, AC-REP-08 a 13) y ADR-018, que se escribe con ella.
+**Entrega 2** (2026-12-23):
+- Hecho: enlace temporal de solo lectura desde «Enviar a aprobación», página `/reporte`, migración `0007`, texto de privacidad aprobado y copia de seguridad sin los datos de `report_shares` (T7 a T13).
+- Documentado: ADR-018, `reports.spec.md` (AC-REP-08 a 13), `api-contracts.md`, `database-design.md`, `security-architecture.md`, `deployment.md`, hoja de ruta, matriz de criterios y `README.md`.
+- Revisión: sin críticos; H1 a H6, H8 y V6 a V8, corregidos.
+- Mutación: 32 en el servidor y 6 en la interfaz, todas detectadas; dos pruebas del servidor se reforzaron para lograrlo.
+- Verificación independiente: pytest 385, Vitest 171 y E2E con axe 31, sin fallas; ida y vuelta de la migración `0007`; revisión visual a 375, 768, 1280 y 1920 px con el backend real.
+- Desvíos aceptados: el nombre completo de cada plazo va como texto oculto y no con `ariaLabel` (WCAG 2.5.3); el aviso «Enlace revocado» se pinta dentro del diálogo, porque detrás no se vería ni se anunciaría.
+- Por decidir (H7, no bloquea): no hay tope de enlaces vigentes por cuenta; con 20 por hora puede haber hasta 480.
+- Si se publica después del 28 de diciembre de 2026, la política de privacidad necesita fecha y `TERMS_VERSION` nuevas.
+
+**Pendiente para otra unidad:** nada nuevo; lo excluido está en «Fuera de alcance».

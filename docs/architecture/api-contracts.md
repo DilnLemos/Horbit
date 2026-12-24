@@ -24,7 +24,7 @@ Base: `/api/v1`. JSON UTF-8. Autenticación por cookie `horbit_session` (ver `se
 | 401 | `not_authenticated`, `invalid_credentials` |
 | 403 | `forbidden_origin` |
 | 403 | `forbidden_proxy` (petición sin el secreto del proxy cuando `PROXY_SECRET` está configurado) |
-| 404 | `not_found`, `no_running_timer` |
+| 404 | `not_found`, `no_running_timer`, `share_unavailable` |
 | 409 | `conflict`, `email_taken`, `email_already_verified`, `company_name_taken`, `timer_already_running`, `time_overlap`, `timer_running`, `already_converted`, `currency_locked`, `currency_mismatch` |
 | 422 | `validation_error`, `invalid_time_range`, `entry_in_future`, `entry_too_long`, `task_cancelled`, `company_archived`, `confirmation_mismatch`, `invalid_current_password`, `invalid_verification_token`, `currency_mismatch`, `task_required` |
 | 429 | `rate_limited` |
@@ -215,3 +215,27 @@ interface Report {
 ```
 
 Incluye solo registros terminados, facturables, de tareas no canceladas, atribuidos al período por su inicio.
+
+### Enlaces temporales
+
+| Método | Ruta | Entrada | Respuesta |
+|---|---|---|---|
+| POST | `/reports/shares` | `{company_id, from, to, expires_in_minutes: 30\|60\|720\|1440}` | `201 {id, period, created_at, expires_at, url}` · `404 not_found` · `422 validation_error` · `429 rate_limited` |
+| GET | `/reports/shares` | query `company_id` | `200 {items: [{id, period, created_at, expires_at}]}` (solo vigentes, los nuevos primero) · `404 not_found` |
+| DELETE | `/reports/shares/{id}` | — | `204` · `404 not_found` |
+| POST | `/shared-reports/open` | `{token}` (máx. 200), **sin sesión** | `200 SharedReport` · `404 share_unavailable` · `422 validation_error` |
+
+- Las tres rutas de `/reports/shares` exigen sesión (`401 not_authenticated`). Límite: 20 enlaces creados por cuenta y hora; un 422 o una empresa ajena no gastan cupo. Abrir no lleva límite.
+- `url` es `{FRONTEND_URL}/reporte#<token>` y solo se entrega al crear. El token va en el cuerpo de `open`, nunca en la ruta ni en la consulta.
+- `share_unavailable` responde igual si el enlace no existe, venció, se revocó o la cuenta está suspendida (también si la empresa o la cuenta se eliminaron).
+
+```ts
+interface SharedReport {       // copia fija; lista cerrada de campos
+  professional_name, company_name: string; period: { from, to }; currency: Currency;
+  timezone: string; time_format: '24h' | '12h'; generated_at, expires_at: string;
+  entries: { date, task_title, task_description, started_at, ended_at,
+             duration_seconds, hourly_rate, amount }[];
+  tasks: { title, entries_count, duration_seconds, rates: Money[], amount }[];
+  totals: { tasks_count, entries_count, duration_seconds, amount };
+}
+```

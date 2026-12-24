@@ -152,6 +152,9 @@ email_verification_resends = RateLimiter(
 # Acciones de administración que modifican datos, por administrador (admin.spec.md).
 admin_actions = RateLimiter("admin_actions", max_hits=120, window_seconds=60 * 60)
 
+# Enlaces temporales creados, por cuenta (reports.spec.md AC-REP-08). Abrir no lleva límite.
+report_shares = RateLimiter("report_shares", max_hits=20, window_seconds=60 * 60)
+
 ALL_LIMITERS = (
     login_failures,
     login_ip_failures,
@@ -161,4 +164,5 @@ ALL_LIMITERS = (
     registrations,
     email_verification_resends,
     admin_actions,
+    report_shares,
 )

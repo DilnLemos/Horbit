@@ -45,6 +45,8 @@ def new_id() -> uuid.UUID:
 engine = create_engine(
     get_settings().database_url,
     pool_pre_ping=True,
+    # Los parámetros llevan datos personales y hashes: no deben llegar a los logs ni a Sentry.
+    hide_parameters=True,
     # Todas las conexiones trabajan en UTC; la zona del usuario se aplica en el dominio.
     connect_args={"options": "-c timezone=UTC"},
 )

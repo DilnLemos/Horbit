@@ -20,7 +20,7 @@ descargas el **reporte de horas en PDF**, con cada registro, para que la empresa
 | Tiempo | Registros manuales y cronómetro (uno activo por usuario, persiste al recargar o cambiar de dispositivo). Registros que cruzan la medianoche cuentan para el día en que empezaron. |
 | Calendario | Vistas de mes, semana y día; bloques planificados (discontinuos) frente a trabajados (sólidos); un bloque planificado se convierte en registro o arranca el cronómetro. |
 | Dashboard | Horas e ingresos de hoy, la semana y el mes; horas por día, por empresa, próximos bloques y actividades por estado, con selector de período. |
-| Reportes | Totales por empresa y período, resumen por actividad, detalle de registros, **Enviar a aprobación** (reporte de horas en PDF) y **Exportar cuenta de cobro PDF**. |
+| Reportes | Totales por empresa y período, resumen por actividad, detalle de registros, **Enviar a aprobación** (reporte de horas en PDF o enlace temporal de solo lectura, de 30 minutos a 24 horas) y **Exportar cuenta de cobro PDF**. |
 | Configuración | Perfil, tarifa y moneda por defecto, zona horaria, formato de hora, inicio de semana y vista inicial del calendario. |
 
 Toda la lógica de negocio (duraciones, importes, redondeo, atribución de días, validaciones) vive en el

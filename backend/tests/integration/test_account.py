@@ -30,6 +30,7 @@ USER_TABLES = (
     "tasks",
     "time_entries",
     "planned_events",
+    "report_shares",  # AC-REP-12
 )
 EXPORT_FILES = {
     "perfil.csv",
@@ -41,7 +42,8 @@ EXPORT_FILES = {
 
 
 def seed(client: TestClient, label: str) -> dict[str, str]:
-    """Una empresa, una actividad, un registro y dos bloques planificados (uno convertido)."""
+    """Una empresa, una actividad, un registro, dos bloques planificados (uno convertido) y un
+    enlace temporal."""
     company = create_company(client, f"Empresa {label}", default_hourly_rate="50000.50")
     task = create_task(client, company["id"], f"Actividad {label}")
     entry = create_entry(client, task["id"], at("2026-03-05", "09:00"), at("2026-03-05", "10:30"))
@@ -68,6 +70,16 @@ def seed(client: TestClient, label: str) -> dict[str, str]:
         },
     )
     assert loose.status_code == 201, loose.text
+    share = client.post(
+        f"{API}/reports/shares",
+        json={
+            "company_id": company["id"],
+            "from": "2026-03-01",
+            "to": "2026-03-31",
+            "expires_in_minutes": 1440,
+        },
+    )
+    assert share.status_code == 201, share.text  # AC-REP-12
     return {"company": company["id"], "task": task["id"], "entry": entry["id"]}
 
 
@@ -322,8 +334,12 @@ def test_export_only_own_data_and_no_secrets(
                 text("SELECT token_hash FROM password_reset_tokens WHERE user_id = :u"),
                 {"u": laura},
             ).scalars(),
+            # AC-REP-11: los enlaces no van en la descarga de datos (S8).
+            *conn.execute(
+                text("SELECT token_hash FROM report_shares WHERE user_id = :u"), {"u": laura}
+            ).scalars(),
         ]
-    assert len(secrets) >= 3
+    assert len(secrets) >= 4
     reset_token = re.search(r"token=([\w-]+)", outbox[-1]["body"])
     assert reset_token is not None
 

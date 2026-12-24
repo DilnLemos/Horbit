@@ -92,6 +92,27 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
       });
     }
 
+    // AC-REP-13: el enlace temporal en el diálogo y la página pública que abre.
+    await test.step('enlace temporal y /reporte', async () => {
+      await page.goto(`/app/reports?company=${company.id}&from=2026-11-01&to=2026-11-30`);
+      await page.getByRole('button', { name: 'Enviar a aprobación' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Enviar a aprobación' });
+      await dialog.getByRole('button', { name: 'Enlace temporal' }).click();
+      await audit(page);
+      await dialog.getByRole('button', { name: 'Crear enlace' }).click();
+      const url = await dialog.getByRole('textbox', { name: 'Enlace', exact: true }).inputValue();
+      await expect(dialog.getByRole('button', { name: /^Revocar/ })).toBeVisible();
+      await audit(page);
+
+      await page.goto(`/reporte#${url.split('#')[1]}`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Reporte de horas' })).toBeVisible();
+      await expect(page.getByText('Detalle de registros')).toBeVisible();
+      await audit(page);
+      await page.goto('/reporte');
+      await expect(page.getByRole('heading', { level: 1, name: 'Este enlace no está disponible' })).toBeVisible();
+      await audit(page);
+    });
+
     await test.step('diálogo de nueva actividad', async () => {
       await page.goto('/app/activities?new=1');
       await expect(page.getByRole('dialog', { name: 'Nueva actividad' })).toBeVisible();

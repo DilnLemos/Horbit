@@ -13,8 +13,6 @@
 
 ## Enlace temporal de solo lectura
 
-> **Pendiente: entrega 2 de F1-21.** Todavía no existe en la aplicación. Esta sección y los criterios AC-REP-08 a AC-REP-13 describen lo que se construirá (`docs/specs/F1-21-hours-approval.md`).
-
 - Desde «Enviar a aprobación», la persona crea un enlace para que la empresa vea las horas de un período sin cuenta de Horbit. Quien tenga el enlace puede abrirlo.
 - **Copia fija:** el enlace muestra el reporte tal como estaba al crearlo, con la fecha de la copia. Si las horas cambian, se crea otro enlace.
 - **Vencimiento:** 30 minutos, 1 hora, 12 horas o 24 horas (24 horas por defecto). Se puede revocar antes.
@@ -36,11 +34,6 @@
 | AC-REP-05 | Un registro que cruza el fin de mes se atribuye al mes en que inició |
 | AC-REP-06 | Empresa ajena → 404; período inválido → 422 |
 | AC-REP-07 | (E2E) Generar el reporte del mes desde la UI y ver los totales |
-
-### Pendientes: entrega 2 de F1-21 (enlace temporal, aún no disponible)
-
-| ID | Criterio |
-|---|---|
 | AC-REP-08 | Cuando se crea un enlace con un vencimiento de 30 minutos, 1 hora, 12 horas o 24 horas, entonces la respuesta lo trae una sola vez y el enlace abre hasta un segundo antes de cumplirse ese tiempo y deja de abrir justo al cumplirse; cualquier otro vencimiento o un período inválido → 422 `validation_error`; el enlace 21 de la misma cuenta en una hora → 429 `rate_limited` |
 | AC-REP-09 | Cuando, después de crear el enlace, se edita o borra un registro, o cambian la actividad, la empresa o el nombre del profesional, entonces el enlace sigue mostrando los mismos registros, importes, totales y fecha de la copia que al crearlo, y sus totales son los que tenía el reporte JSON en ese momento |
 | AC-REP-10 | Cuando se abre un enlace inventado, vencido, revocado, de una cuenta suspendida, o de una empresa o cuenta eliminada, entonces la respuesta es la misma en todos los casos: 404 `share_unavailable`, con idéntico cuerpo; un enlace vigente abre sin sesión y también con la sesión de otra cuenta |

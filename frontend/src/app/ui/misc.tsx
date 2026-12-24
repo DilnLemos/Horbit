@@ -276,7 +276,7 @@ export function Logo({ className = '', onSpace = true }: { className?: string; o
 interface SegmentedProps<T extends string> {
   label: string;
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: ReactNode }[];
   onChange: (value: T) => void;
   className?: string;
 }
