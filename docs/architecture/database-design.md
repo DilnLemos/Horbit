@@ -63,7 +63,7 @@ users 1───* sessions
 | expires_at | timestamptz | |
 | created_at | timestamptz | |
 
-Todas `NOT NULL`. Revocar borra la fila; las vencidas de una cuenta se borran cuando esa cuenta crea otro enlace. La copia de seguridad excluye sus datos (`deployment.md`).
+Todas `NOT NULL`. Revocar borra la fila; las vencidas las borra el hilo de los recordatorios en el momento en que vencen (ADR-018). La copia de seguridad excluye sus datos (`deployment.md`).
 
 ### `companies`
 | Columna | Tipo | Notas |

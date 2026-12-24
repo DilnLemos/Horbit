@@ -128,7 +128,9 @@ Lo menor que el plan no detalla. **Aún no vistos por el usuario:**
 2. **Sección 3, Finalidades.** Agregar después un punto nuevo:
    > Mostrar una copia de tu reporte a quien tú decidas, solo si creas un enlace temporal. Cualquier persona que tenga el enlace verá, sin iniciar sesión, tu nombre, el nombre de la empresa, el período, y las actividades con sus descripciones, fechas, horas, tarifas e importes. No verá tu documento, tu correo ni tus notas. El enlace vence en el plazo que elijas, de máximo 24 horas, y puedes revocarlo antes.
 3. **Sección 9, Conservación y supresión.** Agregar un párrafo al final:
-   > Un enlace temporal deja de abrirse cuando vence o cuando lo revocas. Si lo revocas, borramos su copia de nuestra base de datos en ese momento. Si vence, la borramos cuando creas otro enlace, eliminas la empresa o eliminas tu cuenta. No podemos recuperar lo que otra persona ya haya visto, guardado o reenviado.
+   > Un enlace temporal deja de abrirse cuando vence o cuando lo revocas. Si lo revocas, borramos su copia de nuestra base de datos en ese momento. Si vence, la borramos automáticamente en ese momento o, si el servicio está detenido, cuando vuelva a funcionar. No podemos recuperar lo que otra persona ya haya visto, guardado o reenviado.
+
+   (La frase del vencimiento la cambió el usuario tras el GATE 2, con el borrado automático.)
 
 **Fecha:** si la entrega 2 se publica el 28 de diciembre de 2026, comparte la fecha ya fijada en la
 política y en `TERMS_VERSION`. Si se publica después, hacen falta fecha y versión nuevas.
@@ -144,7 +146,7 @@ Ninguna.
 - El token tiene 256 bits, en la base solo queda su hash y no viaja en la ruta ni en la consulta de ninguna petición, para que no quede en registros ni en Sentry. (plan; ADR-016)
 - La respuesta pública declara cada campo; nunca reutiliza el reporte completo, que incluye correos y documento. (plan; ADR-015 como precedente)
 - Límite de 10 enlaces creados por cuenta cada 24 horas; antes eran 20 por hora. Abrir no lleva límite. (usuario, H7; ADR-016)
-- Los vencidos se borran al crear otro enlace, sin tareas en segundo plano. (plan; deployment.md §0.2)
+- Los vencidos se borran solos, con el hilo que ya usan los recordatorios. (usuario, tras el GATE 2; ADR-017)
 - Hora actual con `clock.now()`; fechas y horas en la zona de la persona usuaria, también para quien abre el enlace. (ADR-007)
 - Sin dependencias, servicios de pago ni variables de entorno nuevas. (plan; perfil · Producción 8)
 
@@ -260,7 +262,7 @@ Ninguna.
 | 2 | Descargar el PDF de horas solo si el archivo servido empieza por `horbit-reporte-de-horas-` | Endpoint nuevo; cabecera extra | El backend anterior ignora `kind`; el nombre ya lo delata |
 | 3 | Copia en JSONB con esquema propio, `model_dump(mode="json")` | Guardar ids y recalcular; `ReportOut` | Restricción de la spec: copia fija y campos cerrados |
 | 4 | Una consulta: hash, sin vencer y cuenta no suspendida | Comprobar caso por caso | Un único 404, sin pistas |
-| 5 | Orden: validar → propiedad y período → contar → purgar vencidos y guardar | Contar primero | Un 422 o 404 no gasta cupo |
+| 5 | Orden: validar → propiedad y período → contar → guardar | Contar primero | Un 422 o 404 no gasta cupo |
 | 6 | La API devuelve `url` con `FRONTEND_URL` | Armarla en el navegador | Igual que los enlaces de correo |
 | 7 | Página pública propia; `ReportView` no se toca | Compartirlo (sugerido en el plan) | Difieren en estado, tarifa, «+1 d», móvil y paginado: serían más condiciones que código común |
 | 8 | `useEffect` con `AbortController`, sin TanStack Query | Proveedor de consultas | Una petición; abrir no cambia nada, repetirla es inocuo |
@@ -359,7 +361,7 @@ Ninguna. Tampoco variables de entorno.
 **La entrega 2 amplía:** `PROTECTED` y accesos cruzados en `test_security.py`; `USER_TABLES` y `seed` en `test_account.py`. Exportación y administración no recorren tablas: no cambian (S8).
 
 ### ADR candidatos
-**ADR-018 — Enlace temporal: copia fija y token en el fragmento.** Se guarda una copia con esquema público propio, solo el hash del token, 404 único y purga al crear, sin tareas en segundo plano. Consecuencias: no se puede volver a copiar un enlace, y los campos nuevos de la copia llevan valor por defecto.
+**ADR-018 — Enlace temporal: copia fija y token en el fragmento.** Se guarda una copia con esquema público propio, solo el hash del token, 404 único y borrado automático de los vencidos en el hilo de ADR-017. Consecuencias: no se puede volver a copiar un enlace, y los campos nuevos de la copia llevan valor por defecto.
 
 ### Conceptos que se aprenden
 - **Fragmento de una URL:** lo que va tras `#` no llega al servidor, así que no queda en sus registros.
@@ -401,6 +403,7 @@ Ninguna. Tampoco variables de entorno.
 - Verificación independiente: pytest 385, Vitest 171 y E2E con axe 31, sin fallas; ida y vuelta de la migración `0007`; revisión visual a 375, 768, 1280 y 1920 px con el backend real.
 - Desvíos aceptados: el nombre completo de cada plazo va como texto oculto y no con `ariaLabel` (WCAG 2.5.3); el aviso «Enlace revocado» se pinta dentro del diálogo, porque detrás no se vería ni se anunciaría.
 - H7, decidido por el usuario: 10 enlaces creados por cuenta cada 24 horas. Como ninguno dura más de 24 horas, tampoco puede haber más de 10 vigentes. Medido en PostgreSQL: unos 3 KB por enlace en un mes normal (40 registros) y unos 80 KB en uno muy cargado (150 registros con descripciones largas).
+- Borrado automático de los vencidos (usuario, tras el GATE 2): el hilo de los recordatorios despierta al vencer cada enlace y borra su copia; antes se borraban al crear otro. Con el servicio detenido, se borran al arrancar. La frase de privacidad cambió con su aprobación.
 - Si se publica después del 28 de diciembre de 2026, la política de privacidad necesita fecha y `TERMS_VERSION` nuevas.
 
 **Pendiente para otra unidad:** nada nuevo; lo excluido está en «Fuera de alcance».

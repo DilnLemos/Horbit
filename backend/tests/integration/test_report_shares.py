@@ -17,6 +17,7 @@ from app.core.security import hash_token
 from app.main import app
 from app.modules.reports import shares
 from app.modules.reports.schemas import SharedReportOut
+from app.modules.reports.shares import purge_expired
 from tests.helpers import API, PASSWORD, at, create_company, create_entry, create_task, error_code
 
 URL_PREFIX = "http://localhost:4321/reporte#"  # FRONTEND_URL de conftest
@@ -452,12 +453,21 @@ def test_revoking_and_expired_shares_are_removed_from_the_database(
     again = user_client.delete(f"{API}/reports/shares/{share['id']}")
     assert again.status_code == 404 and error_code(again) == "not_found"
 
+    # Lo vencido se borra solo, de cualquier cuenta y en el instante exacto; lo vigente queda.
     create_share(user_client, company, 30)
-    # El vencido de otra cuenta no lo borra mi creación.
     create_share(other_client, create_company(other_client, "De Mateo")["id"], 30)
-    freeze_now(start + timedelta(minutes=30))
-    create_share(user_client, company)
-    assert stored_shares() == 2
+    kept = create_share(user_client, company, 60)
+    expiry = start + timedelta(minutes=30)
+    freeze_now(expiry - timedelta(seconds=1))
+    assert purge_expired() == expiry
+    assert stored_shares() == 3
+    freeze_now(expiry)
+    assert purge_expired() == start + timedelta(hours=1)
+    assert [s["id"] for s in list_shares(user_client, company)] == [kept["id"]]
+    assert stored_shares() == 1
+    freeze_now(start + timedelta(hours=1))
+    assert purge_expired() is None
+    assert stored_shares() == 0
 
 
 def test_other_account_cannot_reach_my_shares(

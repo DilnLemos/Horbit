@@ -5,14 +5,15 @@ queda su hash y nunca se registra ni va en mensajes de error.
 """
 
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, defer
 
 from app.core import clock
 from app.core.config import get_settings
+from app.core.db import SessionLocal
 from app.core.errors import NotFound
 from app.core.rate_limit import report_shares
 from app.core.security import hash_token, new_token
@@ -68,11 +69,6 @@ def create_share(db: Session, user: User, data: ShareCreate) -> ShareCreated:
         expires_at=report.generated_at + timedelta(minutes=data.expires_in_minutes),
         created_at=report.generated_at,
     )
-    db.execute(
-        delete(ReportShare).where(
-            ReportShare.user_id == user.id, ReportShare.expires_at <= clock.now()
-        )
-    )
     db.add(share)
     try:
         db.commit()
@@ -122,6 +118,14 @@ def open_share(db: Session, token: str) -> SharedReportOut:
     if row is None:
         raise ShareUnavailable()
     return SharedReportOut.model_validate({**row.snapshot, "expires_at": row.expires_at})
+
+
+def purge_expired() -> datetime | None:
+    """Borra las copias vencidas de todas las cuentas y devuelve el próximo vencimiento."""
+    with SessionLocal() as db:
+        db.execute(delete(ReportShare).where(ReportShare.expires_at <= clock.now()))
+        db.commit()
+        return db.scalar(select(func.min(ReportShare.expires_at)))
 
 
 def _serialize(share: ReportShare) -> ShareOut:

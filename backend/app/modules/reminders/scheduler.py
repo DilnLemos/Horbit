@@ -1,4 +1,6 @@
-"""Hilo que duerme hasta el próximo recordatorio; sin pendientes no consulta la base de datos (R9).
+"""Hilo que duerme hasta el próximo recordatorio o enlace por vencer (F1-21).
+
+Sin pendientes no consulta la base de datos (R9).
 
 La base y el SMTP son síncronos: un hilo no bloquea el event loop.
 """
@@ -14,6 +16,8 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from app.core.db import SessionLocal
 from app.modules.reminders import service
+from app.modules.reports import shares
+from app.modules.reports.models import ReportShare
 from app.modules.time_entries.models import TimeEntry
 from app.modules.users.models import User
 
@@ -63,7 +67,7 @@ class ReminderScheduler:
 
     def _after_flush(self, session: Session, _context: Any) -> None:
         changed = (*session.new, *session.dirty, *session.deleted)
-        if any(isinstance(item, TimeEntry | User) for item in changed):
+        if any(isinstance(item, TimeEntry | User | ReportShare) for item in changed):
             session.info[_CHANGED] = True
 
     def _after_commit(self, session: Session) -> None:
@@ -83,13 +87,16 @@ class ReminderScheduler:
             timeout: float | None
             try:
                 started = clock.now()
-                due = service.run_due()
+                dues = (service.run_due(), shares.purge_expired())
             except Exception:
-                logger.exception("Fallaron los recordatorios; se reintenta en %s s", retry)
+                logger.exception(
+                    "Fallaron los recordatorios o el borrado de enlaces; se reintenta en %s s",
+                    retry,
+                )
                 timeout, retry = retry, min(retry * 2, RETRY_MAX_SECONDS)
             else:
                 retry = RETRY_MIN_SECONDS
-                pending = [due] if due else []
+                pending = [due for due in dues if due]
                 if started < recheck_at:
                     pending.append(recheck_at)
                 timeout = None

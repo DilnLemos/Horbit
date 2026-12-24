@@ -19,7 +19,7 @@
 - **Contenido visible:** nombre del profesional, nombre de la empresa, período, moneda, zona horaria y formato de hora, fecha de la copia y vencimiento; por registro: fecha, título y descripción de la actividad, inicio, fin, duración, tarifa e importe; resumen por actividad y totales. Nada más: ni documento de identidad, ni correos, ni NIT, ni notas, ni identificadores.
 - **El enlace se entrega una sola vez**, al crearlo: el servidor solo guarda su hash. Los enlaces vigentes se listan sin él.
 - **No disponible:** un enlace inexistente, vencido, revocado o de una cuenta suspendida responde siempre lo mismo.
-- **Retención:** los enlaces vencidos dejan de abrir de inmediato; su copia se borra al crear otro enlace, o al eliminar la empresa o la cuenta.
+- **Retención:** los enlaces vencidos dejan de abrir de inmediato; su copia se borra sola al vencer (o al arrancar, si el servicio estaba detenido). Revocar el enlace, o eliminar la empresa o la cuenta, también la borra.
 - La página no aparece en buscadores ni en el sitemap, y su título no revela datos del reporte.
 - Horbit no registra la aprobación: llega por fuera.
 
