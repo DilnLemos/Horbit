@@ -391,13 +391,13 @@ dialog[data-variant='panel'][data-closing][open] {
 @starting-style {
   .toast-in {
     opacity: 0;
-    transform: translateY(100%);
+    transform: translateY(var(--toast-from, 100%));
   }
 }
 /* Aviso del cronómetro: sale por donde entró, más rápido. */
 .toast-out {
   opacity: 0;
-  transform: translateY(100%);
+  transform: translateY(var(--toast-from, 100%));
   transition:
     opacity 200ms ease,
     transform 200ms ease;

@@ -8,7 +8,7 @@
    - **Autorización de tratamiento de datos** (Ley 1581 de 2012, Decreto 1377 de 2013; roadmap L-08): el registro exige aceptar de forma expresa la política de tratamiento de datos y los términos (`accept_terms: true`). Como prueba de la autorización se guardan en `users` el instante (`terms_accepted_at`, reloj del servidor) y la versión aceptada (`terms_version`, constante `TERMS_VERSION` en `app/modules/auth/legal.py`, hoy `2026-12-28` = «Vigente desde el 28 de diciembre de 2026» en la política), en la misma transacción que crea la cuenta. Las cuentas anteriores a la política quedan con ambos campos en `NULL`.
 2. **Login** (`/login`): correo + contraseña. Error genérico "Correo o contraseña incorrectos". Tras 10 intentos fallidos en 15 min por IP o correo → 429.
 3. **Sesión**: cookie `HttpOnly` de 30 días; recargar o volver otro día mantiene la sesión.
-4. **Logout**: borra la sesión del servidor y la cookie; vuelve a `/login`.
+4. **Logout**: borra la sesión del servidor y la cookie; vuelve a `/login`. Si falla por algo distinto de un 401 (p. ej. sin conexión), la sesión sigue abierta: la app no sale y avisa «No pudimos cerrar tu sesión.».
 5. **Rutas protegidas**: toda ruta `/app/*` comprueba `/auth/me`; sin sesión redirige a `/login?next=<ruta>`. Todo endpoint salvo `auth/register|login|password/forgot|password/reset`, la confirmación del correo (punto 8) y `health` exige sesión.
 6. **Recuperación**: `/forgot-password` envía un enlace `/reset-password?token=…` válido 60 min y de un solo uso. Restablecer revoca todas las sesiones y tokens previos.
 7. **Cambio de contraseña** (Configuración): exige la contraseña actual; revoca las otras sesiones.

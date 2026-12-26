@@ -27,7 +27,8 @@ function makeClient() {
         refetchOnWindowFocus: true,
         retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
       },
-      mutations: { retry: false },
+      // Sin red, guardar falla al momento; en modo `online` quedaría en pausa y se enviaría solo.
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
 }

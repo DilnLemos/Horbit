@@ -1,5 +1,8 @@
 import { CircleAlert } from 'lucide-react';
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+
+import { ErrorNotice } from './ErrorNotice';
 
 interface FieldProps {
   label: string;
@@ -102,16 +105,27 @@ export function Checkbox({ label, hint, ...props }: ComponentProps<'input'> & { 
   );
 }
 
-/** Mensaje de error general de un formulario (errores sin campo asociado). */
-export function FormError({ message }: { message?: string | null }) {
-  if (!message) return null;
+/** Mensaje de error general de un formulario (errores sin campo asociado); en móvil, además, notificación. */
+export function FormError({ message, className = '' }: { message?: string | null; className?: string }) {
+  // `undefined` hasta el primer error. La notificación va dentro del diálogo (fuera quedaría
+  // inerte) y sigue montada sin mensaje para animar su salida.
+  const [dialog, setDialog] = useState<HTMLDialogElement | null>();
+  const notice = <ErrorNotice message={message} />;
   return (
-    <div
-      role="alert"
-      className="flex items-start gap-2 rounded-[var(--radius-field)] border-[1.5px] border-danger/50 bg-danger-soft px-3.5 py-3 text-[0.875rem] font-medium text-danger"
-    >
-      <CircleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-      {message}
-    </div>
+    <>
+      {message && (
+        <div
+          ref={(el) => {
+            if (el) setDialog(el.closest('dialog'));
+          }}
+          role="alert"
+          className={`flex items-start gap-2 rounded-[var(--radius-field)] border-[1.5px] border-danger/50 bg-danger-soft px-3.5 py-3 text-[0.875rem] font-medium text-danger ${className}`}
+        >
+          <CircleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          {message}
+        </div>
+      )}
+      {dialog !== undefined && (dialog ? createPortal(notice, dialog) : notice)}
+    </>
   );
 }
