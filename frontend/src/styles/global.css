@@ -251,6 +251,20 @@
     min-height: 44px;
     min-width: 44px;
   }
+  /* iOS amplía la página al tocar un campo con letra menor de 16 px. */
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+  /* Con el aspecto nativo, iOS da a fecha y hora un ancho propio que se sale del formulario. */
+  input:is([type='date'], [type='time']) {
+    appearance: none;
+    min-width: 0;
+    &::-webkit-date-and-time-value {
+      text-align: left;
+    }
+  }
 }
 
 /* Botones de las páginas estáticas (landing, acceso, 404): píldoras. */

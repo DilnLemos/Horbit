@@ -24,7 +24,15 @@ export default defineConfig({
     timezoneId: 'America/Bogota',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
+  projects: [
+    {
+      name: 'chromium',
+      testIgnore: 'iphone.spec.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+    // Motor de Safari. No pinta los campos nativos de iOS ni su zoom: eso se mira en un iPhone real.
+    { name: 'iphone', testMatch: 'iphone.spec.ts', use: devices['iPhone 16 Pro'] },
+  ],
   webServer: [
     {
       command: `uv run --directory ../backend uvicorn app.main:app --host 127.0.0.1 --port ${API_PORT}`,

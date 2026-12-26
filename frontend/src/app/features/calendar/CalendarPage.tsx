@@ -122,6 +122,19 @@ export default function CalendarPage() {
         />
       </div>
 
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.8125rem] text-ink-2">
+        <span className="inline-flex items-center gap-2" aria-hidden="true">
+          <span className="h-3 w-5 rounded-[4px] border-[1.5px] border-ink bg-[#6f7cff]" /> Trabajado
+        </span>
+        <span className="inline-flex items-center gap-2" aria-hidden="true">
+          <span className="h-3 w-5 rounded-[4px] border-[1.5px] border-dashed border-ink bg-[#e3e6ff]" /> Planificado
+        </span>
+        <span className="inline-flex items-center gap-2" aria-hidden="true">
+          <span className="h-3 w-5 rounded-[4px] border-[1.5px] border-ink bg-solar" /> En marcha
+        </span>
+        <span className="sm:ml-auto">Haz clic en un hueco de la rejilla para planificar a esa hora.</span>
+      </div>
+
       {calendar.isError ? (
         <ErrorState message={errorMessage(calendar.error)} onRetry={() => void calendar.refetch()} />
       ) : !calendar.data ? (
@@ -150,19 +163,6 @@ export default function CalendarPage() {
           onOpenDay={view === 'week' ? (d) => go('day', d) : undefined}
         />
       )}
-
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.8125rem] text-ink-2">
-        <span className="inline-flex items-center gap-2" aria-hidden="true">
-          <span className="h-3 w-5 rounded-[4px] border-[1.5px] border-ink bg-[#6f7cff]" /> Trabajado
-        </span>
-        <span className="inline-flex items-center gap-2" aria-hidden="true">
-          <span className="h-3 w-5 rounded-[4px] border-[1.5px] border-dashed border-ink bg-[#e3e6ff]" /> Planificado
-        </span>
-        <span className="inline-flex items-center gap-2" aria-hidden="true">
-          <span className="h-3 w-5 rounded-[4px] border-[1.5px] border-ink bg-solar" /> En marcha
-        </span>
-        <span className="sm:ml-auto">Haz clic en un hueco de la rejilla para planificar a esa hora.</span>
-      </div>
 
       {creating && <PlannedDialog defaults={creating} onClose={() => setCreating(null)} />}
       {currentPlanned && <PlannedDetail event={currentPlanned} onClose={() => setOpenPlanned(null)} />}

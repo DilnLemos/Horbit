@@ -91,7 +91,7 @@ export function ApprovalDialog({ report, onClose }: { report: Report; onClose: (
           value={mode}
           options={MODES}
           onChange={(next) => !busy && setMode(next)}
-          className="h-12! w-full! [&>button]:flex-1"
+          className="h-12! w-full! pointer-coarse:h-auto! [&>button]:flex-1"
         />
       </div>
       {/* El cambio de forma es un fundido; el alto no se anima. */}

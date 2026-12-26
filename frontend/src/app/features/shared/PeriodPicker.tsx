@@ -39,7 +39,10 @@ export function PeriodPicker({ from, to, onChange, className = '' }: Props) {
   }
 
   return (
-    <div className={`flex flex-wrap items-end gap-2 ${className}`}>
+    <div
+      // En móvil cabe junto a «Registrar horas»; con fechas propias usa el ancho que necesite.
+      className={`flex flex-wrap items-end gap-2 ${custom ? '' : 'max-sm:w-46 max-sm:grow'} ${className}`}
+    >
       <label className="relative flex min-w-0 flex-1 sm:flex-none">
         <span className="sr-only">Período</span>
         <CalendarDays
