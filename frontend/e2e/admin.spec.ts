@@ -134,3 +134,23 @@ test('un admin no puede actuar sobre sí mismo: las acciones quedan bloqueadas c
   await expect(page.getByTestId('admin-action-role')).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByTestId('admin-action-password_reset')).not.toHaveAttribute('aria-disabled', 'true');
 });
+
+test.describe('en pantalla táctil', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('la pastilla activa de la subnavegación queda dentro del borde', async ({ page }) => {
+    const admin = await registerUser(page.request, 'Ada Admin');
+    grantAdmin(admin.email);
+    for (const path of ['/app/admin', '/app/admin/users', '/app/admin/audit']) {
+      await page.goto(path);
+      const nav = page.getByRole('navigation', { name: 'Administración' });
+      const bar = (await nav.getByRole('list').boundingBox())!;
+      const active = (await nav.locator('[aria-current="page"]').boundingBox())!;
+      const above = active.y - bar.y;
+      const below = bar.y + bar.height - (active.y + active.height);
+      expect(active.height).toBeGreaterThanOrEqual(44);
+      expect(above).toBeGreaterThan(0);
+      expect(Math.abs(above - below)).toBeLessThan(1);
+    }
+  });
+});
