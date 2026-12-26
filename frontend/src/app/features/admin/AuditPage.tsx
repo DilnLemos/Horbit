@@ -9,13 +9,12 @@ import { useAdminUser, useAdminUsers, useAuditLog } from '../../api/admin';
 import { AUDIT_ACTIONS, type AuditAction, type AuditEntry } from '../../api/types';
 import { useDocumentTitle } from '../../lib/forms';
 import { Button } from '../../ui/Button';
-import { Skeleton } from '../../ui/misc';
+import { EmptyState, Skeleton } from '../../ui/misc';
 import { AdminError } from './AdminError';
 import { ACTION_LABELS, auditDetail, auditQuery, formatCount, PAGE_SIZE, pageCount, parseAuditParams } from './rules';
 import {
   ActionIcon,
   Actor,
-  AdminEmpty,
   AdminHeader,
   AdminSubnav,
   DateTime,
@@ -126,40 +125,38 @@ export default function AuditPage() {
       ) : !audit.data ? (
         <AuditSkeleton />
       ) : audit.data.items.length === 0 ? (
-        <div className="rounded-[var(--radius-card)] bg-surface md:rounded-[var(--radius-space)]">
-          {p.page > 1 && total > 0 ? (
-            <AdminEmpty
-              title="Esta página está vacía"
-              action={
-                <Button variant="primary" onClick={() => update({ page: null })}>
-                  Ir a la primera página
-                </Button>
-              }
-            >
-              La bitácora cambió o el enlace apunta más allá del final.
-            </AdminEmpty>
-          ) : filtered ? (
-            <AdminEmpty
-              title={
-                (p.action ? `Sin ${ACTION_PLURAL[p.action]}` : 'Sin acciones') + (p.target ? ' para esta cuenta' : '')
-              }
-              action={
-                <Button variant="primary" onClick={clear}>
-                  Quitar filtros
-                </Button>
-              }
-            >
-              {p.target && targetEmail
-                ? `Nada de esto sobre ${targetEmail} todavía. Quita los filtros para ver todo el registro.`
-                : 'Ninguna acción coincide con los filtros. Quítalos para ver todo el registro.'}
-            </AdminEmpty>
-          ) : (
-            <AdminEmpty title="Aún no hay acciones">
-              Cada suspensión, reactivación, cierre de sesiones, enlace de contraseña o cambio de rol quedará aquí con
-              su autor.
-            </AdminEmpty>
-          )}
-        </div>
+        p.page > 1 && total > 0 ? (
+          <EmptyState
+            title="Esta página está vacía"
+            action={
+              <Button variant="primary" onClick={() => update({ page: null })}>
+                Ir a la primera página
+              </Button>
+            }
+          >
+            La bitácora cambió o el enlace apunta más allá del final.
+          </EmptyState>
+        ) : filtered ? (
+          <EmptyState
+            title={
+              (p.action ? `Sin ${ACTION_PLURAL[p.action]}` : 'Sin acciones') + (p.target ? ' para esta cuenta' : '')
+            }
+            action={
+              <Button variant="primary" onClick={clear}>
+                Quitar filtros
+              </Button>
+            }
+          >
+            {p.target && targetEmail
+              ? `Nada de esto sobre ${targetEmail} todavía. Quita los filtros para ver todo el registro.`
+              : 'Ninguna acción coincide con los filtros. Quítalos para ver todo el registro.'}
+          </EmptyState>
+        ) : (
+          <EmptyState title="Aún no hay acciones">
+            Cada suspensión, reactivación, cierre de sesiones, enlace de contraseña o cambio de rol quedará aquí con su
+            autor.
+          </EmptyState>
+        )
       ) : (
         <>
           <AuditTable entries={audit.data.items} />

@@ -14,6 +14,20 @@ import {
 
 /** Reglas WCAG 2.2 A/AA. Cada pantalla se revisa con datos reales, no vacía. */
 async function audit(page: Page) {
+  // A mitad de un fundido, axe mide un contraste que nadie llega a ver.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.playState === 'running' &&
+            a.timeline instanceof DocumentTimeline &&
+            a.effect?.getComputedTiming().endTime !== Infinity,
+        )
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -78,6 +92,40 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
         await audit(page);
       });
     }
+
+    // AC-PDF-10: los dos diálogos de PDF de Reportes.
+    for (const [button, name] of [
+      ['Enviar a aprobación', 'Enviar a aprobación'],
+      ['Exportar cuenta de cobro PDF', 'Exportar cuenta de cobro'],
+    ] as const) {
+      await test.step(`diálogo «${name}»`, async () => {
+        await page.goto(`/app/reports?company=${company.id}&from=2026-11-01&to=2026-11-30`);
+        await page.getByRole('button', { name: button }).click();
+        await expect(page.getByRole('dialog', { name })).toBeVisible();
+        await audit(page);
+      });
+    }
+
+    // AC-REP-13: el enlace temporal en el diálogo y la página pública que abre.
+    await test.step('enlace temporal y /reporte', async () => {
+      await page.goto(`/app/reports?company=${company.id}&from=2026-11-01&to=2026-11-30`);
+      await page.getByRole('button', { name: 'Enviar a aprobación' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Enviar a aprobación' });
+      await dialog.getByRole('button', { name: 'Enlace temporal' }).click();
+      await audit(page);
+      await dialog.getByRole('button', { name: 'Crear enlace' }).click();
+      const url = await dialog.getByRole('textbox', { name: 'Enlace', exact: true }).inputValue();
+      await expect(dialog.getByRole('button', { name: /^Revocar/ })).toBeVisible();
+      await audit(page);
+
+      await page.goto(`/reporte#${url.split('#')[1]}`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Reporte de horas' })).toBeVisible();
+      await expect(page.getByText('Detalle de registros')).toBeVisible();
+      await audit(page);
+      await page.goto('/reporte');
+      await expect(page.getByRole('heading', { level: 1, name: 'Este enlace no está disponible' })).toBeVisible();
+      await audit(page);
+    });
 
     await test.step('diálogo de nueva actividad', async () => {
       await page.goto('/app/activities?new=1');

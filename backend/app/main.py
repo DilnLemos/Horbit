@@ -20,6 +20,7 @@ from app.modules.companies.router import router as companies_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.planning.router import router as planning_router
 from app.modules.reminders.scheduler import ReminderScheduler
+from app.modules.reports.router import public_router as shared_reports_router
 from app.modules.reports.router import router as reports_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.time_entries.router import router as time_entries_router
@@ -114,6 +115,7 @@ def create_app() -> FastAPI:
         planning_router,
         dashboard_router,
         reports_router,
+        shared_reports_router,
         admin_router,
     ):
         api.include_router(router)

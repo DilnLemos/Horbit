@@ -1,0 +1,12 @@
+---
+import SharedReportPage, { SharedReportLoading } from '../components/report/SharedReportPage';
+import Base from '../layouts/Base.astro';
+
+// Página pública de un enlace temporal: título genérico, fuera de buscadores y del sitemap.
+---
+
+<Base title="Reporte de horas · Horbit" description="Reporte de horas compartido con Horbit, solo de lectura." noindex>
+  <SharedReportPage client:only="react">
+    <SharedReportLoading slot="fallback" />
+  </SharedReportPage>
+</Base>

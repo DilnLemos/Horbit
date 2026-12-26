@@ -7,6 +7,7 @@ import {
   formatMoney,
   formatTime,
   formatTimer,
+  formatTimeZone,
   plural,
 } from './format';
 
@@ -65,6 +66,14 @@ describe('fechas y horas', () => {
     const instant = '2026-03-05T19:05:00Z';
     expect(formatTime(instant, 'America/Bogota', '24h')).toBe('14:05');
     expect(formatTime(instant, 'America/Bogota', '12h')).toMatch(/^2:05 p\.\s?m\.$/);
+  });
+});
+
+describe('formatTimeZone', () => {
+  // AC-REP-13 (F1-21): quien abre el enlace ve las horas en la zona de la persona, con su nombre.
+  it('nombra la zona en español, sin depender de la época del año', () => {
+    expect(formatTimeZone('America/Bogota')).toBe('hora estándar de Colombia');
+    expect(formatTimeZone('America/New_York')).toBe('hora oriental');
   });
 });
 

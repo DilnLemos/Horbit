@@ -6,6 +6,7 @@ import { api, ApiError, apiFile, endSession } from './client';
 import type {
   CalendarData,
   Company,
+  CreatedShare,
   Currency,
   Dashboard,
   Money,
@@ -13,6 +14,7 @@ import type {
   Preferences,
   Quote,
   Report,
+  ShareItem,
   Task,
   TaskStatus,
   TimeEntry,
@@ -31,6 +33,7 @@ export const keys = {
   calendar: (from: string, to: string) => ['calendar', from, to] as const,
   dashboard: (from?: string, to?: string) => ['dashboard', from ?? '', to ?? ''] as const,
   report: (companyId: string, from: string, to: string) => ['report', companyId, from, to] as const,
+  shares: (companyId: string) => ['shares', companyId] as const,
 };
 
 /** Todo lo que deriva del tiempo registrado se vuelve a pedir tras cualquier cambio de trabajo. */
@@ -450,5 +453,41 @@ export function useReport(companyId: string | null, from: string, to: string) {
     queryFn: () => api<Report>('/reports', { query: { company_id: companyId, from, to } }),
     enabled: !!companyId && !!from && !!to,
     placeholderData: keepPreviousData,
+  });
+}
+
+// ---------- Enlaces temporales ----------
+export function useShares(companyId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.shares(companyId),
+    queryFn: () => api<{ items: ShareItem[] }>('/reports/shares', { query: { company_id: companyId } }),
+    select: (data) => data.items,
+    enabled,
+  });
+}
+
+export function useCreateShare(companyId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { from: string; to: string; expires_in_minutes: number }) =>
+      api<CreatedShare>('/reports/shares', { method: 'POST', body: { company_id: companyId, ...input } }),
+    // También si falla: la respuesta puede perderse con el enlace ya guardado.
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.shares(companyId) }),
+  });
+}
+
+/** `onRevoked` va en las opciones: la fila se desmonta al salir de la lista y aun así debe correr. */
+export function useRevokeShare(companyId: string, onRevoked: (id: string) => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/reports/shares/${id}`, { method: 'DELETE' }),
+    onSuccess: (_, id) => {
+      qc.setQueryData<{ items: ShareItem[] }>(keys.shares(companyId), (data) =>
+        data ? { items: data.items.filter((s) => s.id !== id) } : data,
+      );
+      onRevoked(id);
+    },
+    // También si falla: un 404 es un enlace que ya no está y la fila debe irse.
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.shares(companyId) }),
   });
 }

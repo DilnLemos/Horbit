@@ -109,6 +109,19 @@ export function grantAdmin(email: string): void {
   });
 }
 
+/** Texto de un PDF descargado, extraído con `pypdf` (dependencia de desarrollo del backend). */
+export function pdfText(file: string): string {
+  const script = [
+    'import sys',
+    'from pypdf import PdfReader',
+    'print("\\n".join(page.extract_text() for page in PdfReader(sys.argv[1]).pages))',
+  ].join('\n');
+  return execFileSync('uv', ['run', '--directory', '../backend', 'python', '-c', script, file], {
+    cwd: frontendDir,
+    stdio: 'pipe',
+  }).toString();
+}
+
 /**
  * Emite un enlace de verificación del correo con el servicio del backend (`uv run python -c`), la
  * misma vía que `grantAdmin`: el E2E no lee el correo (el contenido lo cubre pytest). Invalida los

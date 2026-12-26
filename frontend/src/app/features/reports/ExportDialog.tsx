@@ -1,32 +1,15 @@
-import { CircleAlert, Download, RotateCcw } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
-import { useState, type SubmitEvent, type ReactNode } from 'react';
+import { useState, type SubmitEvent } from 'react';
 
-import { apiFile, errorMessage } from '../../api/client';
 import type { Report } from '../../api/types';
 import { saveBlob } from '../../lib/download';
 import { formatDate, formatDuration, formatMoney, plural } from '../../lib/format';
-import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Field, Input } from '../../ui/Field';
 import { Figure, OrbitGlyph, Planet } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
-
-/**
- * Nombre que pondrá el servidor (mismo algoritmo que `pdf_filename` del backend). Solo se
- * muestra: al guardar se usa el de la cabecera `Content-Disposition`.
- */
-function expectedFilename(report: Report): string {
-  const slug =
-    report.company.name
-      .normalize('NFKD')
-      .replace(/[^\x00-\x7f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 40) || 'empresa';
-  return `horbit-cuenta-de-cobro-${slug}-${report.period.from}_${report.period.to}.pdf`;
-}
+import { PdfError, PdfFooter, Row, SignaturesField } from './parts';
+import { expectedFilename, fetchReportPdf } from './reportPdf';
 
 const NUMBER_ERROR = 'Escribe el número de reporte, de 1 a 9999.';
 
@@ -41,18 +24,16 @@ function parseReportNumber(text: string): number | null {
 /** Exportar la cuenta de cobro: vista previa → generando → descargada (o error con reintento). */
 export function ExportDialog({ report, onClose }: { report: Report; onClose: () => void }) {
   const toast = useToast();
-  const filename = expectedFilename(report);
+  const filename = expectedFilename(report, 'billing');
   const period = `${formatDate(report.period.from)} – ${formatDate(report.period.to)}`;
   const [numberText, setNumberText] = useState('');
   const [numberError, setNumberError] = useState<string | null>(null);
   const reportNumber = parseReportNumber(numberText);
+  const [signatures, setSignatures] = useState(false);
   const download = useMutation({
-    mutationFn: (number: number) =>
-      apiFile('/reports/pdf', {
-        query: { company_id: report.company.id, from: report.period.from, to: report.period.to, number },
-      }),
+    mutationFn: (number: number) => fetchReportPdf(report, { kind: 'billing', signatures, number }),
     onSuccess: ({ blob, filename: served }) => {
-      saveBlob(blob, served ?? filename);
+      saveBlob(blob, served);
       toast(`Cuenta de cobro descargada: ${report.company.name}, ${period}.`);
       onClose();
     },
@@ -75,29 +56,8 @@ export function ExportDialog({ report, onClose }: { report: Report; onClose: () 
       onClose={() => !generating && onClose()}
       title="Exportar cuenta de cobro"
       size="lg"
-      aside={<Preview report={report} period={period} reportNumber={reportNumber} />}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={generating}>
-            Cancelar
-          </Button>
-          <Button
-            variant="primary"
-            loading={generating}
-            type="submit"
-            form="export-form"
-            icon={
-              download.isError ? (
-                <RotateCcw className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Download className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-              )
-            }
-          >
-            {generating ? 'Generando PDF…' : download.isError ? 'Reintentar' : 'Descargar PDF'}
-          </Button>
-        </>
-      }
+      aside={<Preview report={report} period={period} reportNumber={reportNumber} signatures={signatures} />}
+      footer={<PdfFooter form="export-form" generating={generating} failed={download.isError} onClose={onClose} />}
     >
       <form id="export-form" onSubmit={submit} noValidate className="mb-5">
         <Field
@@ -123,6 +83,9 @@ export function ExportDialog({ report, onClose }: { report: Report; onClose: () 
           )}
         </Field>
       </form>
+      <div className="mb-3">
+        <SignaturesField checked={signatures} disabled={generating} onChange={setSignatures} />
+      </div>
       <dl className="divide-y divide-line border-b border-line text-[0.9375rem]">
         <Row label="Empresa">
           <span className="inline-flex items-center gap-2.5 text-[1rem]">
@@ -146,36 +109,28 @@ export function ExportDialog({ report, onClose }: { report: Report; onClose: () 
           <span className="text-[0.8125rem] break-all text-ink-2">{filename}</span>
         </Row>
       </dl>
-      <div aria-live="polite">
-        {download.isError && (
-          <div className="mt-5 flex gap-3 rounded-[16px] border-[1.5px] border-danger bg-danger-soft px-4 py-3.5 text-[0.875rem]">
-            <CircleAlert className="mt-px size-[18px] shrink-0 text-danger" strokeWidth={1.75} aria-hidden="true" />
-            <div>
-              <p className="font-semibold text-danger">No se pudo generar el PDF</p>
-              <p className="mt-0.5 text-ink">{errorMessage(download.error)} Tus datos no cambiaron.</p>
-            </div>
-          </div>
-        )}
-      </div>
+      <PdfError error={download.error} />
     </Dialog>
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-4 py-3.5 sm:grid-cols-[7.5rem_minmax(0,1fr)]">
-      <dt className="text-[0.875rem] text-ink-2">{label}</dt>
-      <dd className="min-w-0">{children}</dd>
-    </div>
-  );
-}
-
-const PREVIEW_ROWS = 14;
+const PREVIEW_ROWS = 10;
+const PREVIEW_COLS = 'grid grid-cols-[1fr_13%_14%_16%_18%] items-center gap-x-1 px-1 py-[3px]';
 
 /** Miniatura de la cuenta de cobro con los datos del reporte; el PDF real lo genera el servidor. */
-function Preview({ report, period, reportNumber }: { report: Report; period: string; reportNumber: number | null }) {
-  const rows = report.entries.slice(0, PREVIEW_ROWS);
-  const longest = Math.max(1, ...rows.map((e) => e.task_title.length));
+function Preview({
+  report,
+  period,
+  reportNumber,
+  signatures,
+}: {
+  report: Report;
+  period: string;
+  reportNumber: number | null;
+  signatures: boolean;
+}) {
+  const rows = report.tasks.slice(0, PREVIEW_ROWS);
+  const longest = Math.max(1, ...rows.map((t) => t.title.length));
   return (
     <figure className="m-0 flex h-full flex-col items-center gap-4 px-10 pt-7 pb-6">
       <div
@@ -209,39 +164,50 @@ function Preview({ report, period, reportNumber }: { report: Report; period: str
             <p>{formatDate(report.period.to)}</p>
           </div>
         </div>
-        <p className="mt-2.5 text-[6px] font-bold">Detalle de actividades</p>
-        <div className="mt-1.5 grid grid-cols-[6%_18%_1fr_14%_16%] gap-x-1 rounded-[2px] bg-[#ffe6da] px-1 py-[3px] text-[4.5px] font-bold">
-          <span>#</span>
-          <span>Fecha</span>
+        <p className="mt-2.5 text-[6px] font-bold">Resumen por actividad</p>
+        <div className={`mt-1.5 rounded-[2px] bg-[#ffe6da] text-[4.5px] font-bold ${PREVIEW_COLS}`}>
           <span>Actividad</span>
+          <span>Registros</span>
           <span>Duración</span>
+          <span>Tarifa(s)/h</span>
           <span>Importe</span>
         </div>
-        {rows.map((e, i) => (
-          <div
-            key={e.id}
-            className={`grid grid-cols-[6%_18%_1fr_14%_16%] items-center gap-x-1 px-1 py-[3px] ${i % 2 ? 'bg-[#f1f2f6]' : ''}`}
-          >
-            <span className="h-[2px] w-1 rounded-full bg-[#b4b5c2]" />
-            <span className="h-[2px] w-4/5 rounded-full bg-[#d0d3dc]" />
+        {rows.map((t, i) => (
+          <div key={t.task_id} className={`${PREVIEW_COLS} ${i % 2 ? 'bg-[#f1f2f6]' : ''}`}>
             <span
               className="h-[2px] rounded-full bg-[#d0d3dc]"
-              style={{ width: `${35 + (e.task_title.length / longest) * 60}%` }}
+              style={{ width: `${35 + (t.title.length / longest) * 60}%` }}
             />
+            <span className="h-[2px] w-1/3 rounded-full bg-[#b4b5c2]" />
             <span className="h-[2px] w-3/4 rounded-full bg-[#d0d3dc]" />
+            <span className="h-[2px] w-4/5 rounded-full bg-[#d0d3dc]" />
             <span className="h-[2px] w-4/5 rounded-full bg-[#d0d3dc]" />
           </div>
         ))}
-        {report.entries.length > PREVIEW_ROWS && (
+        {report.tasks.length > PREVIEW_ROWS && (
           <p className="mt-1 px-1 text-[4.5px] text-[#636574]">
-            + {report.entries.length - PREVIEW_ROWS} registros más
+            + {report.tasks.length - PREVIEW_ROWS} actividades más
           </p>
         )}
         <div className="mt-2.5 flex items-center justify-between px-1 text-[5.5px] font-bold tnum">
           <span>Total · {formatDuration(report.totals.duration_seconds)}</span>
           <span>{formatMoney(report.totals.amount, report.currency)}</span>
         </div>
-        <p className="mt-auto flex justify-between gap-2 text-[4px] text-[#80818f]">
+        {signatures && (
+          <div className="mt-5 grid grid-cols-2 gap-5 px-1 text-[5px]">
+            {['Prestador', 'Aprobado por'].map((role) => (
+              <div key={role}>
+                <p className="font-bold text-[#c23e0d] uppercase">{role}</p>
+                {['Firma', 'Nombre', 'Fecha'].map((line) => (
+                  <p key={line} className="mt-3 border-t border-[#0d0d12] pt-0.5 text-[#636574]">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="mt-auto flex justify-between gap-2 text-[4px] text-[#636574]">
           <span>
             Soporte de actividades del {period}. No es una factura electrónica ni un documento tributario oficial.
           </span>

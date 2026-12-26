@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300" viewBox="0 0 520 300" fill="none">
+  <!-- Orden de pintado: arco de atrás, planeta, arco de delante. Así la órbita rodea al planeta. -->
+  <path d="M72 37l5 10 10 5-10 5-5 10-5-10-10-5 10-5zM452 246.75l3.75 7.5 7.5 3.75-7.5 3.75-3.75 7.5-3.75-7.5-7.5-3.75 7.5-3.75z" fill="#0D0D12"/>
+  <path d="M19.4 210A248 72 -14 0 1 500.6 90" stroke="#636574" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="9 9"/>
+  <circle cx="260" cy="150" r="130" fill="#E5E7ED" stroke="#0D0D12" stroke-width="3"/>
+  <path d="M364 72C382.1 96.29 391.15 126.14 389.58 156.4 388.01 186.65 375.93 215.4 355.41 237.7 334.9 259.99 307.25 274.42 277.23 278.49 247.21 282.56 216.71 276.02 191 260 216.14 264.89 242.12 263.26 266.46 255.27 290.79 247.27 312.68 233.18 330.02 214.33 347.37 195.48 359.6 172.51 365.54 147.59 371.49 122.67 370.96 96.65 364 72Z" fill="#0D0D12" fill-opacity=".12"/>
+  <ellipse cx="28" cy="17" rx="28" ry="17" transform="matrix(.788 -.616 .616 .788 167.47 101.84)" fill="#fff"/>
+  <path d="M500.6 90A248 72 -14 0 1 19.4 210" stroke="#0D0D12" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="388.3" cy="183.5" r="17" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
+</svg>

@@ -20,6 +20,7 @@ from app.modules.dashboard.schemas import DatePeriod
 from app.modules.reports.schemas import (
     Professional,
     ReportEntry,
+    ReportKind,
     ReportOut,
     ReportTask,
     ReportTotals,
@@ -111,11 +112,11 @@ def build_report(
     )
 
 
-def pdf_filename(report: ReportOut) -> str:
+def pdf_filename(report: ReportOut, kind: ReportKind = "billing") -> str:
     normalized = unicodedata.normalize("NFKD", report.company.name)
     slug = re.sub(r"[^a-z0-9]+", "-", normalized.encode("ascii", "ignore").decode().lower())
     slug = slug.strip("-")[:40] or "empresa"
+    name = "reporte-de-horas" if kind == "hours" else "cuenta-de-cobro"
     return (
-        f"horbit-cuenta-de-cobro-{slug}-"
-        f"{report.period.from_.isoformat()}_{report.period.to.isoformat()}.pdf"
+        f"horbit-{name}-{slug}-{report.period.from_.isoformat()}_{report.period.to.isoformat()}.pdf"
     )

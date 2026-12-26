@@ -15,7 +15,7 @@ import { localDate } from '../../lib/zoned';
 import { usePrefs, useUser } from '../../session';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Field';
-import { Skeleton } from '../../ui/misc';
+import { EmptyState, Skeleton } from '../../ui/misc';
 import { AdminError } from './AdminError';
 import {
   formatCount,
@@ -30,17 +30,7 @@ import {
   usersQuery,
 } from './rules';
 import { UserDetail } from './UserDetail';
-import {
-  AdminEmpty,
-  AdminHeader,
-  AdminSubnav,
-  FilterChip,
-  Pagination,
-  PillSelect,
-  RoleBadge,
-  StatusBadge,
-  YouBadge,
-} from './ui';
+import { AdminHeader, AdminSubnav, FilterChip, Pagination, PillSelect, RoleBadge, StatusBadge, YouBadge } from './ui';
 
 type Patch = Record<string, string | null>;
 
@@ -191,39 +181,37 @@ function UsersList() {
       ) : !users.data ? (
         <UsersSkeleton />
       ) : users.data.items.length === 0 ? (
-        <div className="rounded-[var(--radius-card)] bg-surface md:rounded-[var(--radius-space)]">
-          {p.page > 1 && total > 0 ? (
-            <AdminEmpty
-              title="Esta página está vacía"
-              action={
-                <Button variant="primary" onClick={() => update({ page: null })}>
-                  Ir a la primera página
-                </Button>
-              }
-            >
-              La lista cambió o el enlace apunta más allá del final.
-            </AdminEmpty>
-          ) : filtered ? (
-            <AdminEmpty
-              title={p.q ? `Nadie coincide con «${p.q}»` : 'Ninguna cuenta coincide'}
-              action={
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    setQuery('');
-                    update({ q: null, status: null, role: null });
-                  }}
-                >
-                  Quitar filtros
-                </Button>
-              }
-            >
-              {emptyText(p.status, !!p.q)}
-            </AdminEmpty>
-          ) : (
-            <AdminEmpty title="Aún no hay cuentas">Cuando alguien se registre en Horbit aparecerá aquí.</AdminEmpty>
-          )}
-        </div>
+        p.page > 1 && total > 0 ? (
+          <EmptyState
+            title="Esta página está vacía"
+            action={
+              <Button variant="primary" onClick={() => update({ page: null })}>
+                Ir a la primera página
+              </Button>
+            }
+          >
+            La lista cambió o el enlace apunta más allá del final.
+          </EmptyState>
+        ) : filtered ? (
+          <EmptyState
+            title={p.q ? `Nadie coincide con «${p.q}»` : 'Ninguna cuenta coincide'}
+            action={
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setQuery('');
+                  update({ q: null, status: null, role: null });
+                }}
+              >
+                Quitar filtros
+              </Button>
+            }
+          >
+            {emptyText(p.status, !!p.q)}
+          </EmptyState>
+        ) : (
+          <EmptyState title="Aún no hay cuentas">Cuando alguien se registre en Horbit aparecerá aquí.</EmptyState>
+        )
       ) : (
         <>
           <UsersTable

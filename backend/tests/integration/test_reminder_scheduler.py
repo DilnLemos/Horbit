@@ -265,6 +265,37 @@ def test_changes_that_affect_reminders_wake_the_thread(  # AC-TIME-13, AC-TIME-1
     assert wake.sets == before  # al parar se quitan los eventos
 
 
+def test_expired_share_is_deleted_without_any_request(  # Retención del enlace (reports.spec.md)
+    user_client: TestClient,
+    clock_at: dict[str, datetime],
+    make_scheduler: Callable[[FakeWake], Any],
+) -> None:
+    company = create_company(user_client)
+    wake = FakeWake()
+    make_scheduler(wake)
+    before = wake.sets
+    share = {"company_id": company["id"], "from": "2026-03-01", "to": "2026-03-31"}
+    res = user_client.post(f"{API}/reports/shares", json={**share, "expires_in_minutes": 30})
+    assert res.status_code == 201, res.text
+    assert wake.sets > before  # crear despierta el hilo para que anote el vencimiento
+
+    stored: list[tuple[datetime, int]] = []
+
+    def advance(seconds: float) -> None:
+        with engine.connect() as conn:
+            count = conn.execute(text("SELECT count(*) FROM report_shares")).scalar_one()
+        stored.append((clock_at["now"], count))
+        advancing(clock_at)(seconds)
+
+    wake.advance = advance
+    wake.set()
+    assert wake.idle.wait(5)
+    assert stored[-1] == (T0 + timedelta(minutes=10), 1)  # sigue hasta vencer
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM report_shares")).scalar_one() == 0
+    assert clock_at["now"] == T0 + timedelta(minutes=30)
+
+
 def test_app_lifespan_starts_and_stops_the_thread(  # AC-TIME-13
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

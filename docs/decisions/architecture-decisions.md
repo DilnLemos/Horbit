@@ -165,7 +165,23 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 **Contexto.** F1-05 envía correos a una hora (cronómetro encendido y bloques sin registrar). El despliegue gratuito no tiene jobs ni cron propio (presupuesto 0), Neon cobra cómputo por cada consulta que la despierta, Render puede reiniciar el servicio en cualquier momento y durante un despliegue conviven dos instancias. Unidad: F1-05.
 **Decisión.**
 - **Disparador dentro del backend:** un hilo que arranca y para con `lifespan` (`modules/reminders/`) y duerme hasta el próximo vencimiento. Se descartan el sondeo (mantiene Neon despierta), un cron externo (otro servicio) y una tarea asyncio (BD y SMTP son síncronos y bloquearían el event loop).
-- **Enterarse de los cambios:** eventos de `SessionLocal` (`after_flush`, `after_commit`); si cambió un `TimeEntry` o un `User`, despiertan el hilo, sin llamadas desde cada servicio.
+- **Enterarse de los cambios:** eventos de `SessionLocal` (`after_flush`, `after_commit`); si cambió un `TimeEntry`, un `User` o un `ReportShare` (ADR-018), despiertan el hilo, sin llamadas desde cada servicio.
 - **A lo sumo una vez:** se bloquea la fila (`FOR UPDATE`), se relee el estado, se marca, se hace `commit` y después se envía. La memoria solo decide cuándo mirar; la BD decide si se envía.
 - **Solape de instancias:** cada arranque repite la consulta una vez a los 10 minutos para recoger lo que atendió la instancia vieja. Se descarta `LISTEN/NOTIFY`: la conexión de escucha mantendría Neon despierta.
 **Consecuencias.** Sin servicios ni variables nuevas, y sin consultas cuando no hay nada por vencer. Un fallo tras el `commit` (SMTP caído, proceso reiniciado) pierde ese correo: se prefiere a duplicarlo. Un cambio hecho por la otra instancia puede salir con hasta 10 minutos de retraso. El hilo solo corre mientras el servicio está despierto: en Render free depende del monitor cada 5 minutos (`deployment.md`), y lo vencido con el servicio dormido sale al arrancar. Con el correo diario activado hay un despertar al día por cada hora distinta elegida. Un escritor que no pase por el ORM no despierta el hilo. La migración `0006` es aditiva. Afecta a: `api-contracts.md`, `database-design.md` y `deployment.md`, ya actualizados; `system-architecture.md` (tabla de módulos) aún no nombra `reminders`.
+
+---
+
+## ADR-018 — Enlace temporal: copia fija y token en el fragmento
+
+**Contexto.** La empresa debe poder revisar las horas antes de la cuenta de cobro sin tener cuenta en Horbit (F1-21). El enlace expone tarifas e importes a quien lo tenga, los registros pueden cambiar mientras se revisan, y el despliegue gratuito no tiene tareas programadas propias. Sigue el criterio de tokens de ADR-010 y ADR-016. Unidad: F1-21.
+**Decisión.**
+- **Copia fija** en `report_shares.snapshot` (JSONB) con un esquema público propio, que declara cada campo. Un solo cálculo (`build_report`) y el frontend no calcula dinero.
+- **Token de 256 bits en el fragmento** (`/reporte#<token>`): no viaja en la ruta ni en la consulta, y en la base solo queda `sha256`. La API lo recibe en el cuerpo.
+- **Vencimiento cerrado** (30 min, 1 h, 12 h o 24 h) y revocación que borra la fila.
+- **404 único** `share_unavailable`: no revela si el enlace existió.
+- **Borrado automático al vencer,** con el hilo de ADR-017: también espera el próximo vencimiento de un enlace. 10 creaciones por cuenta cada 24 horas y ningún límite al abrir.
+- **Sin copia de seguridad** de los datos de `report_shares`.
+
+**Alternativas descartadas.** Guardar ids y recalcular, o reutilizar `ReportOut`: la copia cambiaría o expondría documento y correos. Token en la ruta o en la consulta: quedaría en registros del servidor y en Sentry. Guardar el token en claro: quien leyera la base podría abrir los enlaces. Un error distinto para «vencido»: confirma que existió. Borrar los vencidos al crear otro enlace: las copias de quien deja de usar Horbit se quedarían guardadas. Respaldar las copias: una revocada seguiría 30 días en el respaldo.
+**Consecuencias.** Un enlace no se puede volver a copiar: se crea otro, y también si cambian las horas. Todo campo nuevo de la copia lleva valor por defecto, porque puede haber copias guardadas de hasta 24 h. Si el servicio está detenido cuando vence un enlace, la copia se borra al arrancar; mientras tanto no se abre. Cada cuenta crea como máximo 10 enlaces cada 24 horas; como ninguno dura más, tampoco puede tener más de 10 vigentes. Restaurar una copia de seguridad deja sin efecto los enlaces. Horbit no registra la aprobación. La migración `0007` es aditiva. Afecta a: `api-contracts.md`, `database-design.md`, `security-architecture.md` y `deployment.md`, ya actualizados; `system-architecture.md` no se revisó.

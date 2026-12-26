@@ -243,9 +243,13 @@ function CompanyDetail({ id, onClose }: { id: string; onClose: () => void }) {
               <div className="pointer-events-none absolute top-6 right-5 size-36" aria-hidden="true">
                 <svg className="absolute inset-0 size-full" viewBox="0 0 144 144" fill="none">
                   <ellipse cx="72" cy="66" rx="70" ry="22" transform="rotate(-24 72 66)" stroke="#80818F" />
-                  <circle cx="133" cy="40" r="5" fill="#F5F5F7" />
                 </svg>
                 <Planet color={c.color} className="absolute top-[36px] left-[36px] size-[64px]" edge="transparent" />
+                {/* La mitad de delante va sobre el planeta: la órbita lo rodea. */}
+                <svg className="absolute inset-0 size-full" viewBox="0 0 144 144" fill="none">
+                  <path d="M142 66A70 22 0 0 1 2 66" transform="rotate(-24 72 66)" stroke="#F5F5F7" />
+                  <circle cx="133" cy="40" r="5" fill="#F5F5F7" />
+                </svg>
               </div>
             )}
             <h2 id={titleId} className="display relative mt-10 max-w-[70%] text-[2.75rem] break-words">

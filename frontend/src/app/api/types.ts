@@ -250,3 +250,31 @@ export interface Page<T> {
   page: number;
   page_size: number;
 }
+
+// ---------- Enlace temporal ----------
+export interface ShareItem {
+  id: string;
+  period: { from: string; to: string };
+  created_at: string;
+  expires_at: string;
+}
+
+/** La `url` lleva el token y solo llega al crear. */
+export interface CreatedShare extends ShareItem {
+  url: string;
+}
+
+/** Copia pública: solo lo que ve quien abre el enlace. */
+export interface SharedReport {
+  professional_name: string;
+  company_name: string;
+  period: { from: string; to: string };
+  currency: Currency;
+  timezone: string;
+  time_format: TimeFormat;
+  generated_at: string;
+  expires_at: string;
+  entries: Omit<Report['entries'][number], 'id' | 'task_id'>[];
+  tasks: Omit<Report['tasks'][number], 'task_id' | 'status'>[];
+  totals: Report['totals'];
+}

@@ -193,7 +193,7 @@ export function TaskDialog({
           label="Descripción (opcional)"
           error={e.description?.message}
           className="sm:col-span-2"
-          hint="Aparece en la cuenta de cobro."
+          hint="Aparece en el reporte de horas."
         >
           {(a) => <Textarea {...a} rows={3} {...register('description')} />}
         </Field>

@@ -27,7 +27,7 @@ import { useDocumentTitle } from '../../lib/forms';
 import { localDate, todayIn } from '../../lib/zoned';
 import { usePrefs, useUser } from '../../session';
 import { Button, ButtonLink } from '../../ui/Button';
-import { Skeleton } from '../../ui/misc';
+import { EmptyState, Skeleton } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
 import { ActionDialog, type DialogAction } from './ActionDialogs';
 import { AdminError } from './AdminError';
@@ -41,7 +41,7 @@ import {
   type AccountAction,
   type ActionKey,
 } from './rules';
-import { AdminEmpty, DateTime, HistoryEntry, RoleBadge, StatusBadge, YouBadge } from './ui';
+import { DateTime, HistoryEntry, RoleBadge, StatusBadge, YouBadge } from './ui';
 
 const card = 'min-w-0 rounded-[var(--radius-card)] bg-surface p-5 md:rounded-[var(--radius-space)] md:p-6';
 const cardTitle = 'text-[1.0625rem] font-semibold tracking-[-0.005em]';
@@ -84,19 +84,17 @@ export function UserDetail({ id }: { id: string }) {
       <div className="flex flex-col gap-6">
         {backLink}
         {missing ? (
-          <div className="rounded-[var(--radius-space)] bg-surface">
-            <AdminEmpty
-              as="h1"
-              title="Esta cuenta no existe"
-              action={
-                <ButtonLink to={back} variant="primary">
-                  Volver a Usuarios
-                </ButtonLink>
-              }
-            >
-              Puede que la persona haya eliminado su cuenta o que el enlace esté incompleto.
-            </AdminEmpty>
-          </div>
+          <EmptyState
+            as="h1"
+            title="Esta cuenta no existe"
+            action={
+              <ButtonLink to={back} variant="primary">
+                Volver a Usuarios
+              </ButtonLink>
+            }
+          >
+            Puede que la persona haya eliminado su cuenta o que el enlace esté incompleto.
+          </EmptyState>
         ) : (
           <AdminError error={user.error} onRetry={() => void user.refetch()} />
         )}

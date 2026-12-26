@@ -59,8 +59,9 @@ jobs:
           trap 'rm -rf "$WORK"' EXIT
 
           # La cadena de conexión viaja por entorno (no aparece en la línea de comandos).
+          # Sin las copias de los enlaces temporales: una revocada no debe seguir 30 días en el respaldo.
           docker run --rm --user "$(id -u):$(id -g)" -e NEON_BACKUP_URL -v "$WORK:/work" "$PG_IMAGE" \
-            sh -c 'pg_dump --dbname="$NEON_BACKUP_URL" --format=custom --no-owner --no-acl --file=/work/horbit.dump'
+            sh -c 'pg_dump --dbname="$NEON_BACKUP_URL" --format=custom --no-owner --no-acl --exclude-table-data=report_shares --file=/work/horbit.dump'
 
           # Integridad: el volcado debe ser legible y contener la tabla de versiones de Alembic.
           docker run --rm --user "$(id -u):$(id -g)" -v "$WORK:/work" "$PG_IMAGE" \
