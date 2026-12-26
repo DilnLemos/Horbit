@@ -22,6 +22,30 @@ test('AC-REP-07: generar el reporte del mes desde la UI y ver los totales', asyn
   await expect(page.getByRole('article', { name: 'Reporte' })).toContainText('Tablero de envíos');
 });
 
+test('las cifras del resumen no tapan el nombre ni las fechas de la empresa', async ({ page }) => {
+  const company = await seedNovember(page);
+  await page.goto(`/app/reports?company=${company.id}&from=2026-11-01&to=2026-11-30`);
+  const header = page.getByRole('article', { name: 'Reporte' }).locator('header');
+  await expect(header).toContainText(company.name);
+
+  for (const width of [320, 402, 640, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const problems = await header.evaluate((el) => {
+      const chips = [...el.querySelectorAll('dl > div')].map((chip) => chip.getBoundingClientRect());
+      return [...el.querySelectorAll('p')].flatMap((p) => {
+        const range = document.createRange();
+        range.selectNodeContents(p);
+        const text = range.getBoundingClientRect();
+        const covered = chips.some(
+          (c) => c.left < text.right && c.right > text.left && c.top < text.bottom && c.bottom > text.top,
+        );
+        return covered || p.scrollWidth > p.clientWidth ? [p.textContent] : [];
+      });
+    });
+    expect(problems, `a ${width}px`).toEqual([]);
+  }
+});
+
 test('AC-PDF-06: «Exportar cuenta de cobro PDF» descarga el archivo', async ({ page }) => {
   const company = await seedNovember(page);
   await page.goto(`/app/reports?company=${company.id}&from=2026-11-01&to=2026-11-30`);
