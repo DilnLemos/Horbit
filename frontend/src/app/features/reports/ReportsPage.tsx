@@ -168,7 +168,7 @@ function ReportView({ report }: { report: Report }) {
   return (
     <article aria-label="Reporte" className="rounded-[var(--radius-space)] bg-surface p-5 sm:p-8">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-5">
-        <div className="flex min-w-0 flex-1 items-center gap-5">
+        <div className="flex min-w-0 flex-1 basis-72 items-center gap-5">
           <Planet color={report.company.color} className="size-14 shrink-0" />
           <div className="min-w-0">
             <p className="truncate text-[1.375rem] leading-tight font-semibold tracking-[-0.01em]">
