@@ -2,7 +2,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 
 import { saveBlob } from '../lib/download';
 import { notifyTabs } from '../lib/tabs';
-import { api, ApiError, apiFile, endSession } from './client';
+import { useToast } from '../ui/Toast';
+import { api, ApiError, apiFile, endSession, errorMessage } from './client';
 import type {
   CalendarData,
   Company,
@@ -110,11 +111,18 @@ export function useResendVerification() {
 
 export function useLogout() {
   const qc = useQueryClient();
+  const toast = useToast();
+  const leave = () => {
+    qc.clear();
+    window.location.assign('/login');
+  };
   return useMutation({
     mutationFn: () => api<void>('/auth/logout', { method: 'POST', quietUnauthorized: true }),
-    onSettled: () => {
-      qc.clear();
-      window.location.assign('/login');
+    onSuccess: leave,
+    // Con un 401 ya no había sesión; con cualquier otro fallo sigue abierta y no se puede aparentar que se cerró.
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 401) leave();
+      else toast('No pudimos cerrar tu sesión.', 'error', errorMessage(error));
     },
   });
 }

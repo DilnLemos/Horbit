@@ -203,3 +203,41 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
     await audit(page);
   });
 });
+
+// AC-NOTI-05
+test.describe('accesibilidad de la notificación de error (390 px)', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  /** Con el foco en «Cerrar aviso» la notificación no caduca mientras corre axe. */
+  async function auditWithNotice(page: Page) {
+    const close = page.getByRole('button', { name: 'Cerrar aviso' });
+    await expect(close).toBeVisible();
+    await close.focus();
+    await audit(page);
+    await expect(close).toBeFocused();
+  }
+
+  test('con un diálogo abierto', async ({ page }) => {
+    await registerUser(page.request);
+    const company = await createCompany(page.request);
+    const task = await createTask(page.request, company.id);
+    await createEntry(page.request, task.id, bogota('2026-11-18', '09:00'), bogota('2026-11-18', '10:00'));
+    await page.goto('/app/activities?log=1');
+    const dialog = page.getByRole('dialog', { name: 'Registrar horas' });
+    await dialog.getByLabel('Actividad').selectOption(task.id);
+    await dialog.getByLabel('Fecha').fill('2026-11-18');
+    await dialog.getByLabel('Inicio').fill('09:30');
+    await dialog.getByLabel('Fin').fill('11:00');
+    await dialog.getByRole('button', { name: 'Registrar', exact: true }).click();
+    await auditWithNotice(page);
+  });
+
+  test('en Configuración', async ({ page }) => {
+    await registerUser(page.request);
+    await page.goto('/app/settings');
+    await page.getByLabel('Nombre completo').fill('Ana Sin Red');
+    await page.route('**/api/v1/me', (route) => route.abort());
+    await page.locator('#tiempo').getByRole('button', { name: 'Guardar cambios' }).click();
+    await auditWithNotice(page);
+  });
+});

@@ -108,7 +108,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const logout = useLogout();
   const firstRender = useRef(true);
-  const isAdmin = useUser().role === 'admin';
+  const user = useUser();
+  const isAdmin = user.role === 'admin';
   const inMore = MORE_SECTIONS.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
 
   // Al cambiar de sección, el foco va al contenido (lectores de pantalla y teclado).
@@ -236,7 +237,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           type="button"
           onClick={() => setMoreOpen(true)}
           className="-mr-1 grid size-11 place-items-center rounded-full"
-          aria-label="Tu cuenta y más opciones"
+          // El nombre incluye las iniciales que se ven (axe: label-content-name-mismatch).
+          aria-label={`${initials(user.full_name)}: tu cuenta y más opciones`}
         >
           <Avatar />
         </button>
@@ -319,7 +321,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
           <button
             type="button"
-            onClick={() => logout.mutate()}
+            // Si falla, la hoja se cierra: el aviso quedaría debajo del diálogo modal.
+            onClick={() => logout.mutate(undefined, { onError: () => setMoreOpen(false) })}
             className="flex h-12 items-center gap-3 rounded-full px-4 text-left text-danger hover:bg-danger-soft"
           >
             <LogOut className="size-5" strokeWidth={1.75} aria-hidden="true" />

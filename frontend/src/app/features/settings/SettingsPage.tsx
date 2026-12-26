@@ -381,7 +381,7 @@ function ProfileForm() {
             />
           </div>
         </div>
-        <FormError message={formError} />
+        <FormError message={formError} className="max-sm:mt-5" />
         <div className="mt-7 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5">
           <p
             className="flex items-center gap-2 text-[0.8125rem] font-medium text-warning max-sm:w-full sm:mr-auto"
@@ -516,7 +516,7 @@ function RemindersForm() {
             </Field>
           )}
         </div>
-        <FormError message={formError} />
+        <FormError message={formError} className="max-sm:mt-5" />
         <div className="mt-7 flex justify-end border-t border-line pt-5">
           <Button
             variant="primary"
