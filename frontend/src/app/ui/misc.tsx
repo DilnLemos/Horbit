@@ -161,7 +161,7 @@ export function PageHeader({
 }) {
   return (
     <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
-      <div className={`min-w-0 flex-1 ${stacked ? 'basis-72 max-sm:basis-full' : ''}`}>
+      <div className={`min-w-0 flex-1 ${stacked ? 'basis-72 max-sm:basis-full' : 'basis-60'}`}>
         <h1 className="display text-[2.75rem] sm:text-[4rem]">{title}</h1>
         {subtitle && <p className="mt-2 text-[0.9375rem] text-ink-2">{subtitle}</p>}
       </div>
@@ -287,7 +287,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
     <div
       role="group"
       aria-label={label}
-      className={`inline-flex h-11 w-fit items-center rounded-full border-[1.5px] border-edge bg-surface p-[3px] ${className}`}
+      className={`inline-flex h-11 w-fit items-center rounded-full border-[1.5px] border-edge bg-surface p-[3px] pointer-coarse:h-auto ${className}`}
     >
       {options.map((o) => (
         <button

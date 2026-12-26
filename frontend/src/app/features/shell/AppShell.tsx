@@ -263,7 +263,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Móvil: dock flotante */}
       <nav
         aria-label="Principal"
-        className="space fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-between rounded-full border border-line bg-[#0d0d12]/95 px-2 py-1.5 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.6)] backdrop-blur md:hidden"
+        className="space fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-between rounded-full border border-line bg-[#0d0d12] px-2 py-1.5 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.6)] md:hidden"
       >
         <DockLink to="/app/dashboard" label="Inicio" icon={House} />
         <DockLink to="/app/activities" label="Actividades" icon={ListChecks} />

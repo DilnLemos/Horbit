@@ -161,7 +161,7 @@ export function useShareLink(report: Report, active: boolean, onClose: () => voi
               value={expiresIn}
               options={EXPIRATIONS}
               onChange={setExpiresIn}
-              className="h-12! w-full! [&>button]:flex-1 [&>button]:px-2"
+              className="h-12! w-full! pointer-coarse:h-auto! [&>button]:flex-1 [&>button]:px-2"
             />
             <p className="text-[0.8125rem] text-ink-2">
               El enlace muestra una copia fija de estas horas. Si las corriges después, crea otro.
