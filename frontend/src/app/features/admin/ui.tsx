@@ -83,7 +83,7 @@ const SECTIONS = [
 export function AdminSubnav() {
   return (
     <nav aria-label="Administración" className="w-full sm:w-fit">
-      <ul className="flex h-11 items-center gap-0.5 rounded-full border-[1.5px] border-edge bg-surface p-[3px]">
+      <ul className="flex h-11 items-center gap-0.5 rounded-full border-[1.5px] border-edge bg-surface p-[3px] pointer-coarse:h-auto">
         {SECTIONS.map((s) => (
           <li key={s.to} className="h-full flex-1 sm:flex-none">
             <NavLink
