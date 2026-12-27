@@ -303,7 +303,7 @@ ADR-019 (propuesto): orden manual con `position` entera, marca `moved` y bloqueo
 - La columna «Fecha límite» sigue oculta por debajo de 1280 px.
 
 **Riesgos abiertos:**
-- Sin probar en un teléfono real, en Safari ni en Firefox.
+- En Firefox, axe no da resultado en 4 pruebas de accesibilidad: el navegador se cierra durante el análisis. Las pruebas de actividades sí pasan.
 - Durante los minutos del despliegue (frontend nuevo, backend anterior), elegir prioridad alta o baja al crear da 422.
 - El detalle de empresa cuenta las entregadas solo entre las primeras 30 actividades.
 - Ninguna prueba cubre `lock_order` en el cronómetro, al convertir un bloque del calendario ni al editar la prioridad.
@@ -314,5 +314,7 @@ ADR-019 (propuesto): orden manual con `position` entera, marca `moved` y bloqueo
 - Criterios: AC-TASK-11 a 16 ✅.
 - La primera pasada falló por el gesto simulado de la prueba táctil, no por la app; ya está corregido.
 - Advertencias: al arrastrar, la línea de destino se dibuja por encima de la actividad levantada cuando coinciden; y ninguna prueba cubre `lock_order` en los tres casos de arriba.
+
+**Corrección tras probar en teléfonos reales (2026-12-27):** el arrastre con el dedo funcionaba en Android, pero no en iPhone. El control ahora también cancela `touchmove`, además de usar `touch-action: none`. El usuario lo confirmó en su iPhone. Prueba en `e2e/iphone.spec.ts`; E2E 65 pasan. Las pruebas de actividades pasan también en Firefox y en WebKit de escritorio (antes de esta corrección).
 
 **Pendiente, ajeno a esta unidad:** en el tablero, «Horas por día» sale sin barras a 1280 px con el período de un mes, porque la separación entre los 31 días ocupa todo el ancho. Ese código no cambia en esta rama.

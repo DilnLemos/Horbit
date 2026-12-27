@@ -21,6 +21,13 @@ function shift(row: Element, y: number, ms = 0) {
   }
 }
 
+/** Safari en iPhone puede desplazar la página pese a `touch-action`; React registra `touchmove` como pasivo. */
+function holdTouch(el: HTMLButtonElement | null) {
+  const hold = (e: TouchEvent) => e.cancelable && e.preventDefault();
+  el?.addEventListener('touchmove', hold, { passive: false });
+  return () => el?.removeEventListener('touchmove', hold);
+}
+
 interface Drag {
   id: string;
   from: number;
@@ -289,6 +296,7 @@ export function useReorder({
 
   const control = (task: Task) => (
     <button
+      ref={holdTouch}
       type="button"
       data-move={task.id}
       popoverTarget={menuId}
