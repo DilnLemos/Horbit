@@ -16,7 +16,7 @@ Horbit funciona de extremo a extremo: backend FastAPI con PostgreSQL, frontend A
 |---|---|---|
 | A · Autenticación | Registro con sesión inmediata, inicio y cierre de sesión, recuperación de contraseña por correo (token de un solo uso, 60 min), cambio de contraseña que cierra las demás sesiones, rutas `/app/*` protegidas con vuelta a la ruta pedida, límite de intentos fallidos. | [`auth.spec.md`](specifications/auth.spec.md) |
 | B · Empresas | Alta, edición, archivo y reactivación; eliminación con confirmación escribiendo el nombre exacto (borra en cascada sus actividades y registros); tarifa por hora, moneda (COP, USD, EUR) y color propio; la moneda se bloquea cuando la empresa ya tiene registros. | [`companies.spec.md`](specifications/companies.spec.md) |
-| C · Actividades | CRUD con cinco estados, tarifa propia opcional con la opción de aplicarla o no a las horas existentes, fecha límite, filtros por estado y empresa, búsqueda, paginación y registro de horas al crear. | [`tasks.spec.md`](specifications/tasks.spec.md) |
+| C · Actividades | CRUD con cinco estados, prioridad (alta, media, baja) con orden manual, tarifa propia opcional con la opción de aplicarla o no a las horas existentes, fecha límite, filtros por estado y empresa, búsqueda, paginación y registro de horas al crear. | [`tasks.spec.md`](specifications/tasks.spec.md) |
 | D · Tiempo | Registros manuales con vista previa del importe calculada por la API; cronómetro único por usuario que sobrevive a recargas y dispositivos, con corrección de la hora de fin si supera 24 h; registros que cruzan la medianoche atribuidos al día de inicio; sin solapes (restricción de exclusión en PostgreSQL). | [`time-tracking.spec.md`](specifications/time-tracking.spec.md) |
 | E · Calendario | Vistas de mes, semana y día; bloques planificados (discontinuos) frente a trabajados (sólidos, color de empresa); un bloque planificado se convierte en registro o arranca el cronómetro. | [`calendar.spec.md`](specifications/calendar.spec.md) |
 | F · Dashboard | Horas de hoy, la semana y el mes; ingresos del período por moneda; horas por día y por empresa; franja de los últimos siete días; próximos bloques y actividades por estado; selector de período. | [`dashboard.spec.md`](specifications/dashboard.spec.md) |
@@ -31,6 +31,7 @@ Formato colombiano en toda la interfaz: `$ 1.250.000`, `dd/mm/aaaa`, «2 h 30 mi
 ## Funcionalidades pendientes
 
 - **Publicar los recordatorios (F1-05):** implementados en `dev`; el pull request de `dev` a `main` se mergea el 28 de diciembre de 2026, fecha de vigencia de la política de privacidad y de `TERMS_VERSION`. Detalle en [`specs/F1-05-reminders.md`](specs/F1-05-reminders.md). Las notificaciones push quedan para F1-07.
+- **Publicar la prioridad y el orden manual (F1-14):** implementados, sin publicar. La migración `0008` rellena datos: lanzar `backup` antes. Detalle en [`specs/F1-14-task-priority-order.md`](specs/F1-14-task-priority-order.md).
 - **Importación o exportación** de datos (CSV) y **multiusuario por equipo**: fuera de alcance.
 - **Tema claro:** la identidad es solo oscura por decisión de diseño (ADR-014).
 

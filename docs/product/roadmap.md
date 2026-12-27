@@ -68,7 +68,7 @@ Mejoras que hacen volver al usuario cada día. Ninguna depende de las suscripcio
 | F1-10 | Página de estado y canal de feedback dentro de la app. | Aprender de los primeros usuarios. | S |
 | F1-11 | ✅ Hecho. Acceso al perfil desde el avatar y el nombre de la cuenta, abajo a la izquierda del panel (PR #5). | Llegar a Configuración en un clic. | S |
 | F1-13 | Rediseñar la interfaz de selección de tareas al asignar horas. | Registrar horas más rápido y con menos errores al elegir la tarea. | — |
-| F1-14 | Prioridad de las tareas (alta, media, baja): la lista se ordena sola por prioridad (alta, luego media, luego baja), y además el usuario puede reordenar a mano en la propia lista, sin importar la prioridad (por ejemplo, subir una tarea baja al primer lugar). | Ver primero lo importante sin perder el control del orden. | — |
+| F1-14 | ✅ Hecho (sin publicar en producción). Prioridad y estados con color, «Completada» pasa a «En aprobación», orden manual y filtro de un solo estado (ADR-019, migración 0008). Prioridad de las tareas (alta, media, baja): la lista se ordena sola por prioridad (alta, luego media, luego baja), y además el usuario puede reordenar a mano en la propia lista, sin importar la prioridad (por ejemplo, subir una tarea baja al primer lugar). | Ver primero lo importante sin perder el control del orden. | — |
 | F1-15 | Ajustar el diseño de las órbitas: hoy en algunos casos los planetas se sobreponen al sol. Se revisarán todos los escenarios al planificarla. | La visualización principal se ve bien con cualquier cantidad de datos. | — |
 | F1-16 | ✅ Hecho (sin publicar en producción). En móvil, cuando guardar un formulario falla, una notificación baja desde arriba y se va sola a los 7 s; se suma al panel de error del final, no lo reemplaza. | El usuario se entera del error y sabe qué corregir. | — |
 | F1-17 | Objetivo salarial por empresa: cada empresa tiene un ingreso mensual esperado, y el dashboard principal muestra un resumen del objetivo mensual sumando todas las empresas de la misma moneda (un apartado por moneda si hay varias). Ver «Decisiones abiertas» 6. | Saber cuánto falta para la meta del mes. | — |
@@ -76,8 +76,9 @@ Mejoras que hacen volver al usuario cada día. Ninguna depende de las suscripcio
 | F1-19 | Planear el rediseño del estilo de los planetas de Horbit. | Identidad visual más propia en la pieza central de la app. | — |
 | F1-20 | Rediseñar las animaciones de la landing page. | Mejor primera impresión. | — |
 | F1-21 | ✅ Hecho (sin publicar en producción). La persona envía sus horas a la empresa para que las apruebe antes de la cuenta de cobro: reporte de horas en PDF, cuenta de cobro resumida, firmas opcionales y enlace temporal de solo lectura (ADR-018, migración 0007). El enlace es gratis en la beta; se reevalúa con los planes (4.2 y P-09 lo marcan como Pro). | La empresa revisa y aprueba antes de cobrar, sin sorpresas. | — |
+| F1-22 | Igualar con Figma tres detalles de Actividades que quedaron de F1-14: color e iconos en la lista abierta del selector de estado de cada fila, los botones de «Registrar horas» y «+» en móvil, y la columna «Fecha límite» entre 1024 y 1280 px. Es la siguiente tarea que pidió el responsable del producto. | La pantalla queda como el diseño aprobado. | — |
 
-F1-11 a F1-21 son ideas del responsable del producto (incluidas peticiones de usuarios cercanos) para la primera versión pública. Están sin planificar: el tamaño (—) y el detalle se fijan en su planificación.
+F1-11 a F1-22 son ideas del responsable del producto (incluidas peticiones de usuarios cercanos) para la primera versión pública. Están sin planificar: el tamaño (—) y el detalle se fijan en su planificación.
 
 ---
 

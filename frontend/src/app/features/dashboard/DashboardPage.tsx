@@ -21,7 +21,7 @@ import { stickerFill, stickerTint } from '../../lib/stickers';
 import { addDays, localDate, monthBounds, startOfWeek, todayIn, type DateStr } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button, ButtonLink } from '../../ui/Button';
-import { Card, CompanyDot, ErrorState, Figure, PageHeader, PhaseGlyph, Skeleton } from '../../ui/misc';
+import { Card, CompanyDot, ErrorState, Figure, PageHeader, PhaseGlyph, Skeleton, STATUS_TONE } from '../../ui/misc';
 import { PeriodPicker } from '../shared/PeriodPicker';
 import { useTimerControls, useTimerElapsed } from '../timer/TimerProvider';
 import { EphemerisStrip } from './EphemerisStrip';
@@ -444,14 +444,6 @@ function Upcoming({ data, today }: { data: Dashboard; today: DateStr }) {
   );
 }
 
-const statusBar: Record<string, string> = {
-  pending: 'bg-surface',
-  in_progress: 'bg-paper-200',
-  completed: 'bg-ink',
-  delivered: 'bg-success',
-  cancelled: 'bg-surface',
-};
-
 function StatusCounts({ data }: { data: Dashboard }) {
   const total = TASK_STATUSES.reduce((sum, s) => sum + data.tasks_by_status[s], 0);
   return (
@@ -461,7 +453,7 @@ function StatusCounts({ data }: { data: Dashboard }) {
           {TASK_STATUSES.filter((s) => data.tasks_by_status[s] > 0).map((s) => (
             <span
               key={s}
-              className={`rounded-full border-[1.5px] border-ink ${statusBar[s]}`}
+              className={`rounded-full border-[1.5px] border-ink ${STATUS_TONE[s].bar}`}
               style={{ flexGrow: data.tasks_by_status[s], flexBasis: 8 }}
             />
           ))}

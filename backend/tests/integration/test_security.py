@@ -8,7 +8,9 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
+from app.core.db import engine
 from tests.helpers import API, at, create_company, create_entry, create_task, error_code
 
 PROTECTED = [
@@ -28,6 +30,7 @@ PROTECTED = [
     ("GET", f"/tasks/{uuid.uuid4()}"),
     ("PATCH", f"/tasks/{uuid.uuid4()}"),
     ("DELETE", f"/tasks/{uuid.uuid4()}"),
+    ("POST", f"/tasks/{uuid.uuid4()}/move"),  # AC-TASK-13
     ("GET", "/time-entries"),
     ("POST", "/time-entries"),
     ("POST", "/time-entries/quote"),
@@ -216,3 +219,47 @@ def test_user_id_cannot_be_injected(user_client: TestClient) -> None:
 
 def test_malformed_ids_are_rejected(user_client: TestClient) -> None:
     assert user_client.get(f"{API}/tasks/no-es-un-uuid").status_code == 422
+
+
+def test_cannot_move_across_users(user_client: TestClient, other_client: TestClient) -> None:
+    # AC-TASK-13, E8
+    laura = create_company(user_client, "De Laura")["id"]
+    a = create_task(user_client, laura, "A")["id"]
+    b = create_task(user_client, laura, "B")["id"]
+    mine = create_task(other_client, create_company(other_client, "Mía")["id"], "Mía")["id"]
+    ok = user_client.post(f"{API}/tasks/{b}/move", json={"target_id": a, "side": "before"})
+    assert ok.status_code == 204, ok.text
+
+    for task_id, target_id in ((a, b), (mine, a), (a, mine)):
+        res = other_client.post(
+            f"{API}/tasks/{task_id}/move", json={"target_id": target_id, "side": "before"}
+        )
+        assert res.status_code == 404 and error_code(res) == "not_found", res.text
+    listed = user_client.get(f"{API}/tasks").json()["items"]
+    assert [t["title"] for t in listed] == ["B", "A"]
+
+
+def test_task_order_is_computed_per_account(
+    user_client: TestClient, other_client: TestClient
+) -> None:  # AC-TASK-12/13
+    # Una sola ajena media en el puesto 1: si contara, las de Laura se colocarían junto a ella.
+    theirs = create_company(other_client, "Mía")["id"]
+    create_task(other_client, theirs, "Ajena")
+    mine = create_company(user_client, "De Laura")["id"]
+
+    def positions() -> list[tuple[str, int]]:
+        query = text("SELECT title, position FROM tasks WHERE title = 'Ajena'")
+        with engine.connect() as conn:
+            return [(row.title, row.position) for row in conn.execute(query)]
+
+    for title in ("A1", "A2", "A3"):
+        create_task(user_client, mine, title, priority="high")
+    low = create_task(user_client, mine, "B", priority="low")["id"]
+    create_task(user_client, mine, "M")
+    listed = user_client.get(f"{API}/tasks").json()["items"]
+    assert [t["title"] for t in listed] == ["A1", "A2", "A3", "M", "B"]
+    top = user_client.post(
+        f"{API}/tasks/{low}/move", json={"target_id": listed[0]["id"], "side": "before"}
+    )
+    assert top.status_code == 204, top.text
+    assert positions() == [("Ajena", 1)]  # y no desplaza nada ajeno

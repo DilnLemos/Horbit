@@ -185,3 +185,19 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 
 **Alternativas descartadas.** Guardar ids y recalcular, o reutilizar `ReportOut`: la copia cambiaría o expondría documento y correos. Token en la ruta o en la consulta: quedaría en registros del servidor y en Sentry. Guardar el token en claro: quien leyera la base podría abrir los enlaces. Un error distinto para «vencido»: confirma que existió. Borrar los vencidos al crear otro enlace: las copias de quien deja de usar Horbit se quedarían guardadas. Respaldar las copias: una revocada seguiría 30 días en el respaldo.
 **Consecuencias.** Un enlace no se puede volver a copiar: se crea otro, y también si cambian las horas. Todo campo nuevo de la copia lleva valor por defecto, porque puede haber copias guardadas de hasta 24 h. Si el servicio está detenido cuando vence un enlace, la copia se borra al arrancar; mientras tanto no se abre. Cada cuenta crea como máximo 10 enlaces cada 24 horas; como ninguno dura más, tampoco puede tener más de 10 vigentes. Restaurar una copia de seguridad deja sin efecto los enlaces. Horbit no registra la aprobación. La migración `0007` es aditiva. Afecta a: `api-contracts.md`, `database-design.md`, `security-architecture.md` y `deployment.md`, ya actualizados; `system-architecture.md` no se revisó.
+
+---
+
+## ADR-019 — Orden manual de actividades: `position` entera, marca `moved` y bloqueo por cuenta
+
+**Contexto.** La lista de Actividades se ordena por prioridad y la persona puede mover a mano cualquier actividad abierta, incluso una baja al primer lugar; lo movido se queda (F1-14). Los filtros, la búsqueda y la paginación muestran partes de un solo orden por cuenta, y dos peticiones simultáneas no deben repetir puesto. Unidad: F1-14.
+**Decisión.**
+- **`tasks.position` entera** por cuenta. Insertar suma 1 a las siguientes, sin tocar su `updated_at`.
+- **`tasks.moved`** marca solo la actividad que se movió a mano. Las nuevas y las que cambian de prioridad se colocan al final de su grupo usando como referencia las no movidas (reglas en `docs/specifications/tasks.spec.md`).
+- **Mover es «junto a otra»** (`target_id` y `side`), no un número de puesto, que cambia con filtros y páginas.
+- **Bloqueo por cuenta:** antes de leer el orden se bloquea la fila de `users` (`FOR NO KEY UPDATE`), así los cambios de orden van en serie.
+- **Entregadas y canceladas** conservan su `position`; la consulta las pone al final y al reabrirlas vuelven a su lugar.
+- **`position` puede ser nula:** es lo que inserta el backend anterior durante un despliegue. Se coloca en el siguiente cambio de orden.
+
+**Alternativas descartadas.** Posiciones decimales entre vecinas: la precisión se agota y habría que renumerar. Restricción única sobre `position`: no pone los cambios en serie y complica desplazar filas. Recolocar al cerrar: al reabrir se perdería el lugar.
+**Consecuencias.** Insertar al principio actualiza todas las filas siguientes de la cuenta, aceptable con el volumen del MVP. Todo código que cree actividades o cambie su prioridad debe llamar a `lock_order` (antes de cargarlas) y a `place_in_group` (`modules/tasks/rules.py`). Un empate se resuelve por `created_at` e `id`. La migración `0008` es aditiva, pero rellena las filas existentes: requiere la copia `backup` antes de publicar. Afecta a: `api-contracts.md` y `database-design.md`, ya actualizados.

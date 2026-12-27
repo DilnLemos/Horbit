@@ -16,7 +16,7 @@ descargas el **reporte de horas en PDF**, con cada registro, para que la empresa
 |---|---|
 | Cuenta | Registro, inicio y cierre de sesión, recuperación de contraseña por correo, cambio de contraseña (cierra las demás sesiones). |
 | Empresas | Alta, edición, archivo y eliminación; tarifa por hora, moneda y color por empresa. |
-| Actividades | CRUD con cinco estados (pendiente, en curso, completada, entregada, cancelada), tarifa propia opcional, filtros y búsqueda. |
+| Actividades | CRUD con cinco estados (pendiente, en curso, en aprobación, entregada, cancelada), prioridad con orden manual, tarifa propia opcional, filtros y búsqueda. |
 | Tiempo | Registros manuales y cronómetro (uno activo por usuario, persiste al recargar o cambiar de dispositivo). Registros que cruzan la medianoche cuentan para el día en que empezaron. |
 | Calendario | Vistas de mes, semana y día; bloques planificados (discontinuos) frente a trabajados (sólidos); un bloque planificado se convierte en registro o arranca el cronómetro. |
 | Dashboard | Horas e ingresos de hoy, la semana y el mes; horas por día, por empresa, próximos bloques y actividades por estado, con selector de período. |

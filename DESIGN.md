@@ -230,7 +230,7 @@ Cielo nocturno de tinta azul en cinco escalones, tres tintas grises azuladas, un
 - **Paleta de empresa** (`company-1` … `company-8`): azul órbita, turquesa, ámbar, rosa, lima, violeta, coral y celeste. La define el backend (`COMPANY_COLORS`) y valida que cada empresa use una de ellas. Son las series de datos: punto de empresa, pistas de la franja de efemérides, bloques del calendario y barras de «Por empresa».
 
 ### Tertiary
-- **Estados** (`danger`, `success`, `info`): error y peligro, entregada y aviso correcto, completada. Las píldoras usan el color al 15 % de fondo y el color pleno de texto. Los mensajes de error de formulario usan `danger` al 10 % de fondo, borde al 40 % y texto rosa claro `#ffb4b2` (valor literal, sin token).
+- **Estados** (`danger`, `success`, `info`): error y peligro, entregada y aviso correcto, en aprobación. Las píldoras usan el color al 15 % de fondo y el color pleno de texto. Los mensajes de error de formulario usan `danger` al 10 % de fondo, borde al 40 % y texto rosa claro `#ffb4b2` (valor literal, sin token).
 
 ### Neutral
 - **Suelo** (`ground`): fondo de página y `theme-color`. También es el color del texto sobre los bloques trabajados del calendario.
@@ -312,7 +312,7 @@ Directos y compactos; la presión se siente con un leve hundimiento.
 - **Portada:** botones de 48 px de alto y 24 px de relleno; en punteros finos, el hover sube 1 px.
 
 ### Chips (píldoras de estado)
-- **Style:** píldora completa, 13 px, 500, con punto de 6 px; fondo al 15 % del color de estado y texto del color: Pendiente en tinta, En curso en latón, Completada en `info`, Entregada en `success`, Cancelada en `danger`.
+- **Style:** píldora completa, 13 px, 500, con punto de 6 px; fondo al 15 % del color de estado y texto del color: Pendiente en tinta, En curso en latón, En aprobación en `info`, Entregada en `success`, Cancelada en `danger`.
 
 ### Cards / Containers
 - **Corner Style:** 12 px.

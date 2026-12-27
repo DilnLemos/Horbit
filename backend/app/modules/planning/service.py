@@ -22,7 +22,7 @@ from app.modules.planning.schemas import (
     PlannedEventUpdate,
 )
 from app.modules.tasks.models import Task
-from app.modules.tasks.rules import get_owned_task
+from app.modules.tasks.rules import get_owned_task, lock_order, place_in_group
 from app.modules.tasks.schemas import TaskRef
 from app.modules.time_entries import service as entries
 from app.modules.time_entries.models import TimeEntry
@@ -139,6 +139,7 @@ def convert(
     if task is None and data.task_id is not None:
         task = get_owned_task(db, user, data.task_id)
     if task is None:
+        lock_order(db, user)
         company = event.company
         if company is None and data.company_id is not None:
             company = companies.get_owned(db, user, data.company_id)
@@ -149,6 +150,7 @@ def convert(
             )
         companies.ensure_active(company)
         task = Task(user_id=user.id, company=company, title=event.title, status="pending")
+        place_in_group(db, user, task)
         db.add(task)
 
     if data.mode == "log":

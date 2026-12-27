@@ -133,6 +133,54 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
       await audit(page);
     });
   });
+  test('todos los estados y prioridades, con el menú y el detalle abiertos', async ({ page }) => {
+    // AC-TASK-15
+    test.slow();
+    await registerUser(page.request);
+    const company = await createCompany(page.request);
+    const statuses = ['pending', 'in_progress', 'completed', 'delivered', 'cancelled'];
+    const priorities = ['high', 'medium', 'low'] as const;
+    for (const [i, status] of statuses.entries()) {
+      const task = await createTask(page.request, company.id, `Actividad ${status}`, {
+        status,
+        priority: priorities[i % 3],
+      });
+      if (status !== 'cancelled') {
+        await createEntry(
+          page.request,
+          task.id,
+          bogota('2026-11-18', `0${i + 1}:00`),
+          bogota('2026-11-18', `0${i + 1}:30`),
+        );
+      }
+    }
+    // Registrar horas saca a una pendiente de «Pendiente»: se crea otra sin horas.
+    await createTask(page.request, company.id, 'Sin empezar', { status: 'pending' });
+
+    await page.goto('/app/activities');
+    await expect(page.getByRole('button', { name: 'Actividad completed', exact: true })).toBeVisible();
+    await expect(page.getByText('Completada')).toHaveCount(0);
+    await audit(page);
+    await page.getByRole('button', { name: 'Mover «Actividad pending»' }).click();
+    await expect(page.getByRole('button', { name: /bajar un puesto/i })).toBeVisible();
+    await audit(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Actividad completed', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('combobox', { name: /^Estado/ }).locator('option:checked')).toHaveText(
+      'En aprobación',
+    );
+    await audit(page);
+
+    for (const path of ['/app/dashboard', `/app/reports?company=${company.id}&from=2026-11-01&to=2026-11-30`]) {
+      await page.goto(path);
+      await expect(page.getByText('En aprobación').first()).toBeVisible();
+      await expect(page.getByText('Completada')).toHaveCount(0);
+      await page.waitForLoadState('networkidle');
+      await audit(page);
+    }
+  });
+
   test('aviso de correo sin verificar y /verify-email', async ({ page }) => {
     // AC-AUTH-23: el aviso va en cada pantalla de /app/* mientras el correo no esté verificado.
     const user = await registerUser(page.request);

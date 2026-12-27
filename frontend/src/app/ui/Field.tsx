@@ -72,6 +72,23 @@ export function Select({ className = '', children, style, ...props }: ComponentP
   );
 }
 
+/** `<select>` de la casa con un icono delante; donde el navegador lo admite, también en la lista. */
+export function IconSelect({
+  icon,
+  wrapperClassName = '',
+  className = '',
+  ...props
+}: ComponentProps<'select'> & { icon: ReactNode; wrapperClassName?: string }) {
+  return (
+    <span className={`relative block ${wrapperClassName}`}>
+      <span className="pointer-events-none absolute top-1/2 left-4 flex -translate-y-1/2" aria-hidden="true">
+        {icon}
+      </span>
+      <Select className={`rich-select pl-11 ${className}`} {...props} />
+    </span>
+  );
+}
+
 export function Textarea({ className = '', ...props }: ComponentProps<'textarea'>) {
   return <textarea className={`field min-h-24 resize-y ${className}`} {...props} />;
 }

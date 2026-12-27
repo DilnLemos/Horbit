@@ -31,7 +31,7 @@ Implementación: `frontend/src/styles/global.css`, con los tokens en `@theme` de
 | `brass-500` | `#D9A441` | Vivo y primario (fondo de botón con texto `#1A1306`, 8,2:1) |
 | `brass-300` | `#F0C878` | Cifras de dinero y cronómetro sobre fondo oscuro |
 | `brass-900` | `#3A2C12` | Fondo del bloque del cronómetro en curso |
-| `danger` / `success` / `info` | `#F2726F` / `#5FCB8F` / `#7C9CFF` | Estados (error, entregada, completada) |
+| `danger` / `success` / `info` | `#F2726F` / `#5FCB8F` / `#7C9CFF` | Estados (error, entregada, en aprobación) |
 | `company-1…8` | `#7C9CFF #4FD1C5 #F6AD55 #F687B3 #9AE66E #B794F4 #FC8181 #63B3ED` | Paleta automática de empresas (backend `COMPANY_COLORS`) |
 
 Bloques del calendario: relleno del color de empresa al 22 % sobre el fondo; el texto principal queda por encima de 9,5:1. Lo planificado usa relleno al 8 % y borde discontinuo al 90 %. Las píldoras de estado usan fondo al 14 % y texto del color (≥ 4,98:1). Todas las combinaciones se verificaron con la fórmula WCAG 2.x.

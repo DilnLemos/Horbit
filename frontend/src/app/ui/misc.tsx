@@ -1,14 +1,47 @@
 import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
-import type { CompanyRef, TaskStatus } from '../api/types';
-import { STATUS_LABELS } from '../lib/format';
+import type { CompanyRef, TaskPriority, TaskStatus } from '../api/types';
+import { PRIORITY_LABELS, STATUS_LABELS } from '../lib/format';
 import { stickerFill } from '../lib/stickers';
 import planetUrl from './planet-undiscovered.svg?url';
 
-/* ── Fases lunares: el estado de una actividad sin depender del color ── */
+/* ── Estado: color propio, siempre con texto y fase lunar (la forma basta sin color) ── */
+
+export const STATUS_TONE: Record<TaskStatus, { text: string; pill: string; bar: string }> = {
+  pending: {
+    text: 'text-status-pending',
+    pill: 'border-status-pending-edge bg-status-pending-soft text-status-pending',
+    bar: 'bg-status-pending-edge',
+  },
+  in_progress: {
+    text: 'text-status-progress',
+    pill: 'border-status-progress-edge bg-status-progress-soft text-status-progress',
+    bar: 'bg-status-progress-edge',
+  },
+  completed: {
+    text: 'text-status-approval',
+    pill: 'border-status-approval-edge bg-status-approval-soft text-status-approval',
+    bar: 'bg-status-approval-edge',
+  },
+  delivered: {
+    text: 'text-status-delivered',
+    pill: 'border-status-delivered-edge bg-status-delivered-soft text-status-delivered',
+    bar: 'bg-status-delivered-edge',
+  },
+  cancelled: {
+    text: 'text-status-cancelled',
+    pill: 'border-status-cancelled-edge bg-status-cancelled-soft text-status-cancelled line-through',
+    bar: 'bg-status-cancelled-edge',
+  },
+};
 
 export function PhaseGlyph({ status, className = 'size-4' }: { status: TaskStatus; className?: string }) {
-  const common = { className: `${className} shrink-0`, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true };
+  const common = {
+    className: `${className} ${STATUS_TONE[status].text} shrink-0`,
+    viewBox: '0 0 16 16',
+    fill: 'none',
+    'aria-hidden': true,
+  };
   switch (status) {
     case 'pending':
       return (
@@ -32,7 +65,7 @@ export function PhaseGlyph({ status, className = 'size-4' }: { status: TaskStatu
     case 'delivered':
       return (
         <svg {...common}>
-          <circle cx="8" cy="8" r="7" fill="var(--color-success)" />
+          <circle cx="8" cy="8" r="7" fill="currentColor" />
           <path
             d="M4.9 8.2 7 10.3l4.2-4.4"
             stroke="white"
@@ -45,23 +78,15 @@ export function PhaseGlyph({ status, className = 'size-4' }: { status: TaskStatu
     case 'cancelled':
       return (
         <svg {...common}>
-          <circle cx="8" cy="8" r="6.25" stroke="var(--color-ink-3)" strokeWidth="1.5" />
-          <path d="M3.6 12.4 12.4 3.6" stroke="var(--color-ink-3)" strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M3.6 12.4 12.4 3.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
   }
 }
 
-const pillTone: Record<TaskStatus, string> = {
-  pending: 'border-line bg-surface text-ink',
-  in_progress: 'border-line bg-surface text-ink',
-  completed: 'border-line bg-surface text-ink',
-  delivered: 'border-success/50 bg-success-soft text-success',
-  cancelled: 'border-line bg-surface text-ink-3 line-through',
-};
-
 export function statusPillClass(status: TaskStatus) {
-  return `inline-flex h-8 items-center gap-2 rounded-full border-[1.5px] px-3 text-[0.8125rem] font-medium whitespace-nowrap ${pillTone[status]}`;
+  return `inline-flex h-8 items-center gap-2 rounded-full border-[1.5px] px-3 text-[0.8125rem] font-medium whitespace-nowrap ${STATUS_TONE[status].pill}`;
 }
 
 export function StatusPill({ status }: { status: TaskStatus }) {
@@ -69,6 +94,67 @@ export function StatusPill({ status }: { status: TaskStatus }) {
     <span className={statusPillClass(status)}>
       <PhaseGlyph status={status} className="size-3.5" />
       {STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+/* ── Prioridad: tres barras, sin cápsula para no confundirla con el estado ── */
+
+const PRIORITY_TONE: Record<TaskPriority, string> = {
+  high: 'text-priority-high',
+  medium: 'text-priority-medium',
+  low: 'text-priority-low',
+};
+
+export function PriorityIcon({ priority }: { priority: TaskPriority }) {
+  const level = { high: 3, medium: 2, low: 1 }[priority];
+  const bars = [
+    { x: 1.5, y: 10, h: 4 },
+    { x: 6.5, y: 6.5, h: 7.5 },
+    { x: 11.5, y: 2.5, h: 11.5 },
+  ];
+  return (
+    <svg
+      className={`size-3.5 shrink-0 ${PRIORITY_TONE[priority]}`}
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      {bars.map(({ x, y, h }, i) =>
+        i < level ? (
+          <rect key={x} x={x} y={y} width="3" height={h} rx="0.5" />
+        ) : (
+          <rect key={x} x={x + 0.5} y={y + 0.5} width="2" height={h - 1} fill="none" stroke="currentColor" />
+        ),
+      )}
+    </svg>
+  );
+}
+
+/** `full` escribe «Prioridad alta»; si no, «Alta» y el lector de pantalla oye la palabra completa. */
+export function PriorityMark({
+  priority,
+  full = false,
+  className = '',
+}: {
+  priority: TaskPriority;
+  full?: boolean;
+  className?: string;
+}) {
+  const label = PRIORITY_LABELS[priority];
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 text-[0.8125rem] font-medium whitespace-nowrap ${PRIORITY_TONE[priority]} ${className}`}
+    >
+      <PriorityIcon priority={priority} />
+      {full ? (
+        `Prioridad ${label.toLowerCase()}`
+      ) : (
+        <span>
+          <span className="sr-only">Prioridad </span>
+          {label}
+        </span>
+      )}
     </span>
   );
 }
@@ -152,18 +238,23 @@ export function PageHeader({
   subtitle,
   actions,
   stacked = false,
+  compact = false,
 }: {
   title: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
   /** En móvil las acciones van debajo, apiladas, y el subtítulo usa todo el ancho. */
   stacked?: boolean;
+  /** En móvil, sin subtítulo y con las acciones junto al título. */
+  compact?: boolean;
 }) {
   return (
     <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
-      <div className={`min-w-0 flex-1 ${stacked ? 'basis-72 max-sm:basis-full' : 'basis-60'}`}>
+      <div
+        className={`min-w-0 flex-1 ${stacked ? 'basis-72 max-sm:basis-full' : 'basis-60'} ${compact ? 'max-sm:basis-44' : ''}`}
+      >
         <h1 className="display text-[2.75rem] sm:text-[4rem]">{title}</h1>
-        {subtitle && <p className="mt-2 text-[0.9375rem] text-ink-2">{subtitle}</p>}
+        {subtitle && <p className={`mt-2 text-[0.9375rem] text-ink-2 ${compact ? 'max-sm:hidden' : ''}`}>{subtitle}</p>}
       </div>
       {actions && (
         <div

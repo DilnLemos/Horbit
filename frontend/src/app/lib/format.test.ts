@@ -9,6 +9,7 @@ import {
   formatTimer,
   formatTimeZone,
   plural,
+  STATUS_LABELS,
 } from './format';
 
 describe('formatMoney', () => {
@@ -82,5 +83,12 @@ describe('plural', () => {
     expect(plural(1, 'actividad', 'actividades')).toBe('1 actividad');
     expect(plural(0, 'actividad', 'actividades')).toBe('0 actividades');
     expect(plural(3, 'actividad', 'actividades')).toBe('3 actividades');
+  });
+});
+
+describe('STATUS_LABELS', () => {
+  // AC-TASK-15: solo cambia el texto de `completed`; el valor de la API sigue igual.
+  it('llama «En aprobación» a completed', () => {
+    expect(STATUS_LABELS.completed).toBe('En aprobación');
   });
 });

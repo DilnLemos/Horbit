@@ -379,3 +379,22 @@ def test_export_with_no_data_has_headers(user_client: TestClient) -> None:  # AC
 
 def test_export_requires_session(client: TestClient) -> None:
     assert client.get(f"{API}/me/export").status_code == 401
+
+
+def test_export_tasks_show_priority_and_approval_label(user_client: TestClient) -> None:
+    # AC-TASK-15
+    company = create_company(user_client)["id"]
+    for title, priority in (("Alta", "high"), ("Media", "medium"), ("Baja", "low")):
+        create_task(user_client, company, title, priority=priority, status="completed")
+    rows = read_zip(user_client.get(f"{API}/me/export").content)["actividades.csv"]
+    headers = list(rows[0])
+    assert headers[-1] == "Prioridad"
+    assert "En aprobación (UTC)" in headers and "En aprobación (America/Bogota)" in headers
+    assert not [h for h in headers if h.startswith("Completada")]
+    assert {r["Título"]: r["Prioridad"] for r in rows} == {
+        "Alta": "Alta",
+        "Media": "Media",
+        "Baja": "Baja",
+    }
+    assert [r["Estado"] for r in rows] == ["En aprobación"] * 3
+    assert all(r["En aprobación (UTC)"] for r in rows)

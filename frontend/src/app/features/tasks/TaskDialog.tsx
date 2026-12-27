@@ -4,8 +4,8 @@ import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { useCompanies, useSaveTask, type TaskInput } from '../../api/hooks';
-import { TASK_STATUSES, type Task } from '../../api/types';
-import { formatMoney, STATUS_LABELS } from '../../lib/format';
+import { TASK_PRIORITIES, TASK_STATUSES, type Task, type TaskPriority, type TaskStatus } from '../../api/types';
+import { formatMoney, PRIORITY_LABELS, STATUS_LABELS } from '../../lib/format';
 import { applyApiErrors } from '../../lib/forms';
 import { SAME_TIME_MESSAGE, wallInterval } from '../../lib/interval';
 import { moneyToInput, parseMoneyInput } from '../../lib/money';
@@ -13,7 +13,8 @@ import { todayIn } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { Checkbox, Field, FormError, Input, Select, Textarea } from '../../ui/Field';
+import { Checkbox, Field, FormError, IconSelect, Input, Select, Textarea } from '../../ui/Field';
+import { PhaseGlyph, PriorityIcon } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
 
 const schema = z
@@ -22,6 +23,7 @@ const schema = z
     title: z.string().trim().min(1, 'Escribe el nombre de la actividad.').max(200, 'Máximo 200 caracteres.'),
     description: z.string().max(5000, 'Máximo 5000 caracteres.'),
     status: z.enum(TASK_STATUSES as [string, ...string[]]),
+    priority: z.enum(TASK_PRIORITIES as [string, ...string[]]),
     rate: z
       .string()
       .refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
@@ -67,6 +69,7 @@ export function TaskDialog({
       title: task?.title ?? '',
       description: task?.description ?? '',
       status: task?.status ?? 'pending',
+      priority: task?.priority ?? 'medium',
       rate: moneyToInput(task?.hourly_rate),
       due_date: task?.due_date ?? '',
       apply_rate: false,
@@ -91,6 +94,8 @@ export function TaskDialog({
       hourly_rate: v.rate.trim() ? parseMoneyInput(v.rate)! : null,
       due_date: v.due_date || null,
     };
+    // Solo si cambia: el backend anterior al despliegue rechaza los campos que no conoce.
+    if (v.priority !== (task?.priority ?? 'medium')) body.priority = v.priority as TaskPriority;
     if (task && rateChanged) body.apply_rate_to_entries = v.apply_rate;
     if (!task && v.log_now) {
       const iv = wallInterval(v.log_date, v.log_start, v.log_end, tz);
@@ -163,7 +168,7 @@ export function TaskDialog({
         <Field label="Actividad" error={e.title?.message} className="sm:col-span-2">
           {(a) => <Input {...a} {...register('title')} maxLength={200} placeholder="Ej.: Rediseño del checkout" />}
         </Field>
-        <Field label="Empresa" error={e.company_id?.message}>
+        <Field label="Empresa" error={e.company_id?.message} className="sm:col-span-2">
           {(a) => (
             <Select {...a} {...register('company_id')}>
               <option value="">Elige una empresa</option>
@@ -178,17 +183,39 @@ export function TaskDialog({
             </Select>
           )}
         </Field>
-        <Field label="Estado" error={e.status?.message}>
+        <Field label="Estado" error={e.status?.message} className={task && !task.priority ? 'sm:col-span-2' : ''}>
           {(a) => (
-            <Select {...a} {...register('status')}>
+            <IconSelect
+              {...a}
+              {...register('status')}
+              icon={<PhaseGlyph status={(values.status ?? 'pending') as TaskStatus} />}
+            >
               {TASK_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {STATUS_LABELS[s]}
                 </option>
               ))}
-            </Select>
+            </IconSelect>
           )}
         </Field>
+        {/* Sin `priority` en la respuesta, el backend es anterior y no la admite. */}
+        {(!task || task.priority) && (
+          <Field label="Prioridad" error={e.priority?.message}>
+            {(a) => (
+              <IconSelect
+                {...a}
+                {...register('priority')}
+                icon={<PriorityIcon priority={(values.priority ?? 'medium') as TaskPriority} />}
+              >
+                {TASK_PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {PRIORITY_LABELS[p]}
+                  </option>
+                ))}
+              </IconSelect>
+            )}
+          </Field>
+        )}
         <Field
           label="Descripción (opcional)"
           error={e.description?.message}

@@ -9,7 +9,7 @@ import { localDate, todayIn } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button, IconButton } from '../../ui/Button';
 import { ConfirmDialog, Dialog } from '../../ui/Dialog';
-import { CompanyName, ErrorState, Figure, Skeleton } from '../../ui/misc';
+import { CompanyName, ErrorState, Figure, PriorityMark, Skeleton } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
 import { EntryDialog } from '../entries/EntryDialog';
 import { useTimerControls } from '../timer/TimerProvider';
@@ -32,7 +32,14 @@ export function TaskDetail({ taskId, onClose }: { taskId: string; onClose: () =>
         onClose={onClose}
         variant="panel"
         title={t?.title ?? 'Actividad'}
-        eyebrow={t ? <StatusSelect task={t} /> : undefined}
+        eyebrow={
+          t ? (
+            <div className="flex flex-col items-start gap-3">
+              <StatusSelect task={t} />
+              {t.priority && <PriorityMark priority={t.priority} full />}
+            </div>
+          ) : undefined
+        }
         headerActions={
           t ? (
             <>

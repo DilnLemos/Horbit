@@ -33,7 +33,7 @@ Centralizar el registro del trabajo por empresa (actividades, horarios, tarifas)
 
 ## Capabilities and Constraints
 
-Autenticación, empresas, actividades con estados (Pendiente, En curso, Completada, Entregada, Cancelada), registros de tiempo, cronómetro persistente, calendario mes/semana/día, dashboard con datos reales, reportes y PDF, configuración. El PDF nunca se presenta como factura electrónica ni documento tributario.
+Autenticación, empresas, actividades con estados (Pendiente, En curso, En aprobación, Entregada, Cancelada), registros de tiempo, cronómetro persistente, calendario mes/semana/día, dashboard con datos reales, reportes y PDF, configuración. El PDF nunca se presenta como factura electrónica ni documento tributario.
 
 ## Brand Commitments
 
