@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useController, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ApiError } from '../../api/client';
 import { useQuote, useSaveEntry, useTasks, type EntryInput } from '../../api/hooks';
-import type { TimeEntry } from '../../api/types';
+import { TASK_STATUSES, type Task, type TaskStatus, type TimeEntry } from '../../api/types';
+import { isTime, timeSchema } from '../../lib/clock';
 import { formatDuration, formatMoney } from '../../lib/format';
 import { applyApiErrors } from '../../lib/forms';
 import { SAME_TIME_MESSAGE, wallInterval } from '../../lib/interval';
@@ -15,27 +16,35 @@ import { localDate, localTime, todayIn } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
+import { DateField } from '../../ui/DateField';
 import { Checkbox, Field, FormError, Input, Textarea } from '../../ui/Field';
+import { TimeField } from '../../ui/TimeField';
 import { useToast } from '../../ui/Toast';
-import { TASK_SELECT_LIMIT, TaskSelect } from '../tasks/TaskSelect';
+import { ActivityPicker, taskFilters } from '../tasks/ActivityPicker';
+import { Durations, NowButton } from './TimeShortcuts';
 
-const schema = z
-  .object({
-    task_id: z.string().min(1, 'Elige la actividad.'),
-    date: z.string().min(1, 'Indica la fecha.'),
-    start: z.string().min(1, 'Indica la hora de inicio.'),
-    end: z.string().min(1, 'Indica la hora de fin.'),
-    notes: z.string().max(2000, 'Máximo 2000 caracteres.'),
-    billable: z.boolean(),
-    rate: z
-      .string()
-      .refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
-  })
-  .refine((v) => !v.start || v.start !== v.end, { path: ['end'], message: SAME_TIME_MESSAGE });
-type Values = z.infer<typeof schema>;
+const schema = (format: '24h' | '12h') =>
+  z
+    .object({
+      company_id: z.string(),
+      task_id: z.string().min(1, 'Elige la actividad.'),
+      date: z.string().min(1, 'Indica la fecha.'),
+      start: timeSchema('Indica la hora de inicio.', format),
+      end: timeSchema('Indica la hora de fin.', format),
+      notes: z.string().max(2000, 'Máximo 2000 caracteres.'),
+      billable: z.boolean(),
+      rate: z
+        .string()
+        .refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
+    })
+    .refine((v) => !isTime(v.start) || v.start !== v.end, { path: ['end'], message: SAME_TIME_MESSAGE });
+type Values = z.infer<ReturnType<typeof schema>>;
+
+/** Todas menos las canceladas admiten horas. */
+const STATUSES: TaskStatus[] = TASK_STATUSES.filter((s) => s !== 'cancelled');
 
 export interface EntryDefaults {
-  taskId?: string;
+  task?: Task;
   date?: string;
   start?: string;
   end?: string;
@@ -51,14 +60,14 @@ export function EntryDialog({
   defaults?: EntryDefaults;
   onClose: () => void;
 }) {
-  const { tz } = usePrefs();
-  const tasks = useTasks({ limit: TASK_SELECT_LIMIT });
+  const { tz, timeFormat } = usePrefs();
   const save = useSaveEntry();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
 
   const initial: Values = entry
     ? {
+        company_id: entry.company.id,
         task_id: entry.task.id,
         date: localDate(entry.started_at, tz),
         start: localTime(entry.started_at, tz),
@@ -68,7 +77,8 @@ export function EntryDialog({
         rate: moneyToInput(entry.hourly_rate),
       }
     : {
-        task_id: defaults.taskId ?? '',
+        company_id: defaults.task?.company.id ?? '',
+        task_id: defaults.task?.id ?? '',
         date: defaults.date ?? todayIn(tz),
         start: defaults.start ?? '',
         end: defaults.end ?? '',
@@ -77,21 +87,24 @@ export function EntryDialog({
         rate: '',
       };
 
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial });
-  const { register, handleSubmit, setError, control, formState } = form;
+  const form = useForm<Values>({ resolver: zodResolver(schema(timeFormat)), defaultValues: initial });
+  const { register, handleSubmit, setError, setFocus, setValue, control, formState } = form;
   const values = useWatch({ control });
 
-  const selectable = useMemo(
-    () =>
-      (tasks.data?.items ?? []).filter(
-        (t) =>
-          t.id === entry?.task.id ||
-          t.id === defaults.taskId ||
-          (t.company.status === 'active' && t.status !== 'cancelled'),
-      ),
-    [tasks.data, entry, defaults.taskId],
-  );
-  const selectedTask = selectable.find((t) => t.id === values.task_id);
+  const companyField = useController({ control, name: 'company_id' }).field;
+  const taskField = useController({ control, name: 'task_id' }).field;
+  const companyId = values.company_id ?? '';
+  const tasks = useTasks(taskFilters(companyId, STATUSES), !!companyId);
+  const selectedTask =
+    tasks.data?.items.find((t) => t.id === values.task_id) ??
+    (defaults.task?.id === values.task_id ? defaults.task : undefined);
+  const current = entry
+    ? { company: entry.company, task: entry.task }
+    : defaults.task && { company: defaults.task.company, task: defaults.task };
+
+  /** Cambia un campo y, si ya se intentó guardar, vuelve a validar. */
+  const set = (name: keyof Values, value: string) =>
+    setValue(name, value, { shouldDirty: true, shouldValidate: formState.isSubmitted });
 
   // Al editar sin tocar las horas se conservan los instantes exactos del registro (un registro de
   // cronómetro tiene segundos; los campos de hora solo muestran minutos).
@@ -182,37 +195,76 @@ export function EntryDialog({
       <form
         id="entry-form"
         onSubmit={handleSubmit(onSubmit)}
-        className="grid grid-cols-1 gap-4 sm:grid-cols-6"
+        className="grid grid-cols-2 gap-4 sm:grid-cols-6"
         noValidate
       >
-        <Field label="Actividad" error={e.task_id?.message} className="sm:col-span-6">
+        <div className="col-span-2 sm:col-span-6">
+          <ActivityPicker
+            companyId={companyId}
+            taskId={values.task_id ?? ''}
+            onChange={(company, task) => {
+              set('company_id', company);
+              set('task_id', task);
+            }}
+            statuses={STATUSES}
+            current={current}
+            errors={{ task: e.task_id?.message }}
+            companyRef={companyField.ref}
+            taskRef={taskField.ref}
+          />
+        </div>
+        <Field label="Fecha" error={e.date?.message} className="col-span-2">
           {(a) => (
-            <TaskSelect
-              {...a}
-              {...register('task_id')}
-              tasks={selectable}
-              truncated={(tasks.data?.total ?? 0) > (tasks.data?.items.length ?? 0)}
+            <Controller
+              control={control}
+              name="date"
+              render={({ field }) => <DateField {...a} ref={field.ref} value={field.value} onChange={field.onChange} />}
             />
           )}
         </Field>
-        <Field label="Fecha" error={e.date?.message} className="sm:col-span-2">
-          {(a) => <Input {...a} type="date" {...register('date')} />}
-        </Field>
-        <Field label="Inicio" error={e.start?.message} className="sm:col-span-2">
-          {(a) => <Input {...a} type="time" {...register('start')} />}
-        </Field>
-        <Field
-          label="Fin"
-          error={e.end?.message}
-          className="sm:col-span-2"
-          hint={interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}
-        >
-          {(a) => <Input {...a} type="time" {...register('end')} />}
-        </Field>
+        {(['start', 'end'] as const).map((name) => (
+          <Field
+            key={name}
+            label={name === 'start' ? 'Inicio' : 'Fin'}
+            error={e[name]?.message}
+            className="sm:col-span-2"
+            hint={name === 'end' && interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}
+            badge={
+              !entry && <NowButton field={name === 'start' ? 'inicio' : 'fin'} onPick={(time) => set(name, time)} />
+            }
+          >
+            {(a) => (
+              <Controller
+                control={control}
+                name={name}
+                render={({ field }) => (
+                  <TimeField
+                    {...a}
+                    ref={field.ref}
+                    title={name === 'start' ? 'Hora de inicio' : 'Hora de fin'}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            )}
+          </Field>
+        ))}
+        {!entry && (
+          <div className="col-span-2 sm:col-span-6">
+            <Durations
+              date={values.date ?? ''}
+              start={values.start ?? ''}
+              end={values.end ?? ''}
+              onPick={(end) => set('end', end)}
+              onMissingStart={() => setFocus('start')}
+            />
+          </div>
+        )}
         <Field
           label="Tarifa por hora (opcional)"
           error={e.rate?.message}
-          className="sm:col-span-3"
+          className="col-span-2 sm:col-span-3"
           hint={
             selectedTask
               ? `Si la dejas vacía: ${formatMoney(selectedTask.effective_hourly_rate, selectedTask.company.currency)}`
@@ -229,14 +281,14 @@ export function EntryDialog({
             />
           )}
         </Field>
-        <div className="flex items-end pb-2.5 sm:col-span-3">
+        <div className="col-span-2 flex items-end pb-2.5 sm:col-span-3">
           <Checkbox label="Facturable" {...register('billable')} />
         </div>
-        <Field label="Nota (opcional)" error={e.notes?.message} className="sm:col-span-6">
+        <Field label="Nota (opcional)" error={e.notes?.message} className="col-span-2 sm:col-span-6">
           {(a) => <Textarea {...a} rows={2} {...register('notes')} />}
         </Field>
 
-        <div className="sm:col-span-6" aria-live="polite">
+        <div className="col-span-2 sm:col-span-6" aria-live="polite">
           <QuotePreview
             loading={quote.isFetching}
             error={quote.error instanceof ApiError ? quote.error.message : null}
@@ -246,7 +298,7 @@ export function EntryDialog({
             billable={values.billable ?? true}
           />
         </div>
-        <div className="sm:col-span-6">
+        <div className="col-span-2 sm:col-span-6">
           <FormError message={formError} />
         </div>
       </form>

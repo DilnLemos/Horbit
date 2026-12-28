@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   bogota,
   createCompany,
@@ -7,13 +7,21 @@ import {
   createPlanned,
   createTask,
   grantAdmin,
+  pick,
+  pickActivity,
+  pickDate,
   registerUser,
+  setPreferences,
   startTimerSince,
   verificationLink,
 } from './support';
 
 /** Reglas WCAG 2.2 A/AA. Cada pantalla se revisa con datos reales, no vacía. */
 async function audit(page: Page) {
+  expect(await violations(page)).toEqual([]);
+}
+
+async function violations(page: Page, ignore: string[] = []): Promise<string[]> {
   // A mitad de un fundido, axe mide un contraste que nadie llega a ver.
   await page.evaluate(() =>
     Promise.all(
@@ -31,10 +39,28 @@ async function audit(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
-  const summary = results.violations.map(
-    (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-  );
-  expect(summary).toEqual([]);
+  return results.violations.flatMap((v) => {
+    const nodes = v.nodes.map((n) => n.target.join(' ')).filter((target) => !ignore.includes(`${v.id} ${target}`));
+    return nodes.length ? [`${v.id} (${v.impact}): ${nodes.join(', ')}`] : [];
+  });
+}
+
+/**
+ * Lo que axe marca a 375 px en el tablero y Reportes también con todo cerrado: regiones con
+ * desplazamiento horizontal sin foco, anteriores a F1-22. Solo esa regla en esos tres elementos.
+ */
+const BEHIND = [
+  'scrollable-region-focusable figure',
+  'scrollable-region-focusable section[aria-labelledby="by-task"] > .overflow-x-auto',
+  'scrollable-region-focusable section[aria-labelledby="detail"] > .overflow-x-auto',
+];
+
+/** Como `audit`, pero sigue: así una corrida dice todos los controles que fallan. */
+async function auditOpen(page: Page, control: string, ignore?: string[]) {
+  await expect(page.locator('.picker:popover-open'), control).toHaveCount(1);
+  expect.soft(await violations(page, ignore), control).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.picker:popover-open'), control).toHaveCount(0);
 }
 
 test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
@@ -167,9 +193,12 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Actividad completed', exact: true }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('combobox', { name: /^Estado/ }).locator('option:checked')).toHaveText(
-      'En aprobación',
-    );
+    const state = dialog.getByRole('combobox', { name: /^Estado/ });
+    await expect(state).toContainText('En aprobación');
+    await state.click();
+    await expect(page.getByRole('option', { selected: true })).toHaveText('En aprobación');
+    await audit(page);
+    await page.keyboard.press('Escape');
     await audit(page);
 
     for (const path of ['/app/dashboard', `/app/reports?company=${company.id}&from=2026-11-01&to=2026-11-30`]) {
@@ -179,6 +208,34 @@ test.describe('accesibilidad (axe, WCAG 2.2 AA)', () => {
       await page.waitForLoadState('networkidle');
       await audit(page);
     }
+  });
+
+  test('cada control abierto en registrar horas', async ({ page }) => {
+    // AC-CTRL-04
+    await registerUser(page.request);
+    const company = await createCompany(page.request);
+    const task = await createTask(page.request, company.id);
+    await createEntry(page.request, task.id, bogota('2026-11-18', '09:00'), bogota('2026-11-18', '10:00'));
+    await page.goto('/app/activities?log=1');
+    const dialog = page.getByRole('dialog', { name: 'Registrar horas' });
+    await expect(dialog.getByRole('group', { name: 'Recientes' })).toBeVisible();
+
+    await dialog.getByRole('combobox', { name: 'Empresa' }).click();
+    await expect(page.getByRole('option').first()).toBeVisible();
+    await audit(page);
+    await page.keyboard.press('Escape');
+    await pick(dialog.getByRole('combobox', { name: 'Empresa' }), company.name);
+    await expect(page.getByRole('option').first()).toBeVisible(); // actividad, abierta sola
+    await audit(page);
+    await page.keyboard.press('Escape');
+
+    await dialog.getByRole('combobox', { name: 'Fecha' }).click();
+    await expect(page.getByRole('columnheader').first()).toBeVisible();
+    await audit(page);
+    await page.keyboard.press('Escape');
+    await dialog.getByRole('textbox', { name: 'Inicio', exact: true }).press('Alt+ArrowDown');
+    await expect(page.getByRole('group', { name: 'Minutos' })).toBeVisible();
+    await audit(page);
   });
 
   test('aviso de correo sin verificar y /verify-email', async ({ page }) => {
@@ -272,10 +329,10 @@ test.describe('accesibilidad de la notificación de error (390 px)', () => {
     await createEntry(page.request, task.id, bogota('2026-11-18', '09:00'), bogota('2026-11-18', '10:00'));
     await page.goto('/app/activities?log=1');
     const dialog = page.getByRole('dialog', { name: 'Registrar horas' });
-    await dialog.getByLabel('Actividad').selectOption(task.id);
-    await dialog.getByLabel('Fecha').fill('2026-11-18');
-    await dialog.getByLabel('Inicio').fill('09:30');
-    await dialog.getByLabel('Fin').fill('11:00');
+    await pickActivity(dialog, company.name, task.title);
+    await pickDate(dialog.getByRole('combobox', { name: 'Fecha' }), '2026-11-18');
+    await dialog.getByRole('textbox', { name: 'Inicio', exact: true }).fill('09:30');
+    await dialog.getByRole('textbox', { name: 'Fin', exact: true }).fill('11:00');
     await dialog.getByRole('button', { name: 'Registrar', exact: true }).click();
     await auditWithNotice(page);
   });
@@ -289,3 +346,208 @@ test.describe('accesibilidad de la notificación de error (390 px)', () => {
     await auditWithNotice(page);
   });
 });
+
+// AC-CTRL-04: axe con cada control abierto, en escritorio y en hoja inferior.
+for (const [shape, viewport] of [
+  ['escritorio', { width: 1440, height: 900 }],
+  ['375 px', { width: 375, height: 812 }],
+] as const) {
+  test.describe(`accesibilidad de cada control abierto (${shape})`, () => {
+    test.use({ viewport });
+    test.beforeEach(() => test.slow()); // Varias auditorías seguidas.
+
+    const combo = (scope: Page | Locator, name: string | RegExp) =>
+      scope.getByRole('combobox', { name, exact: typeof name === 'string' });
+
+    async function open(page: Page, control: Locator, label: string, ignore?: string[]) {
+      await control.click();
+      await auditOpen(page, label, ignore);
+    }
+
+    /** Una empresa con más de 8 actividades: la lista lleva buscador y desplazamiento. */
+    async function seed(page: Page) {
+      await registerUser(page.request);
+      const company = await createCompany(page.request, { name: 'Café Andino' });
+      const titles = Array.from({ length: 12 }, (_, i) => `Actividad ${String(i + 1).padStart(2, '0')}`);
+      const tasks = [];
+      for (const title of titles) tasks.push(await createTask(page.request, company.id, title));
+      return { company, task: tasks[0]! };
+    }
+
+    test('zona horaria, hora del correo y moneda', async ({ page }) => {
+      await registerUser(page.request);
+      await setPreferences(page.request, { preferences: { blocks_reminder_enabled: true } });
+      await page.goto('/app/settings');
+      await open(page, combo(page, 'Zona horaria'), 'zona horaria');
+      await page.getByRole('button', { name: 'Elegir hora del correo' }).click();
+      await auditOpen(page, 'hora del correo');
+
+      await page.goto('/app/companies?new=1');
+      const dialog = page.getByRole('dialog', { name: 'Nueva empresa' });
+      await open(page, combo(dialog, 'Moneda'), 'moneda');
+    });
+
+    test('actividades: filtros, estado de fila y actividad nueva', async ({ page }) => {
+      await seed(page);
+      await page.goto('/app/activities');
+      await open(page, combo(page, 'Filtrar por estado'), 'filtro de estado');
+      await open(page, combo(page, 'Empresa'), 'filtro de empresa');
+      await open(page, combo(page, /^Estado de/).first(), 'estado de la actividad');
+
+      await page.goto('/app/activities?new=1');
+      const dialog = page.getByRole('dialog', { name: 'Nueva actividad' });
+      await open(page, combo(dialog, 'Empresa'), 'empresa de la actividad nueva');
+      await open(page, combo(dialog, 'Estado'), 'estado de la actividad nueva');
+      await open(page, combo(dialog, 'Prioridad'), 'prioridad');
+      await open(page, combo(dialog, /^Fecha límite/), 'fecha límite');
+    });
+
+    test('registrar horas y cronómetro con más de 8 actividades', async ({ page }) => {
+      const { company } = await seed(page);
+      await page.goto('/app/activities?log=1');
+      const log = page.getByRole('dialog', { name: 'Registrar horas' });
+      await pick(combo(log, 'Empresa'), company.name);
+      await expect(page.getByRole('combobox', { name: /^Buscar en / })).toBeVisible();
+      await auditOpen(page, 'actividades al registrar horas');
+
+      await page.goto('/app/dashboard');
+      await page.getByRole('button', { name: 'Iniciar cronómetro' }).filter({ visible: true }).first().click();
+      const timer = page.getByRole('dialog', { name: 'Iniciar cronómetro' });
+      await open(page, combo(timer, 'Empresa'), 'empresa del cronómetro');
+      await pick(combo(timer, 'Empresa'), company.name);
+      await expect(page.getByRole('combobox', { name: /^Buscar en / })).toBeVisible();
+      await auditOpen(page, 'actividades del cronómetro');
+      await timer.getByRole('button', { name: 'Nueva actividad' }).click();
+      await open(page, combo(timer, 'Empresa'), 'empresa de actividad nueva en el cronómetro');
+    });
+
+    test('actividades recortadas a 500: la nota cierra la lista', async ({ page }) => {
+      await registerUser(page.request);
+      const company = await createCompany(page.request, { name: 'Café Andino' });
+      // Crear 501 de verdad no aporta nada a lo que se mira: se simula la respuesta de la API.
+      await page.route(/\/api\/v1\/tasks\?.*company_id=/, async (route) => {
+        const items = Array.from({ length: 500 }, (_, i) => ({
+          id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+          title: `Actividad ${String(i + 1).padStart(3, '0')}`,
+          status: 'in_progress',
+          priority: 'medium',
+          due_date: null,
+          company: { id: company.id, name: company.name },
+        }));
+        await route.fulfill({ json: { items, total: 501 } });
+      });
+      await page.goto('/app/activities?log=1');
+      await pick(combo(page.getByRole('dialog', { name: 'Registrar horas' }), 'Empresa'), company.name);
+      await expect(page.getByRole('option')).toHaveCount(500);
+      const list = page.getByRole('listbox');
+      await list.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      const note = list.getByText('Se muestran las primeras 500 actividades de esta empresa.');
+      await expect(note).toBeInViewport({ ratio: 1 });
+      // Va después de la última actividad y dentro de lo que se ve de la lista.
+      const last = (await page.getByRole('option').last().boundingBox())!;
+      const box = (await note.boundingBox())!;
+      const shown = (await list.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(last.y + last.height);
+      expect(box.y + box.height).toBeLessThanOrEqual(shown.y + shown.height + 1);
+      await page.screenshot({
+        path: `../.sdd/trabajo/F1-22/evidencia/lista-recortada-${viewport.width}.png`,
+        animations: 'disabled',
+      });
+      await auditOpen(page, 'lista recortada a 500');
+    });
+
+    test('planificar un bloque y corregir la hora de fin', async ({ page }) => {
+      const { company, task } = await seed(page);
+      await page.goto('/app/calendar?view=week&date=2026-11-18&new=1');
+      const planned = page.getByRole('dialog', { name: 'Planificar bloque' });
+      await open(page, combo(planned, 'Fecha'), 'fecha del bloque');
+      await planned.getByRole('button', { name: 'Elegir hora de inicio' }).click();
+      await auditOpen(page, 'hora del bloque');
+      await open(page, combo(planned, /^Empresa/), 'empresa del bloque');
+      await pick(combo(planned, /^Empresa/), company.name);
+      await open(page, combo(planned, /^Actividad/), 'actividad del bloque');
+
+      await startTimerSince(page.request, task.id, 25 * 3600);
+      await page.goto('/app/dashboard');
+      await page
+        .getByRole('button', { name: /^Detener/ })
+        .filter({ visible: true })
+        .first()
+        .click();
+      const end = page.getByRole('dialog', { name: '¿A qué hora terminaste?' });
+      await open(page, combo(end, 'Fecha de fin'), 'fecha de fin');
+      await end.getByRole('button', { name: 'Elegir hora de fin' }).click();
+      await auditOpen(page, 'hora de fin');
+    });
+
+    test('tablero y reportes: empresa, período y sus calendarios', async ({ page }) => {
+      const { company, task } = await seed(page);
+      await createEntry(page.request, task.id, bogota('2026-11-18', '09:00'), bogota('2026-11-18', '10:00'));
+      await page.goto('/app/dashboard');
+      await open(page, combo(page, 'Período').last(), 'período del tablero', BEHIND);
+
+      await page.goto(`/app/reports?company=${company.id}&from=2026-11-01&to=2026-11-30`);
+      await expect(page.getByText('Actividad 01').first()).toBeAttached();
+      await page.waitForLoadState('networkidle');
+      await open(page, combo(page, 'Empresa'), 'empresa de reportes', BEHIND);
+      await open(page, combo(page, 'Período').last(), 'período de reportes', BEHIND);
+      await pick(combo(page, 'Período').last(), /Personalizado/);
+
+      // V3: a 375 px axe no entiende la capa superior y cree que la barra inferior, que queda detrás,
+      // tapa «Ir a hoy». Se comprueba con el navegador que nada de la barra está encima y solo entonces
+      // se la hace invisible para axe (ninguna regla se desactiva).
+      await combo(page, 'Desde').click();
+      const today = page.getByRole('button', { name: 'Ir a hoy' });
+      await expect(today).toBeVisible();
+      await page
+        .locator('.picker:popover-open')
+        .evaluate((layer) => Promise.all(layer.getAnimations({ subtree: true }).map((a) => a.finished)));
+      const covered = await today.evaluate((el) => {
+        const { left, top, width, height } = el.getBoundingClientRect();
+        return [0.05, 0.25, 0.5, 0.75, 0.95].flatMap((x) =>
+          [0.05, 0.5, 0.95].filter((y) =>
+            document.elementFromPoint(left + width * x, top + height * y)?.closest('nav'),
+          ),
+        ).length;
+      });
+      expect(covered).toBe(0);
+      await page.keyboard.press('Escape');
+      await page.addStyleTag({ content: 'nav[aria-label="Principal"] { visibility: hidden !important }' });
+
+      await open(page, combo(page, 'Desde'), 'calendario «Desde»', BEHIND);
+      await open(page, combo(page, 'Hasta'), 'calendario «Hasta»', BEHIND);
+      await combo(page, 'Desde').click();
+      await page
+        .locator('.picker:popover-open')
+        .getByRole('button', { name: /^Noviembre/ })
+        .click();
+      await auditOpen(page, 'meses del calendario', BEHIND);
+    });
+
+    test('administración: rol, orden y «Hecha por»', async ({ page }) => {
+      const admin = await registerUser(page.request, 'Ada Admin');
+      grantAdmin(admin.email);
+      // La lista de autores crece con la plataforma: se alarga aquí para que tenga desplazamiento.
+      await page.route(/\/api\/v1\/admin\/users\?.*role=admin/, async (route) => {
+        const response = await route.fetch();
+        const body = (await response.json()) as { items: object[] };
+        const items = Array.from({ length: 30 }, (_, i) => ({
+          ...body.items[0],
+          id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+          email: `admin-${i}@example.com`,
+        }));
+        await route.fulfill({ response, json: { ...body, items } });
+      });
+      await page.goto('/app/admin/audit');
+      await page.waitForLoadState('networkidle');
+      await open(page, combo(page, /^Hecha por/), 'Hecha por');
+
+      await page.unrouteAll({ behavior: 'wait' });
+      await page.goto('/app/admin/users');
+      await page.waitForLoadState('networkidle');
+      await open(page, combo(page, /^Rol/), 'rol');
+      // En escritorio se ordena desde la cabecera de la tabla.
+      if (viewport.width < 768) await open(page, combo(page, /^Orden/), 'orden');
+    });
+  });
+}

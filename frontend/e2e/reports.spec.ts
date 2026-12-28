@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { bogota, createCompany, createEntry, createTask, pdfText, registerUser } from './support';
+import { bogota, createCompany, createEntry, createTask, pdfText, pick, registerUser } from './support';
 
 /** Empresa a $ 80.000/h con 2 h + 1 h 30 min en noviembre de 2026: total $ 280.000. */
 async function seedNovember(page: Page) {
@@ -16,7 +16,7 @@ test('AC-REP-07: generar el reporte del mes desde la UI y ver los totales', asyn
   const company = await seedNovember(page);
   await page.goto('/app/reports?from=2026-11-01&to=2026-11-30');
 
-  await page.getByLabel('Empresa', { exact: true }).selectOption({ label: company.name });
+  await pick(page.getByRole('combobox', { name: 'Empresa', exact: true }), company.name);
   await expect(page.getByTestId('report-total')).toHaveText(/\$\s280\.000/);
   await expect(page.getByRole('article', { name: 'Reporte' })).toContainText('3 h 30 min');
   await expect(page.getByRole('article', { name: 'Reporte' })).toContainText('Tablero de envíos');

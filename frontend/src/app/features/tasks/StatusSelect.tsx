@@ -2,11 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { api, errorMessage } from '../../api/client';
 import { invalidateWork } from '../../api/hooks';
-import { isClosed, TASK_STATUSES, type Task, type TaskStatus } from '../../api/types';
-import { STATUS_LABELS } from '../../lib/format';
-import { CHEVRON } from '../../ui/Field';
-import { PhaseGlyph, STATUS_TONE } from '../../ui/misc';
+import { isClosed, type Task, type TaskStatus } from '../../api/types';
+import { STATUS_TONE } from '../../ui/misc';
+import { Select } from '../../ui/Select';
 import { useToast } from '../../ui/Toast';
+import { STATUS_OPTIONS } from './options';
 
 /**
  * Cambia el estado desde la propia fila, que se reestiliza en su sitio. Solo al cerrar o reabrir
@@ -33,25 +33,15 @@ export function StatusSelect({ task }: { task: Task }) {
   });
 
   return (
-    <span className="relative inline-flex">
-      <PhaseGlyph
-        status={task.status}
-        className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2"
-      />
-      <select
-        aria-label={`Estado de ${task.title}`}
-        value={task.status}
-        disabled={mutation.isPending}
-        onChange={(e) => mutation.mutate(e.target.value as TaskStatus)}
-        className={`touch-target h-9 cursor-pointer appearance-none rounded-full border-[1.5px] bg-[length:14px] bg-[right_0.7rem_center] bg-no-repeat pr-8 pl-8 text-[0.8125rem] font-medium transition-colors duration-120 hover:border-ink disabled:opacity-60 ${STATUS_TONE[task.status].pill}`}
-        style={{ backgroundImage: CHEVRON }}
-      >
-        {TASK_STATUSES.map((s) => (
-          <option key={s} value={s}>
-            {STATUS_LABELS[s]}
-          </option>
-        ))}
-      </select>
-    </span>
+    <Select
+      bare
+      aria-label={`Estado de ${task.title}`}
+      value={task.status}
+      options={STATUS_OPTIONS}
+      disabled={mutation.isPending}
+      onChange={(status) => mutation.mutate(status as TaskStatus)}
+      width={208}
+      className={`touch-target inline-flex h-9 w-36 gap-1.5 rounded-full border-[1.5px] px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors duration-120 hover:border-ink aria-disabled:opacity-60 ${STATUS_TONE[task.status].pill}`}
+    />
   );
 }

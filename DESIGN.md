@@ -322,7 +322,7 @@ Directos y compactos; la presión se siente con un leve hundimiento.
 - **Internal Padding:** 20 px (paneles) o 16 px (bloque del cronómetro); los títulos de panel son `label` en `ink-2` con la acción secundaria a la derecha como enlace de 13 px.
 
 ### Inputs / Fields
-- **Style:** fondo `surface`, borde 1 px `line-strong`, esquinas de 8 px, alto mínimo 40 px (44 px en el acceso), 15 px, tabulares en `Input`. Selector nativo con flecha SVG propia en `ink-2`.
+- **Style:** fondo `surface`, borde 1 px `line-strong`, esquinas de 8 px, alto mínimo 40 px (44 px en el acceso), 15 px, tabulares en `Input`. Desplegables, fechas y horas usan los controles propios (`Select`, `DateField`, `TimeField`; ADR-020), no los nativos.
 - **Label:** visible siempre, 13 px 500 `ink-2`, 6 px sobre el control; ayuda en `ink-3` enlazada con `aria-describedby`.
 - **Hover / Focus:** el borde pasa a `#44527a`; en foco, borde y anillo de latón (2 px, 1 px de separación). Transición de 120 ms.
 - **Error / Disabled:** `aria-invalid` pone el borde en `danger` y el mensaje (13 px, `danger`, `role="alert"`) sustituye a la ayuda; deshabilitado al 55 % y cursor prohibido. Los errores sin campo van en un bloque `danger` al 10 % con borde al 40 %.

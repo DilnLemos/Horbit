@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { createCompany, createTask, registerUser } from './support';
+import { bogota, createCompany, createEntry, createTask, pick, pickDate, registerUser } from './support';
 
 test('AC-TASK-10: registrar una actividad con horas y ver duración e importe calculados', async ({ page }) => {
   await registerUser(page.request);
@@ -8,12 +8,12 @@ test('AC-TASK-10: registrar una actividad con horas y ver duración e importe ca
 
   await page.getByRole('button', { name: 'Nueva actividad' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nueva actividad' });
-  await dialog.getByLabel('Empresa').selectOption({ label: company.name });
+  await pick(dialog.getByRole('combobox', { name: 'Empresa' }), company.name);
   await dialog.getByLabel('Actividad', { exact: true }).fill('Rediseño de la tienda');
   await dialog.getByLabel('Registrar ya las horas trabajadas').check();
-  await dialog.getByLabel('Fecha', { exact: true }).fill('2026-11-20');
-  await dialog.getByLabel('Inicio').fill('09:00');
-  await dialog.getByLabel('Fin', { exact: true }).fill('11:30');
+  await pickDate(dialog.getByRole('combobox', { name: 'Fecha', exact: true }), '2026-11-20');
+  await dialog.getByRole('textbox', { name: 'Inicio', exact: true }).fill('09:00');
+  await dialog.getByRole('textbox', { name: 'Fin', exact: true }).fill('11:30');
   await dialog.getByRole('button', { name: 'Crear actividad' }).click();
   await expect(dialog).toBeHidden();
 
@@ -210,7 +210,8 @@ test('AC-TASK-16: un desplegable filtra por un solo estado', async ({ page }) =>
   await page.goto('/app/activities?page=1');
 
   const filter = stateFilter(page);
-  await expect(filter.locator('option')).toHaveText([
+  await filter.click();
+  await expect(page.getByRole('option')).toHaveText([
     'Todos los estados',
     'Pendiente',
     'En curso',
@@ -218,20 +219,20 @@ test('AC-TASK-16: un desplegable filtra por un solo estado', async ({ page }) =>
     'Entregada',
     'Cancelada',
   ]);
-  await expect(filter).toHaveJSProperty('multiple', false);
+  await expect(page.getByRole('listbox')).not.toHaveAttribute('aria-multiselectable', 'true'); // solo uno
 
-  await filter.selectOption({ label: 'Pendiente' });
+  await pick(filter, 'Pendiente');
   await expect(page).toHaveURL(/\/app\/activities\?status=pending$/); // vuelve a la primera página
   await expect(row(page, 'Por hacer')).toBeVisible();
   await expect(row(page, 'Haciendo')).toHaveCount(0);
 
-  await filter.selectOption({ label: 'En curso' });
+  await pick(filter, 'En curso');
   await expect(page).toHaveURL(/\?status=in_progress$/);
   await expect(row(page, 'Haciendo')).toBeVisible();
   await expect(row(page, 'Por hacer')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Limpiar filtros' }).click();
-  await expect(filter).toHaveValue('');
+  await expect(filter).toHaveText('Todos los estados');
   await expect(page).not.toHaveURL(/status=/);
   await expect(row(page, 'Por hacer')).toBeVisible();
   await expect(row(page, 'Haciendo')).toBeVisible();
@@ -245,13 +246,13 @@ test('AC-TASK-16: el enlace del tablero y una dirección con varios estados', as
 
   await page.goto('/app/dashboard');
   await page.locator('a[href="/app/activities?status=pending"]').click();
-  await expect(stateFilter(page)).toHaveValue('pending');
+  await expect(stateFilter(page)).toHaveText('Pendiente');
   await expect(row(page, 'Por hacer')).toBeVisible();
   await expect(row(page, 'Lista')).toHaveCount(0);
 
   // E14: manda el primer estado válido.
   await page.goto('/app/activities?status=otro&status=completed&status=pending');
-  await expect(stateFilter(page)).toHaveValue('completed');
+  await expect(stateFilter(page)).toHaveText('En aprobación');
   await expect(row(page, 'Lista')).toBeVisible();
   await expect(row(page, 'Por hacer')).toHaveCount(0);
 });
@@ -317,3 +318,86 @@ test('AC-TASK-14: sin `priority` en la respuesta y con estados mezclados, no hay
   await expect(movers(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// AC-TASK-17
+const STATUSES = ['Pendiente', 'En curso', 'En aprobación', 'Entregada', 'Cancelada'];
+
+/** Abre el selector de estado, comprueba las cinco opciones con icono y elige una; devuelve lo guardado. */
+async function changeStatus(page: Page, control: Locator, to: string) {
+  await control.click();
+  const options = page.getByRole('option');
+  await expect(options).toHaveText(STATUSES);
+  for (const name of STATUSES) await expect(page.getByRole('option', { name }).locator('svg').first()).toBeVisible();
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/api/v1/tasks/'));
+  await page.getByRole('option', { name: to }).click();
+  const response = await saved;
+  expect(response.ok()).toBeTruthy();
+  await expect(control).toContainText(to);
+  return ((await response.json()) as { status: string }).status;
+}
+
+test('AC-TASK-17: el estado se cambia desde la fila, la tarjeta y el detalle', async ({ page }) => {
+  await seed(page, ['Alfa']);
+  await page.goto('/app/activities');
+  const control = page.getByRole('combobox', { name: 'Estado de Alfa' });
+  expect(await changeStatus(page, control, 'Pendiente')).toBe('pending');
+  await expect(control).toBeFocused();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await changeStatus(page, control, 'En aprobación')).toBe('completed');
+
+  await row(page, 'Alfa').click();
+  const detail = page.getByRole('dialog').getByRole('combobox', { name: /^Estado/ });
+  expect(await changeStatus(page, detail, 'En curso')).toBe('in_progress');
+});
+
+test('AC-TASK-17: a 375 px la cabecera tiene un solo «+» con las dos acciones', async ({ page }) => {
+  await seed(page, ['Alfa']);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/app/activities');
+  await expect(row(page, 'Alfa')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Registrar horas' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Nueva actividad' })).toHaveCount(0);
+  const more = page.getByRole('button', { name: 'Crear o registrar' });
+  const item = (name: string) =>
+    page.getByRole('menuitem', { name }).or(page.getByRole('button', { name, exact: true }));
+
+  for (const name of ['Nueva actividad', 'Registrar horas']) {
+    await more.click();
+    await item(name).click();
+    await expect(page.getByRole('dialog', { name })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+});
+
+for (const width of [1024, 1279]) {
+  test(`AC-TASK-17: a ${width} px la tabla muestra «Fecha límite» sin desborde`, async ({ page }) => {
+    await registerUser(page.request);
+    const company = await createCompany(page.request, { name: 'Estudio de diseño del norte', rate: '950000' });
+    const task = await createTask(page.request, company.id, 'Rediseño completo del flujo de pago de la tienda', {
+      status: 'completed',
+      priority: 'medium',
+    });
+    expect(
+      (await page.request.patch(`/api/v1/tasks/${task.id}`, { data: { due_date: '2026-12-12' } })).ok(),
+    ).toBeTruthy();
+    await createEntry(page.request, task.id, bogota('2026-11-18', '00:00'), bogota('2026-11-18', '23:30'));
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/app/activities');
+
+    await expect(page.getByRole('columnheader', { name: 'Fecha límite' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: /12(\/12| dic)/ })).toBeVisible();
+    const problems = await page.getByRole('table').evaluate((table) => ({
+      scroll: document.documentElement.scrollWidth - window.innerWidth,
+      table: table.scrollWidth - table.parentElement!.clientWidth,
+      // Celdas cuyo contenido se sale de su columna: es lo que encima un texto sobre el vecino.
+      cells: [...table.querySelectorAll('th, td')]
+        .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
+        .map((cell) => cell.textContent),
+    }));
+    expect(problems.scroll).toBeLessThanOrEqual(0);
+    expect(problems.table).toBeLessThanOrEqual(0);
+    expect(problems.cells).toEqual([]);
+  });
+}

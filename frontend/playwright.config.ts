@@ -30,6 +30,17 @@ export default defineConfig({
       testIgnore: 'iphone.spec.ts',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
+    // Los controles de selección se comprueban en los tres motores (AC-CTRL-01).
+    {
+      name: 'firefox',
+      testMatch: 'controls.spec.ts',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: 'webkit',
+      testMatch: 'controls.spec.ts',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } },
+    },
     // Motor de Safari. No pinta los campos nativos de iOS ni su zoom: eso se mira en un iPhone real.
     { name: 'iphone', testMatch: 'iphone.spec.ts', use: devices['iPhone 16 Pro'] },
   ],

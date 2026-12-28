@@ -40,6 +40,12 @@
 
 - En la pantalla se elige un estado o «Todos los estados». La API sigue aceptando varios.
 
+### Detalles de la pantalla (F1-22)
+
+- La lista abierta del selector de estado de cada actividad muestra el color, el icono y el texto de cada estado.
+- En móvil, la cabecera de Actividades muestra un solo botón «+», desde el que se crea una actividad o se registran horas.
+- La columna «Fecha límite» se ve en toda la tabla, desde 1024 px.
+
 ## Criterios de aceptación
 
 | ID | Criterio |
@@ -60,3 +66,4 @@
 | AC-TASK-14 | (E2E) Cuando se reordena la lista, entonces se puede arrastrar con ratón y con el dedo desde un control de al menos 44 × 44 px en táctil que no impide desplazar la página, y también subir un puesto, bajar un puesto o mover al principio sin arrastrar, solo con teclado o con toques, incluso si el destino está en otra página; el foco se queda en la actividad movida o, si salió de la página, en la lista; un lector de pantalla recibe la posición nueva; el orden sigue igual al recargar; y si falla el guardado, la actividad vuelve a su lugar y sale un aviso |
 | AC-TASK-15 | Cuando se muestra una prioridad o un estado, entonces cada una de las tres prioridades y cada uno de los cinco estados tiene un color propio, acompañado siempre de su texto y de un icono, con los mismos colores de estado en Actividades, detalle, tablero y Reportes, y axe no encuentra fallos WCAG 2.2 AA; `completed` se lee «En aprobación» en todas las pantallas y en `actividades.csv`, y «Completada» ya no aparece; la API sigue usando `completed` |
 | AC-TASK-16 | (E2E) Cuando se filtra por estado en Actividades, entonces un desplegable ofrece «Todos los estados» y los cinco estados, y solo permite elegir uno; elegirlo actualiza la lista y la dirección y vuelve a la primera página; el enlace del tablero `/app/activities?status=<estado>` abre con ese estado elegido; una dirección con varios estados usa el primero válido; y «Limpiar filtros» vuelve a «Todos los estados» |
+| AC-TASK-17 | (E2E) Cuando se usa la pantalla Actividades, entonces el selector de estado de cada fila, de cada tarjeta y del detalle abre una lista con el color, el icono y el texto de los cinco estados, y elegir uno lo guarda; a 375 px la cabecera muestra un solo botón «+», desde el que se puede crear una actividad o registrar horas; y a 1024 y a 1279 px la tabla muestra la columna «Fecha límite» sin desplazamiento horizontal ni textos encimados |

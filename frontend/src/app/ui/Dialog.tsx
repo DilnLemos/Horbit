@@ -86,7 +86,7 @@ export function Dialog({
     // El foco empieza en el primer campo del formulario, no en el botón de cerrar.
     const initial = () =>
       el.querySelector<HTMLElement>(
-        '[data-autofocus], form input:not([type=hidden]):not([disabled]), form select, form textarea',
+        '[data-autofocus], form input:not([type=hidden]):not([disabled]), form [role=combobox], form textarea',
       );
     if (!el.open) {
       opener.current = document.activeElement;
@@ -94,7 +94,7 @@ export function Dialog({
       initial()?.focus();
     } else if (!el.contains(document.activeElement)) {
       // Reabierto durante la salida: el `inert` de la salida le quitó el foco (queda en <body>).
-      (initial() ?? el.querySelector<HTMLElement>('button:not([disabled]), [href], input, select, textarea'))?.focus();
+      (initial() ?? el.querySelector<HTMLElement>('button:not([disabled]), [href], input, textarea'))?.focus();
     }
   }, [open]);
 

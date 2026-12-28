@@ -264,6 +264,30 @@
     color: var(--color-ink-3);
     cursor: not-allowed;
   }
+  /* Disparadores propios. Con `:where` las variantes (`max-sm:hidden`) siguen mandando. */
+  &:where(.picker-trigger) {
+    display: flex;
+  }
+  &:where(.picker-trigger[aria-disabled='true']) {
+    border-color: var(--color-paper-200);
+    background-color: var(--color-sunken);
+    color: var(--color-ink-3);
+  }
+  &:where(.picker-time) {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-block: 0;
+    padding-right: 0.375rem;
+  }
+  &:where(.picker-trigger[aria-expanded='true']),
+  &:where(.picker-time:has(input:focus-visible, [aria-expanded='true'])) {
+    border-color: var(--color-solar);
+    box-shadow: 0 0 0 4px rgb(255 90 31 / 0.22);
+  }
+  &:where(.picker-time:has(input[aria-invalid='true'])) {
+    border-color: var(--color-danger);
+  }
 }
 
 @media (pointer: coarse) {
@@ -273,17 +297,9 @@
   }
   /* iOS amplía la página al tocar un campo con letra menor de 16 px. */
   input,
-  select,
-  textarea {
+  textarea,
+  .picker-trigger.field {
     font-size: 1rem;
-  }
-  /* Con el aspecto nativo, iOS da a fecha y hora un ancho propio que se sale del formulario. */
-  input:is([type='date'], [type='time']) {
-    appearance: none;
-    min-width: 0;
-    &::-webkit-date-and-time-value {
-      text-align: left;
-    }
   }
 }
 
@@ -701,97 +717,394 @@ html {
 }
 
 /*
- * Lista desplegable con icono y color (F1-14). Mejora progresiva: sin `base-select` (Firefox) sale
- * la lista del sistema, solo con texto. Sin capa para ganar a las utilidades.
+ * Controles de selección (F1-22, ADR-020): capa `popover` + marco espacio con hoja de papel. En la capa
+ * de componentes, para que las utilidades puedan ajustar controles y opciones.
  */
-@supports (appearance: base-select) {
-  .rich-select,
-  .rich-select::picker(select) {
-    appearance: base-select;
-  }
-  .rich-select {
+@layer components {
+  .picker-trigger {
     display: flex;
-    align-items: center;
-    white-space: nowrap;
-  }
-  .rich-select::picker-icon {
-    display: none;
-  }
-  .rich-select::picker(select) {
-    min-width: anchor-size(width);
-    margin-block: 6px;
-    padding: 4px;
-    border: 1.5px solid var(--color-edge);
-    border-radius: 16px;
-    background: var(--color-surface);
-    box-shadow: var(--shadow-float);
-  }
-  .rich-select option {
-    display: flex;
-    min-height: 2.25rem;
     align-items: center;
     gap: 0.625rem;
-    padding: 0 0.625rem;
-    border-radius: 10px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .picker-trigger[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+  .picker-chevron {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    margin: -0.25rem -0.375rem -0.25rem auto;
+    border-radius: 8px;
+  }
+  [aria-expanded='true'] > .picker-chevron {
+    background: var(--color-sunken);
+  }
+  .picker-time input {
+    width: 100%;
+    min-width: 0;
+    align-self: stretch;
+    background: transparent;
+    outline: none;
+  }
+  .picker-clock {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .picker-clock[aria-expanded='true'] {
+    background: var(--color-sunken);
+  }
+
+  /* La capa: toda la pantalla, transparente. No fija `display`: cerrada la oculta el navegador. */
+  .picker {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: transparent;
     color: var(--color-ink);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+    white-space: normal;
+    transition:
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
+  }
+  .picker:not(:popover-open) {
+    pointer-events: none;
+  }
+  /* Menú: entra en 160 ms y sale en 120, desde su control. */
+  .picker-box {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    max-width: calc(100vw - 16px);
+    max-height: min(34rem, calc(100dvh - 16px));
+    opacity: 0;
+    transform: scale(0.95);
+    transition:
+      opacity 120ms var(--ease-out-expo),
+      transform 120ms var(--ease-out-expo);
+  }
+  .picker:popover-open .picker-box {
+    opacity: 1;
+    transform: none;
+    transition-duration: 160ms;
+  }
+  @starting-style {
+    .picker:popover-open .picker-box {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+  .picker-panel {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 3px;
+    border-radius: 19px;
+    box-shadow: var(--shadow-float);
+    isolation: isolate;
+  }
+  .picker-ribbon {
+    position: relative;
+    padding: 8px 6px 10px;
+  }
+  .picker-stars {
+    position: absolute;
+    inset: -3px;
+    pointer-events: none;
+    background-image:
+      radial-gradient(1px 1px at 8% 22%, #fff 50%, transparent),
+      radial-gradient(1px 1px at 23% 74%, #fff 50%, transparent),
+      radial-gradient(1.5px 1.5px at 41% 14%, #fff 50%, transparent),
+      radial-gradient(1px 1px at 57% 58%, #fff 50%, transparent),
+      radial-gradient(1px 1px at 69% 30%, #fff 50%, transparent),
+      radial-gradient(1.5px 1.5px at 84% 82%, #fff 50%, transparent),
+      radial-gradient(1px 1px at 93% 12%, #fff 50%, transparent);
+    opacity: 0.7;
+  }
+  .picker-sheet {
+    position: relative;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    border-radius: 16px;
+    background: var(--color-surface);
+  }
+  /* Con una lista dentro, se desplaza la lista (axe: es el popup del combobox) y no la hoja. */
+  .picker-sheet:has(> [role='listbox']) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .picker-dismiss {
+    display: none;
+  }
+  .picker-option {
+    display: flex;
+    min-height: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 0.625rem;
+    border: 1.5px solid transparent;
+    border-radius: 12px;
     font-weight: 500;
     cursor: pointer;
   }
-  .rich-select option:is(:checked, :hover, :focus-visible) {
+  .picker-option[aria-selected='true'] {
+    border-color: var(--color-ink);
     background: var(--color-ground);
   }
-  .rich-select option::checkmark {
-    order: 1;
-    margin-left: auto;
+  .picker-message {
+    padding: 0.75rem 0.625rem;
+    color: var(--color-ink-2);
+    font-size: 0.8125rem;
+    text-align: center;
   }
-  .rich-select option::before {
-    content: '';
-    width: 1rem;
-    height: 1rem;
+  .picker-message:empty {
+    display: none;
+  }
+  .picker-search {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0 0.875rem;
+    border: 1.5px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: rgb(21 21 29 / 0.7);
+    color: var(--color-ink-2);
+  }
+  .picker-search:has(:focus-visible) {
+    border-color: var(--color-solar);
+  }
+  .picker-search input {
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+    color: var(--color-ink);
+    outline: none;
+  }
+  .picker-nav {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
     flex-shrink: 0;
-    mask-repeat: no-repeat;
-    mask-size: contain;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--color-sunken);
+    cursor: pointer;
   }
-  .rich-select option[value='']::before {
-    background: var(--color-ink);
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><circle cx='8' cy='8' r='6.25' stroke='black' stroke-dasharray='2.5 2.4'/></svg>");
+  .picker-day {
+    display: grid;
+    width: 2.75rem;
+    max-width: 100%;
+    height: 2.75rem;
+    margin: 1px auto;
+    place-items: center;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
   }
-  .rich-select option[value='pending']::before {
-    background: var(--color-status-pending);
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><circle cx='8' cy='8' r='6.25' stroke='black'/></svg>");
+  .picker-day[aria-current='date'] {
+    background: radial-gradient(circle at 50% 82%, var(--color-solar) 2.5px, var(--color-solar-soft) 3px);
   }
-  .rich-select option[value='in_progress']::before {
-    background: var(--color-status-progress);
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><circle cx='8' cy='8' r='6.25' stroke='black'/><path d='M8 1.75a6.25 6.25 0 0 0 0 12.5Z' fill='black'/></svg>");
+  .picker-day[aria-pressed='true'] {
+    background: var(--color-action);
+    color: var(--color-on-action);
   }
-  .rich-select option[value='completed']::before {
-    background: var(--color-status-approval);
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><circle cx='8' cy='8' r='7' fill='black'/></svg>");
+  .picker-day[aria-pressed='true'][aria-current='date'] {
+    background: radial-gradient(circle at 50% 82%, var(--color-solar) 2.5px, var(--color-action) 3px);
   }
-  .rich-select option[value='delivered']::before {
-    background: var(--color-status-delivered);
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><mask id='m'><rect width='16' height='16' fill='white'/><path d='M4.9 8.2 7 10.3l4.2-4.4' stroke='black' stroke-width='1.6'/></mask><circle cx='8' cy='8' r='7' fill='black' mask='url(%23m)'/></svg>");
+  .picker-day[aria-disabled='true'] {
+    color: var(--color-ink-3);
+    text-decoration: line-through;
+    cursor: not-allowed;
   }
-  .rich-select option[value='cancelled']::before {
-    background: var(--color-status-cancelled);
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><circle cx='8' cy='8' r='6.25' stroke='black'/><path d='M3.6 12.4 12.4 3.6' stroke='black'/></svg>");
+  .picker-link {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
   }
-  .rich-select option[value='high']::before {
-    background: var(--color-priority-high);
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><rect x='1.5' y='10' width='3' height='4' rx='0.5' fill='black'/><rect x='6.5' y='6.5' width='3' height='7.5' rx='0.5' fill='black'/><rect x='11.5' y='2.5' width='3' height='11.5' rx='0.5' fill='black'/></svg>");
+  .picker-cell {
+    min-width: 0;
+    min-height: 2.75rem;
+    border-radius: 12px;
+    background: var(--color-ground);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
   }
-  .rich-select option[value='medium']::before {
-    background: var(--color-priority-medium);
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><rect x='1.5' y='10' width='3' height='4' rx='0.5' fill='black'/><rect x='6.5' y='6.5' width='3' height='7.5' rx='0.5' fill='black'/><rect x='12.0' y='3.0' width='2' height='10.5' stroke='black' stroke-width='1'/></svg>");
+  .picker-cell[aria-pressed='true'] {
+    background: var(--color-action);
+    color: var(--color-on-action);
   }
-  .rich-select option[value='low']::before {
-    background: var(--color-priority-low);
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><rect x='1.5' y='10' width='3' height='4' rx='0.5' fill='black'/><rect x='7.0' y='7.0' width='2' height='6.5' stroke='black' stroke-width='1'/><rect x='12.0' y='3.0' width='2' height='10.5' stroke='black' stroke-width='1'/></svg>");
+  .picker-caption {
+    padding: 0 0.25rem 0.375rem;
+    color: var(--color-ink-2);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .picker-clockface {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 0.75rem;
+    padding: 4px 4px 0;
+  }
+  .picker-clockface.is-12h {
+    grid-template-columns: 1fr 1fr 4rem;
+  }
+  .picker-minutes-column {
+    border-left: 1px solid var(--color-line);
+    padding-left: 0.75rem;
+  }
+  .picker-hours {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .is-12h .picker-hours,
+  .picker-minutes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .picker-meridiem {
+    display: grid;
+    gap: 6px;
+    padding-top: 1.6rem;
+  }
+  .picker-option:hover,
+  .picker-option[data-active] {
+    background: var(--color-sunken);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .picker-cell:not([aria-pressed='true']):hover,
+    .picker-day:not([aria-pressed='true'], [aria-disabled='true']):hover,
+    .picker-link:hover,
+    .picker-clock:hover {
+      background-color: var(--color-sunken);
+    }
+  }
+
+  /* Móvil: las listas largas, la fecha y la hora suben como hoja. */
+  @media (max-width: 639.98px) {
+    .picker[data-sheet] {
+      background: rgb(7 7 11 / 0.55);
+      transition:
+        display 350ms allow-discrete,
+        overlay 350ms allow-discrete;
+    }
+    .picker[data-sheet] .picker-box {
+      right: 0;
+      bottom: 0;
+      left: 0;
+      max-width: none;
+      max-height: calc(100% - 64px);
+      opacity: 1;
+      transform: translateY(100%);
+      transition: transform 350ms var(--ease-drawer);
+    }
+    .picker[data-sheet]:popover-open .picker-box {
+      transform: none;
+      transition-duration: 500ms;
+    }
+    @starting-style {
+      .picker[data-sheet]:popover-open .picker-box {
+        transform: translateY(100%);
+      }
+    }
+    .picker[data-sheet] .picker-panel {
+      padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+      border-radius: 28px 28px 0 0;
+    }
+    .picker[data-sheet] .picker-dismiss {
+      position: absolute;
+      right: 0.75rem;
+      bottom: calc(100% + 0.5rem);
+      display: grid;
+      width: 2.75rem;
+      height: 2.75rem;
+      place-items: center;
+      border-radius: 999px;
+      background: var(--color-paper-0);
+      color: var(--color-ink);
+    }
+    .picker-clockface,
+    .picker-clockface.is-12h {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .picker-minutes-column {
+      border-left: 0;
+      padding-left: 0;
+    }
+    .picker-hours,
+    .is-12h .picker-hours,
+    .picker-minutes {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .picker-meridiem {
+      grid-template-columns: 1fr 1fr;
+      padding-top: 0;
+    }
   }
 }
-@media (pointer: coarse) {
-  .rich-select option {
-    min-height: 44px;
+
+/* Texto en tinta en la opción resaltada; el icono conserva su color. */
+.picker-option[data-active]:not([aria-selected='true']) {
+  color: var(--color-ink);
+}
+/* Foco dentro de los controles nuevos: contorno de tinta y anillo Solar, también sobre la hoja gris. */
+.picker-sheet :focus-visible,
+.picker-trigger:not(.field):focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px var(--color-solar);
+}
+@media (prefers-reduced-motion: reduce) {
+  .picker .picker-box,
+  .picker[data-sheet] .picker-box {
+    transform: none;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .picker:popover-open .picker-box,
+  .picker[data-sheet]:popover-open .picker-box {
+    transform: none;
+    opacity: 1;
+  }
+  @starting-style {
+    .picker:popover-open .picker-box,
+    .picker[data-sheet]:popover-open .picker-box {
+      transform: none;
+      opacity: 0;
+    }
   }
 }
 

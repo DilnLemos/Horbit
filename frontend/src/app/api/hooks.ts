@@ -22,6 +22,8 @@ import type {
   TimeEntry,
   TimerState,
   User,
+  CompanyRef,
+  TaskRef,
 } from './types';
 import { isClosed } from './types';
 
@@ -529,4 +531,27 @@ export function useRevokeShare(companyId: string, onRevoked: (id: string) => voi
     // También si falla: un 404 es un enlace que ya no está y la fila debe irse.
     onSettled: () => qc.invalidateQueries({ queryKey: keys.shares(companyId) }),
   });
+}
+
+/**
+ * Las 3 últimas actividades distintas con horas registradas que la pantalla ofrece. Sale de los
+ * registros (inicio descendente); si en los 100 últimos no hay tres, se mira hasta el tope de la API.
+ */
+export function useRecentTasks(statuses: TaskStatus[]): { task: TaskRef; company: CompanyRef }[] {
+  const pick = (entries: TimeEntry[] = []) => {
+    const found = new Map<string, { task: TaskRef; company: CompanyRef }>();
+    for (const { task, company, ended_at } of entries) {
+      if (found.size === 3) break;
+      if (ended_at && company.status === 'active' && statuses.includes(task.status) && !found.has(task.id))
+        found.set(task.id, { task, company });
+    }
+    return [...found.values()];
+  };
+  const fetchLast = (limit: number) => () =>
+    api<{ items: TimeEntry[] }>('/time-entries', { query: { limit } }).then((r) => r.items);
+  const short = useQuery({ queryKey: ['entries', 'recent', 100], queryFn: fetchLast(100) });
+  const few = short.data?.length === 100 && pick(short.data).length < 3;
+  const long = useQuery({ queryKey: ['entries', 'recent', 2000], queryFn: fetchLast(2000), enabled: few });
+  // Sin escasez, la búsqueda larga que quede en caché es vieja.
+  return pick(few ? (long.data ?? short.data) : short.data);
 }

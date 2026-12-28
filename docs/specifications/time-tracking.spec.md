@@ -49,6 +49,17 @@ total            = Σ amount (ya redondeados)
 
 Fecha + hora de inicio + hora de fin en la zona del usuario. Si la hora de fin es menor o igual a la de inicio, el formulario indica "termina al día siguiente" y lo envía así (cruce de medianoche). Vista previa de duración e importe vía `POST /time-entries/quote`.
 
+## Elegir la actividad (F1-22)
+
+- Al registrar horas, iniciar el cronómetro, planificar un bloque o convertirlo en trabajo real, primero se elige la empresa y después se listan solo sus actividades, en el orden de la lista de Actividades (`tasks.spec.md`).
+- **Qué se ofrece:** al registrar horas, las de empresas activas que no están canceladas, con las entregadas al final; en el cronómetro y el calendario, las pendientes y en curso.
+- **Recientes:** encima salen hasta 3 actividades, las últimas distintas con horas registradas que esa pantalla ofrece. Elegir una completa la empresa y la actividad.
+- **Cambiar de empresa** quita la actividad elegida: nunca se guarda una actividad de otra empresa.
+- **Valor ya guardado:** al editar un registro o abrir el formulario desde una actividad, su empresa y su actividad salen elegidas aunque ya no se ofrezcan (canceladas, de una empresa archivada o fuera del tope).
+- **Tope:** se listan hasta 500 actividades por empresa; si hay más, la lista lo avisa.
+- En el calendario la actividad sigue siendo opcional. Convertir un bloque solo con la empresa crea la actividad con el título del bloque.
+- El diseño y el uso de los controles están en `controls.spec.md`.
+
 ## Criterios de aceptación
 
 | ID | Criterio |
@@ -68,3 +79,4 @@ Fecha + hora de inicio + hora de fin en la zona del usuario. Si la hora de fin e
 | AC-TIME-13 | Cuando el cronómetro sigue en marcha y nadie responde, entonces sale un solo correo al cumplirse el umbral más 10 minutos (con 2 h: a las 2 h 9 min no hay correo y a las 2 h 10 min sí); no sale un segundo aunque el servicio se reinicie o dos instancias procesen el mismo aviso a la vez, y si el servicio estaba caído a esa hora el correo sale al arrancar. Una cuenta sin verificar o suspendida no lo recibe |
 | AC-TIME-14 | Cuando se responde «Sigo trabajando», entonces el siguiente aviso y su correo se cuentan desde esa respuesta y `started_at` no cambia; si el cronómetro se detiene o se descarta, o el aviso se desactiva, antes del envío, no sale correo; sin cronómetro en marcha → 404 `no_running_timer`; sin sesión → 401 `not_authenticated` |
 | AC-TIME-15 | (E2E) Cuando el cronómetro llega al umbral con la web abierta, entonces aparece el aviso con «Detener» y «Sigo trabajando», utilizables con el teclado, y la campana suena una vez y en una sola de las pestañas abiertas; con la campana silenciada o el sonido bloqueado por el navegador el aviso aparece igual; responder en una pestaña lo quita de las demás |
+| AC-TIME-16 | (E2E) Cuando se elige una actividad al registrar horas, iniciar el cronómetro, planificar un bloque o convertirlo en trabajo real, entonces primero se elige la empresa y después se listan solo las actividades de esa empresa que cada pantalla ya ofrecía, en el orden de Actividades; cambiar de empresa quita la actividad elegida; una empresa sin actividades disponibles lo dice; encima salen hasta 3 actividades recientes, las últimas distintas con horas registradas que esa pantalla ofrece, y elegir una completa de una vez su empresa y su actividad; con más de 500 en una empresa, la lista avisa que está recortada; al editar un registro o entrar desde una actividad, su empresa y su actividad ya salen elegidas aunque estén canceladas, archivadas o fuera de ese tope; y un bloque sin actividad se puede seguir guardando, o convertir solo con su empresa |

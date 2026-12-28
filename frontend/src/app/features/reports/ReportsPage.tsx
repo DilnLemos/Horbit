@@ -11,7 +11,7 @@ import { periodFromParams, presetRange } from '../../lib/periods';
 import { todayIn } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button } from '../../ui/Button';
-import { Select } from '../../ui/Field';
+import { CompanySelect } from '../companies/CompanySelect';
 import { EmptyState, ErrorState, Figure, PageHeader, Planet, Skeleton, StatusPill } from '../../ui/misc';
 import { PeriodPicker } from '../shared/PeriodPicker';
 import { ApprovalDialog } from './ApprovalDialog';
@@ -33,7 +33,6 @@ export default function ReportsPage() {
   const companies = useCompanies('all');
   const companyId =
     params.get('company') ?? companies.data?.find((c) => c.status === 'active')?.id ?? companies.data?.[0]?.id ?? null;
-  const company = companies.data?.find((c) => c.id === companyId);
   const report = useReport(companyId, from, to);
   const [exporting, setExporting] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -83,27 +82,13 @@ export default function ReportsPage() {
               <label htmlFor={companyFieldId} className="text-[0.8125rem] font-medium">
                 Empresa
               </label>
-              <span className="relative">
-                {company && (
-                  <Planet
-                    color={company.color}
-                    className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
-                  />
-                )}
-                <Select
-                  id={companyFieldId}
-                  value={companyId ?? ''}
-                  onChange={(e) => set({ company: e.target.value })}
-                  className="rounded-full border-ink pl-10 text-[0.875rem]"
-                >
-                  {companies.data?.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                      {c.status === 'archived' ? ' (archivada)' : ''}
-                    </option>
-                  ))}
-                </Select>
-              </span>
+              <CompanySelect
+                id={companyFieldId}
+                companies={companies.data ?? []}
+                value={companyId ?? ''}
+                onChange={(id) => set({ company: id })}
+                className="rounded-full text-[0.875rem]"
+              />
             </div>
             <div className="flex flex-col gap-2">
               <span className="text-[0.8125rem] font-medium" aria-hidden="true">

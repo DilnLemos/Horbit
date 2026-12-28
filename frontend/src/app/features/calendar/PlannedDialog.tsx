@@ -1,32 +1,38 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useController, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
-import { useCompanies, useSavePlanned, useTasks, type PlannedInput } from '../../api/hooks';
-import type { PlannedEvent } from '../../api/types';
+import { useSavePlanned, type PlannedInput } from '../../api/hooks';
+import type { PlannedEvent, TaskStatus } from '../../api/types';
+import { isTime, timeSchema } from '../../lib/clock';
 import { applyApiErrors } from '../../lib/forms';
 import { SAME_TIME_MESSAGE, wallInterval } from '../../lib/interval';
 import { localDate, localTime, todayIn } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { Field, FormError, Input, Select, Textarea } from '../../ui/Field';
+import { DateField } from '../../ui/DateField';
+import { Field, FormError, Input, Textarea } from '../../ui/Field';
+import { TimeField } from '../../ui/TimeField';
 import { useToast } from '../../ui/Toast';
-import { TASK_SELECT_LIMIT, TaskSelect } from '../tasks/TaskSelect';
+import { ActivityPicker } from '../tasks/ActivityPicker';
 
-const schema = z
-  .object({
-    title: z.string().trim().min(1, 'Escribe qué vas a hacer.').max(200, 'Máximo 200 caracteres.'),
-    date: z.string().min(1, 'Indica la fecha.'),
-    start: z.string().min(1, 'Indica la hora de inicio.'),
-    end: z.string().min(1, 'Indica la hora de fin.'),
-    company_id: z.string(),
-    task_id: z.string(),
-    notes: z.string().max(2000, 'Máximo 2000 caracteres.'),
-  })
-  .refine((v) => !v.start || v.start !== v.end, { path: ['end'], message: SAME_TIME_MESSAGE });
-type Values = z.infer<typeof schema>;
+const schema = (format: '24h' | '12h') =>
+  z
+    .object({
+      title: z.string().trim().min(1, 'Escribe qué vas a hacer.').max(200, 'Máximo 200 caracteres.'),
+      date: z.string().min(1, 'Indica la fecha.'),
+      start: timeSchema('Indica la hora de inicio.', format),
+      end: timeSchema('Indica la hora de fin.', format),
+      company_id: z.string(),
+      task_id: z.string(),
+      notes: z.string().max(2000, 'Máximo 2000 caracteres.'),
+    })
+    .refine((v) => !isTime(v.start) || v.start !== v.end, { path: ['end'], message: SAME_TIME_MESSAGE });
+type Values = z.infer<ReturnType<typeof schema>>;
+
+const STATUSES: TaskStatus[] = ['pending', 'in_progress'];
 
 export interface PlannedDefaults {
   date?: string;
@@ -44,15 +50,13 @@ export function PlannedDialog({
   defaults?: PlannedDefaults;
   onClose: () => void;
 }) {
-  const { tz } = usePrefs();
-  const companies = useCompanies('active');
-  const tasks = useTasks({ status: ['pending', 'in_progress'], limit: TASK_SELECT_LIMIT });
+  const { tz, timeFormat } = usePrefs();
   const save = useSavePlanned();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
 
   const { register, handleSubmit, setError, control, formState, setValue } = useForm<Values>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema(timeFormat)),
     defaultValues: event
       ? {
           title: event.title,
@@ -74,9 +78,8 @@ export function PlannedDialog({
         },
   });
   const values = useWatch({ control });
-  const companyTasks = (tasks.data?.items ?? []).filter(
-    (t) => !values.company_id || t.company.id === values.company_id,
-  );
+  const companyField = useController({ control, name: 'company_id' }).field;
+  const taskField = useController({ control, name: 'task_id' }).field;
   const interval = wallInterval(values.date ?? '', values.start ?? '', values.end ?? '', tz);
 
   function onSubmit(v: Values) {
@@ -124,60 +127,68 @@ export function PlannedDialog({
       <form
         id="planned-form"
         onSubmit={handleSubmit(onSubmit)}
-        className="grid grid-cols-1 gap-4 sm:grid-cols-6"
+        className="grid grid-cols-2 gap-4 sm:grid-cols-6"
         noValidate
       >
-        <Field label="Qué vas a hacer" error={e.title?.message} className="sm:col-span-6">
+        <Field label="Qué vas a hacer" error={e.title?.message} className="col-span-2 sm:col-span-6">
           {(a) => (
             <Input {...a} {...register('title')} maxLength={200} placeholder="Ej.: Maquetar el formulario de pago" />
           )}
         </Field>
-        <Field label="Fecha" error={e.date?.message} className="sm:col-span-2">
-          {(a) => <Input {...a} type="date" {...register('date')} />}
-        </Field>
-        <Field label="Inicio" error={e.start?.message} className="sm:col-span-2">
-          {(a) => <Input {...a} type="time" {...register('start')} />}
-        </Field>
-        <Field
-          label="Fin"
-          error={e.end?.message}
-          className="sm:col-span-2"
-          hint={interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}
-        >
-          {(a) => <Input {...a} type="time" {...register('end')} />}
-        </Field>
-        <Field label="Empresa (opcional)" error={e.company_id?.message} className="sm:col-span-3">
+        <Field label="Fecha" error={e.date?.message} className="col-span-2">
           {(a) => (
-            <Select
-              {...a}
-              {...register('company_id', {
-                onChange: () => setValue('task_id', ''),
-              })}
-            >
-              <option value="">Sin empresa</option>
-              {companies.data?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label="Actividad (opcional)" error={e.task_id?.message} className="sm:col-span-3">
-          {(a) => (
-            <TaskSelect
-              {...a}
-              {...register('task_id')}
-              tasks={companyTasks}
-              placeholder="Sin actividad"
-              truncated={(tasks.data?.total ?? 0) > (tasks.data?.items.length ?? 0)}
+            <Controller
+              control={control}
+              name="date"
+              render={({ field }) => <DateField {...a} ref={field.ref} value={field.value} onChange={field.onChange} />}
             />
           )}
         </Field>
-        <Field label="Nota (opcional)" error={e.notes?.message} className="sm:col-span-6">
+        {(['start', 'end'] as const).map((name) => (
+          <Field
+            key={name}
+            label={name === 'start' ? 'Inicio' : 'Fin'}
+            error={e[name]?.message}
+            className="sm:col-span-2"
+            hint={name === 'end' && interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}
+          >
+            {(a) => (
+              <Controller
+                control={control}
+                name={name}
+                render={({ field }) => (
+                  <TimeField
+                    {...a}
+                    ref={field.ref}
+                    title={name === 'start' ? 'Hora de inicio' : 'Hora de fin'}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            )}
+          </Field>
+        ))}
+        <div className="col-span-2 sm:col-span-6">
+          <ActivityPicker
+            optional
+            companyId={values.company_id ?? ''}
+            taskId={values.task_id ?? ''}
+            onChange={(company, task) => {
+              setValue('company_id', company, { shouldDirty: true });
+              setValue('task_id', task, { shouldDirty: true });
+            }}
+            statuses={STATUSES}
+            current={event?.company ? { company: event.company, task: event.task } : undefined}
+            errors={{ company: e.company_id?.message, task: e.task_id?.message }}
+            companyRef={companyField.ref}
+            taskRef={taskField.ref}
+          />
+        </div>
+        <Field label="Nota (opcional)" error={e.notes?.message} className="col-span-2 sm:col-span-6">
           {(a) => <Textarea {...a} rows={2} {...register('notes')} />}
         </Field>
-        <div className="sm:col-span-6">
+        <div className="col-span-2 sm:col-span-6">
           <FormError message={formError} />
         </div>
       </form>

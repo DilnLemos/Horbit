@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { bogota, createCompany, createEntry, createTask, registerUser } from './support';
 
 /**
@@ -30,28 +30,89 @@ test('el texto de la cabecera conserva un ancho legible junto a los botones', as
   }
 });
 
-test('los campos miden lo mismo, sin aspecto nativo en fecha y hora, y con letra de 16 px', async ({ page }) => {
-  await page.goto('/app/activities');
-  await page.getByRole('button', { name: 'Registrar horas' }).first().click();
+test('los campos miden lo mismo, sin controles nativos y con letra de 16 px', async ({ page }) => {
+  await page.goto('/app/activities?log=1');
   const dialog = page.getByRole('dialog', { name: 'Registrar horas' });
   await expect(dialog.getByLabel('Fecha')).toBeVisible();
-  const fields = await dialog.locator('select, textarea, input:not([type="checkbox"])').evaluateAll((all) =>
-    all.map((el) => {
-      const style = getComputedStyle(el);
-      return {
-        type: (el as HTMLInputElement).type,
-        width: (el as HTMLElement).offsetWidth,
-        fontSize: parseFloat(style.fontSize),
-        appearance: style.appearance,
-        minWidth: style.minWidth,
-      };
-    }),
-  );
-  expect(new Set(fields.map((f) => f.width)).size).toBe(1);
-  for (const field of fields) expect(field.fontSize, field.type).toBeGreaterThanOrEqual(16);
-  const native = fields.filter((f) => f.type === 'date' || f.type === 'time');
-  expect(native).toHaveLength(3);
-  for (const field of native) expect(field).toMatchObject({ appearance: 'none', minWidth: '0px' });
+  await expect(dialog.locator('select, input[type="date"], input[type="time"]')).toHaveCount(0);
+  const fields = await dialog
+    .locator('[role="combobox"], textarea, input:not([type="checkbox"]):not([type="search"])')
+    .filter({ visible: true })
+    .evaluateAll((all) =>
+      all.map((el) => {
+        // La caja que se ve: el campo de hora lleva su reloj dentro.
+        const box = (el.closest('.field') ?? el) as HTMLElement;
+        const { left, right, top } = box.getBoundingClientRect();
+        return { width: box.offsetWidth, left, right, top, fontSize: parseFloat(getComputedStyle(el).fontSize) };
+      }),
+    );
+  // Empresa, actividad, fecha, inicio, fin, tarifa y nota.
+  expect(fields).toHaveLength(7);
+  // Diseño aprobado: Inicio y Fin en dos columnas iguales; los demás, a todo el ancho.
+  const [company, activity, date, start, end, rate, note] = fields;
+  expect(new Set([company, activity, date, rate, note].map((f) => f.width)).size).toBe(1);
+  expect(start.width).toBe(end.width);
+  expect(start.top).toBe(end.top);
+  expect(start.right).toBeLessThan(end.left);
+  expect(Math.abs(start.left - company.left)).toBeLessThan(1);
+  expect(Math.abs(end.right - company.right)).toBeLessThan(1);
+  expect(company.left).toBeGreaterThanOrEqual(0);
+  expect(company.right).toBeLessThanOrEqual(page.viewportSize()!.width);
+  for (const field of fields) expect(field.fontSize).toBeGreaterThanOrEqual(16);
+});
+
+// AC-CTRL-04: a 375 px nada se sale de la pantalla y cada objetivo táctil mide al menos 44 × 44 px.
+test('cada control abierto cabe a 375 px y sus objetivos miden 44 px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/app/activities?log=1');
+  const dialog = page.getByRole('dialog', { name: 'Registrar horas' });
+
+  async function check(targets: Locator, name: string) {
+    await expect(targets.first(), name).toBeVisible();
+    // Se espera a que termine de subir la hoja.
+    // Las del fondo (estrellas) no terminan nunca.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+    );
+    const boxes = await targets.evaluateAll((all) =>
+      all.map((el) => {
+        const { left, right, width, height } = el.getBoundingClientRect();
+        return { left, right, width, height };
+      }),
+    );
+    for (const box of boxes) {
+      expect(box.width, name).toBeGreaterThanOrEqual(44);
+      expect(box.height, name).toBeGreaterThanOrEqual(44);
+      expect(box.left, name).toBeGreaterThanOrEqual(0);
+      expect(box.right, name).toBeLessThanOrEqual(375);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      name,
+    ).toBeLessThanOrEqual(0);
+  }
+
+  await dialog.getByRole('combobox', { name: 'Empresa' }).tap();
+  await check(page.getByRole('option'), 'empresa');
+  await page.getByRole('option').first().tap();
+  await check(page.getByRole('option'), 'actividad');
+  await page.keyboard.press('Escape');
+
+  await dialog.getByRole('combobox', { name: 'Fecha' }).tap();
+  await check(page.getByRole('button', { name: / de \d{4}$|^Mes (anterior|siguiente)$|^Ir a hoy$/ }), 'fecha');
+  await page.keyboard.press('Escape');
+
+  await dialog
+    .getByRole('button', { name: /^Elegir hora/ })
+    .first()
+    .tap();
+  await check(page.getByRole('group', { name: /^(Hora|Minutos)$/ }).getByRole('button'), 'hora');
+  await check(page.getByRole('button', { name: 'Listo' }), 'listo');
 });
 
 test('los selectores pequeños y los del acceso también usan letra de 16 px', async ({ page, browser, baseURL }) => {

@@ -245,14 +245,12 @@ export function PageHeader({
   actions?: ReactNode;
   /** En móvil las acciones van debajo, apiladas, y el subtítulo usa todo el ancho. */
   stacked?: boolean;
-  /** En móvil, sin subtítulo y con las acciones junto al título. */
+  /** En móvil, sin subtítulo (las acciones caben junto al título). */
   compact?: boolean;
 }) {
   return (
     <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
-      <div
-        className={`min-w-0 flex-1 ${stacked ? 'basis-72 max-sm:basis-full' : 'basis-60'} ${compact ? 'max-sm:basis-44' : ''}`}
-      >
+      <div className={`min-w-0 flex-1 ${stacked ? 'basis-72 max-sm:basis-full' : 'basis-60'}`}>
         <h1 className="display text-[2.75rem] sm:text-[4rem]">{title}</h1>
         {subtitle && <p className={`mt-2 text-[0.9375rem] text-ink-2 ${compact ? 'max-sm:hidden' : ''}`}>{subtitle}</p>}
       </div>

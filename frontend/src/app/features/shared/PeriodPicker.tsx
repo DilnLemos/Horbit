@@ -2,10 +2,12 @@ import { CalendarDays } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 
 import { PERIOD_LABELS, detectPreset, presetRange, type PeriodPreset } from '../../lib/periods';
+import { formatDayMonth } from '../../lib/format';
 import { todayIn, type DateStr } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button } from '../../ui/Button';
-import { Input, Select } from '../../ui/Field';
+import { DateField } from '../../ui/DateField';
+import { Select } from '../../ui/Select';
 
 interface Props {
   from: DateStr;
@@ -14,7 +16,13 @@ interface Props {
   className?: string;
 }
 
-/** Selector de periodo: predefinidos + rango personalizado con fechas nativas. */
+/** «1 – 31 dic» o «30 nov – 6 dic». */
+function rangeHint([from, to]: [DateStr, DateStr]): string {
+  const start = from.slice(0, 7) === to.slice(0, 7) ? String(Number(from.slice(8))) : formatDayMonth(from);
+  return `${start} – ${formatDayMonth(to)}`;
+}
+
+/** Selector de periodo: predefinidos + rango personalizado con el calendario de Horbit. */
 export function PeriodPicker({ from, to, onChange, className = '' }: Props) {
   const { tz, weekStart } = usePrefs();
   const today = todayIn(tz);
@@ -43,46 +51,38 @@ export function PeriodPicker({ from, to, onChange, className = '' }: Props) {
       // En móvil cabe junto a «Registrar horas»; con fechas propias usa el ancho que necesite.
       className={`flex flex-wrap items-end gap-2 ${custom ? '' : 'max-sm:w-46 max-sm:grow'} ${className}`}
     >
-      <label className="relative flex min-w-0 flex-1 sm:flex-none">
-        <span className="sr-only">Período</span>
-        <CalendarDays
-          className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink"
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
+      <span className="flex min-w-0 flex-1 sm:flex-none">
         <Select
-          value={custom ? 'custom' : preset}
-          onChange={(e) => choose(e.target.value as PeriodPreset)}
-          className="min-h-11 w-full rounded-full py-2 pl-11 text-[0.875rem] sm:w-48"
           aria-label="Período"
-        >
-          {(Object.keys(PERIOD_LABELS) as PeriodPreset[]).map((p) => (
-            <option key={p} value={p}>
-              {PERIOD_LABELS[p]}
-            </option>
-          ))}
-        </Select>
-      </label>
+          value={custom ? 'custom' : preset}
+          onChange={(value) => choose(value as PeriodPreset)}
+          options={(Object.keys(PERIOD_LABELS) as PeriodPreset[]).map((p) => ({
+            value: p,
+            label: PERIOD_LABELS[p],
+            hint: p === 'custom' ? 'Elegir fechas' : rangeHint(presetRange(p, today, weekStart)),
+          }))}
+          icon={<CalendarDays className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />}
+          width={256}
+          className="min-h-11 w-full rounded-full py-2 text-[0.875rem] sm:w-52"
+        />
+      </span>
       {custom && (
         <form onSubmit={apply} className="flex flex-wrap items-end gap-2">
-          <Input
-            type="date"
-            aria-label="Desde"
-            value={draft.from}
-            max={draft.to}
-            onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
-            className="min-h-11 w-40 rounded-full py-2"
-            required
-          />
-          <Input
-            type="date"
-            aria-label="Hasta"
-            value={draft.to}
-            min={draft.from}
-            onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
-            className="min-h-11 w-40 rounded-full py-2"
-            required
-          />
+          {(['from', 'to'] as const).map((key) => (
+            <div key={key} className="flex flex-col gap-1">
+              <span className="text-[0.8125rem] font-medium" aria-hidden="true">
+                {key === 'from' ? 'Desde' : 'Hasta'}
+              </span>
+              <DateField
+                aria-label={key === 'from' ? 'Desde' : 'Hasta'}
+                value={draft[key]}
+                min={key === 'to' ? draft.from : undefined}
+                max={key === 'from' ? draft.to : undefined}
+                onChange={(value) => setDraft((d) => ({ ...d, [key]: value }))}
+                className="min-h-11 w-44 rounded-full py-2 text-[0.875rem]"
+              />
+            </div>
+          ))}
           <Button type="submit">Aplicar</Button>
         </form>
       )}
