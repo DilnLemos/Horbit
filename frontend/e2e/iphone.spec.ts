@@ -104,3 +104,13 @@ test('la barra inferior es opaca', async ({ page }) => {
   const bar = page.getByRole('navigation', { name: 'Principal' }).filter({ visible: true });
   await expect(bar).toHaveCSS('background-color', 'rgb(13, 13, 18)');
 });
+
+// AC-TASK-14. Playwright no simula un dedo en WebKit: se comprueba que el control retiene el gesto.
+test('el control de mover no deja que iOS desplace la página; el resto de la tarjeta sí', async ({ page }) => {
+  await page.goto('/app/activities');
+  const control = page.getByRole('button', { name: /^Mover «/ });
+  await expect(control).toBeVisible();
+  const held = (el: Element) => !el.dispatchEvent(new Event('touchmove', { bubbles: true, cancelable: true }));
+  expect(await control.locator('svg').evaluate(held)).toBe(true);
+  expect(await page.getByRole('combobox', { name: /^Estado de/ }).evaluate(held)).toBe(false);
+});

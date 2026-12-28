@@ -15,7 +15,7 @@ Formato: *Como [rol], quiero [acción] para [beneficio].* Persona principal: **L
 
 ## Épica 3 — Actividades
 - **US-08** Como freelancer, quiero registrar una actividad ("Edición video promocional") dentro de una empresa.
-- **US-09** Como freelancer, quiero cambiar el estado de una actividad con un clic (pendiente → en curso → completada → entregada).
+- **US-09** Como freelancer, quiero cambiar el estado de una actividad con un clic (pendiente → en curso → en aprobación → entregada).
 - **US-10** Como freelancer, quiero ponerle una tarifa especial a una actividad concreta (p. ej. trabajo urgente).
 
 ## Épica 4 — Tiempo

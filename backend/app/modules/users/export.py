@@ -34,10 +34,11 @@ _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 TASK_STATUS_LABELS = {
     "pending": "Pendiente",
     "in_progress": "En progreso",
-    "completed": "Completada",
+    "completed": "En aprobación",
     "delivered": "Entregada",
     "cancelled": "Cancelada",
 }
+TASK_PRIORITY_LABELS = {"high": "Alta", "medium": "Media", "low": "Baja"}
 COMPANY_STATUS_LABELS = {"active": "Activa", "archived": "Archivada"}
 SOURCE_LABELS = {"manual": "Manual", "timer": "Cronómetro", "planned": "Planificado"}
 TIME_FORMAT_LABELS = {"24h": "24 horas", "12h": "12 horas"}
@@ -222,9 +223,10 @@ def _tasks(db: Session, user: User, zone: ZoneInfo) -> Table:
         "Tarifa por hora propia",
         "Moneda",
         "Fecha de entrega",
-        *_instant("Completada", zone),
+        *_instant("En aprobación", zone),
         *_instant("Entregada", zone),
         *_instant("Creada", zone),
+        "Prioridad",
     ]
     stmt = select(Task).where(Task.user_id == user.id).order_by(Task.created_at, Task.id)
 
@@ -242,6 +244,7 @@ def _tasks(db: Session, user: User, zone: ZoneInfo) -> Table:
             *_both(t.completed_at, zone),
             *_both(t.delivered_at, zone),
             *_both(t.created_at, zone),
+            TASK_PRIORITY_LABELS.get(t.priority, t.priority),
         ]
 
     return _table("actividades.csv", header, _stream(db, stmt), row)

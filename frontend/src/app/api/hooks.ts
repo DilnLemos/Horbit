@@ -17,11 +17,13 @@ import type {
   Report,
   ShareItem,
   Task,
+  TaskPriority,
   TaskStatus,
   TimeEntry,
   TimerState,
   User,
 } from './types';
+import { isClosed } from './types';
 
 export const keys = {
   me: ['me'] as const,
@@ -243,6 +245,7 @@ export interface TaskInput {
   title?: string;
   description?: string | null;
   status?: TaskStatus;
+  priority?: TaskPriority;
   hourly_rate?: Money | null;
   due_date?: string | null;
   apply_rate_to_entries?: boolean;
@@ -255,6 +258,34 @@ export function useSaveTask() {
     mutationFn: ({ id, body }: { id?: string; body: TaskInput }) =>
       id ? api<Task>(`/tasks/${id}`, { method: 'PATCH', body }) : api<Task>('/tasks', { method: 'POST', body }),
     onSuccess: () => invalidateWork(qc),
+  });
+}
+
+/** Junto a qué actividad queda: una visible (`target_id`) o la del puesto `at` de la lista filtrada. */
+export type MoveInput = { id: string; side: 'before' | 'after'; filters: TaskFilters } & (
+  { target_id: string } | { at: number }
+);
+
+export function useMoveTask() {
+  const qc = useQueryClient();
+  const reload = () => qc.invalidateQueries({ queryKey: ['tasks'] });
+  return useMutation({
+    /** `false` si no había junto a quién moverla («Bajar» no cruza a las cerradas). */
+    mutationFn: async (input: MoveInput) => {
+      let targetId = 'target_id' in input ? input.target_id : undefined;
+      if ('at' in input) {
+        const query = { ...input.filters, limit: 1, offset: input.at };
+        const other = (await api<{ items: Task[] }>('/tasks', { query })).items[0];
+        if (!other || (input.side === 'after' && isClosed(other.status))) return false;
+        targetId = other.id;
+      }
+      await api<void>(`/tasks/${input.id}/move`, { method: 'POST', body: { target_id: targetId, side: input.side } });
+      return true;
+    },
+    // La promesa mantiene `isPending` hasta que llega el orden nuevo.
+    onSuccess: reload,
+    // Con un 4xx la lista que se ve ya no es la real; sin respuesta no hay nada que volver a pedir.
+    onError: (error) => (error instanceof ApiError && error.status >= 400 && error.status < 500 ? reload() : undefined),
   });
 }
 

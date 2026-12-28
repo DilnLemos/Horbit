@@ -101,7 +101,9 @@ y el foco del teclado. No es un color de botón ni de decoración.
 de marca hace de botón.
 
 **Regla de las series.** Los ocho colores de pegatina son solo de empresas. Los estados usan fases lunares
-en tinta, no color.
+y, por decisión del usuario del 2026-12-26 (F1-14), llevan color propio, siempre con texto e icono; las
+prioridades, igual. Solar y los colores de empresa siguen reservados: ni estados ni prioridades los usan.
+Tokens `--color-status-*` y `--color-priority-*` en `global.css`.
 
 **Degradados.** Solo en objetos espaciales (sombreado de planetas, halo bajo la órbita). Nunca en texto,
 botones ni superficies de trabajo.
@@ -143,7 +145,7 @@ Texto sobre pegatina: siempre `ink/900` (≥5,6:1 en las ocho).
 
 ### 4.5 Iconos y fases
 Lucide (ya instalado) a 1,75 px de trazo, 20 px. Estados de actividad como fases lunares:
-Pendiente ○ · En curso ◐ · Completada ● · Entregada ● con visto · Cancelada ⊘.
+Pendiente ○ · En curso ◐ · En aprobación ● · Entregada ● con visto · Cancelada ⊘.
 
 ## 5. Movimiento (resumen; detalle en `02-movimiento.md`)
 Curvas: se extiende el token existente `--ease-out-expo cubic-bezier(0.22, 1, 0.36, 1)` para entradas y

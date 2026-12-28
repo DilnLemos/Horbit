@@ -79,6 +79,26 @@
   --color-warning: #a84f00;
   --color-warning-soft: #fff0cc;
 
+  /* Estados (texto e icono · borde y barra · fondo) y prioridades: siempre con texto e icono. */
+  --color-status-pending: #7a5200;
+  --color-status-pending-edge: #a87400;
+  --color-status-pending-soft: #fff3cf;
+  --color-status-progress: #1b5fd9;
+  --color-status-progress-edge: #4a80ec;
+  --color-status-progress-soft: #e4edff;
+  --color-status-approval: #5a1e9e;
+  --color-status-approval-edge: #7e3fc4;
+  --color-status-approval-soft: #efe4fc;
+  --color-status-delivered: #0b7a55;
+  --color-status-delivered-edge: #2a9670;
+  --color-status-delivered-soft: #d6f5e7;
+  --color-status-cancelled: #636574;
+  --color-status-cancelled-edge: #80818f;
+  --color-status-cancelled-soft: #f1f2f6;
+  --color-priority-high: #9e0b42;
+  --color-priority-medium: #086779;
+  --color-priority-low: #5a6d90;
+
   --radius-sheet: 36px;
   --radius-space: 28px;
   --radius-card: 20px;
@@ -681,6 +701,181 @@ html {
 }
 
 /*
+ * Lista desplegable con icono y color (F1-14). Mejora progresiva: sin `base-select` (Firefox) sale
+ * la lista del sistema, solo con texto. Sin capa para ganar a las utilidades.
+ */
+@supports (appearance: base-select) {
+  .rich-select,
+  .rich-select::picker(select) {
+    appearance: base-select;
+  }
+  .rich-select {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .rich-select::picker-icon {
+    display: none;
+  }
+  .rich-select::picker(select) {
+    min-width: anchor-size(width);
+    margin-block: 6px;
+    padding: 4px;
+    border: 1.5px solid var(--color-edge);
+    border-radius: 16px;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+  }
+  .rich-select option {
+    display: flex;
+    min-height: 2.25rem;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0 0.625rem;
+    border-radius: 10px;
+    color: var(--color-ink);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .rich-select option:is(:checked, :hover, :focus-visible) {
+    background: var(--color-ground);
+  }
+  .rich-select option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+  .rich-select option::before {
+    content: '';
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+  }
+  .rich-select option[value='']::before {
+    background: var(--color-ink);
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><circle cx='8' cy='8' r='6.25' stroke='black' stroke-dasharray='2.5 2.4'/></svg>");
+  }
+  .rich-select option[value='pending']::before {
+    background: var(--color-status-pending);
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><circle cx='8' cy='8' r='6.25' stroke='black'/></svg>");
+  }
+  .rich-select option[value='in_progress']::before {
+    background: var(--color-status-progress);
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><circle cx='8' cy='8' r='6.25' stroke='black'/><path d='M8 1.75a6.25 6.25 0 0 0 0 12.5Z' fill='black'/></svg>");
+  }
+  .rich-select option[value='completed']::before {
+    background: var(--color-status-approval);
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><circle cx='8' cy='8' r='7' fill='black'/></svg>");
+  }
+  .rich-select option[value='delivered']::before {
+    background: var(--color-status-delivered);
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><mask id='m'><rect width='16' height='16' fill='white'/><path d='M4.9 8.2 7 10.3l4.2-4.4' stroke='black' stroke-width='1.6'/></mask><circle cx='8' cy='8' r='7' fill='black' mask='url(%23m)'/></svg>");
+  }
+  .rich-select option[value='cancelled']::before {
+    background: var(--color-status-cancelled);
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><circle cx='8' cy='8' r='6.25' stroke='black'/><path d='M3.6 12.4 12.4 3.6' stroke='black'/></svg>");
+  }
+  .rich-select option[value='high']::before {
+    background: var(--color-priority-high);
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><rect x='1.5' y='10' width='3' height='4' rx='0.5' fill='black'/><rect x='6.5' y='6.5' width='3' height='7.5' rx='0.5' fill='black'/><rect x='11.5' y='2.5' width='3' height='11.5' rx='0.5' fill='black'/></svg>");
+  }
+  .rich-select option[value='medium']::before {
+    background: var(--color-priority-medium);
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><rect x='1.5' y='10' width='3' height='4' rx='0.5' fill='black'/><rect x='6.5' y='6.5' width='3' height='7.5' rx='0.5' fill='black'/><rect x='12.0' y='3.0' width='2' height='10.5' stroke='black' stroke-width='1'/></svg>");
+  }
+  .rich-select option[value='low']::before {
+    background: var(--color-priority-low);
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-width='1.5'><rect x='1.5' y='10' width='3' height='4' rx='0.5' fill='black'/><rect x='7.0' y='7.0' width='2' height='6.5' stroke='black' stroke-width='1'/><rect x='12.0' y='3.0' width='2' height='10.5' stroke='black' stroke-width='1'/></svg>");
+  }
+}
+@media (pointer: coarse) {
+  .rich-select option {
+    min-height: 44px;
+  }
+}
+
+/* Menú «Mover»: escala desde su control; 160 ms al abrir y 120 al cerrar. */
+.move-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  border: 1.5px solid var(--color-edge);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  transform: scale(0.95);
+  transition:
+    opacity 120ms var(--ease-out-expo),
+    transform 120ms var(--ease-out-expo),
+    display 120ms allow-discrete,
+    overlay 120ms allow-discrete;
+}
+.move-menu:popover-open {
+  opacity: 1;
+  transform: none;
+  transition-duration: 160ms;
+}
+@starting-style {
+  .move-menu:popover-open {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/* Actividad levantada al arrastrar (en la tabla, el contorno va por celda). */
+tr[data-lifted] > td {
+  position: relative;
+  z-index: 10;
+  box-shadow:
+    inset 0 1.5px 0 var(--color-ink),
+    inset 0 -1.5px 0 var(--color-ink);
+  /* La sombra va en ::after, más ancho que la celda y recortado a ella: así es continua. */
+  clip-path: inset(-48px 0);
+}
+tr[data-lifted] > td::after {
+  content: '';
+  position: absolute;
+  inset: 0 -48px;
+  border-radius: inherit;
+  box-shadow: var(--shadow-float);
+  pointer-events: none;
+}
+tr[data-lifted] > td:first-child {
+  box-shadow:
+    inset 1.5px 0 0 var(--color-ink),
+    inset 0 1.5px 0 var(--color-ink),
+    inset 0 -1.5px 0 var(--color-ink);
+  clip-path: inset(-48px 0 -48px -48px);
+}
+tr[data-lifted] > td:first-child::after {
+  left: 0;
+}
+tr[data-lifted] > td:last-child {
+  box-shadow:
+    inset -1.5px 0 0 var(--color-ink),
+    inset 0 1.5px 0 var(--color-ink),
+    inset 0 -1.5px 0 var(--color-ink);
+  clip-path: inset(-48px -48px -48px 0);
+}
+tr[data-lifted] > td:last-child::after {
+  right: 0;
+}
+li[data-lifted] {
+  position: relative;
+  z-index: 10;
+  border-color: var(--color-ink);
+  box-shadow: var(--shadow-float);
+}
+[data-lifted] [data-move] {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+
+/*
  * Movimiento reducido: menos y más suave, no cero. Se quitan desplazamientos, escalas y bucles;
  * se conservan fundidos cortos. Va al final para ganar a las reglas anteriores.
  */
@@ -699,6 +894,10 @@ html {
     animation: fade-out 120ms ease forwards;
   }
   .btn:active {
+    transform: none;
+  }
+  .move-menu,
+  .move-menu:popover-open {
     transform: none;
   }
   /* Sin desplazamiento: el aviso solo aparece. */

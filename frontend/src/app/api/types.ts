@@ -3,10 +3,14 @@
 export type Money = string;
 export type Currency = 'COP' | 'USD' | 'EUR';
 export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'delivered' | 'cancelled';
+export type TaskPriority = 'high' | 'medium' | 'low';
 export type TimeFormat = '24h' | '12h';
 export type CalendarView = 'month' | 'week' | 'day';
 
 export const TASK_STATUSES: TaskStatus[] = ['pending', 'in_progress', 'completed', 'delivered', 'cancelled'];
+export const TASK_PRIORITIES: TaskPriority[] = ['high', 'medium', 'low'];
+/** Van al final de la lista y no se mueven a mano. */
+export const isClosed = (status: TaskStatus) => status === 'delivered' || status === 'cancelled';
 export const CURRENCIES: Currency[] = ['COP', 'USD', 'EUR'];
 
 export interface Preferences {
@@ -65,6 +69,8 @@ export interface TaskRef {
 
 export interface Task extends TaskRef {
   company: CompanyRef;
+  /** Ausente mientras el backend desplegado sea anterior a F1-14. */
+  priority?: TaskPriority;
   description: string | null;
   hourly_rate: Money | null;
   effective_hourly_rate: Money;

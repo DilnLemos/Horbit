@@ -30,14 +30,12 @@ export function TaskSelect({
       <option value="">{placeholder}</option>
       {sorted.map((group) => (
         <optgroup key={group.id} label={group.name}>
-          {group.tasks
-            .slice()
-            .sort((a, b) => a.title.localeCompare(b.title, 'es'))
-            .map((task) => (
-              <option key={task.id} value={task.id}>
-                {task.title}
-              </option>
-            ))}
+          {/* En el orden de la API: prioridad y lo movido a mano. */}
+          {group.tasks.map((task) => (
+            <option key={task.id} value={task.id}>
+              {task.title}
+            </option>
+          ))}
         </optgroup>
       ))}
       {truncated && (

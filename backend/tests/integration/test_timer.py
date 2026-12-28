@@ -164,3 +164,18 @@ def test_keep_working_only_touches_own_running_timer(  # type: ignore[no-untyped
     user_client.post(f"{API}/timer/stop")
     res = user_client.post(f"{API}/timer/continue")
     assert res.status_code == 404 and error_code(res) == "no_running_timer"
+
+
+def test_task_created_from_timer_is_medium_priority(user_client: TestClient) -> None:
+    # AC-TASK-11/12
+    company = create_company(user_client)["id"]
+    create_task(user_client, company, "Alta", priority="high")
+    create_task(user_client, company, "Baja", priority="low")
+    started = user_client.post(
+        f"{API}/timer/start", json={"company_id": company, "title": "Desde el cronómetro"}
+    )
+    assert started.status_code == 201, started.text
+    task = user_client.get(f"{API}/tasks/{started.json()['task']['id']}").json()
+    assert task.get("priority") == "medium"
+    listed = user_client.get(f"{API}/tasks").json()["items"]
+    assert [t["title"] for t in listed] == ["Alta", "Desde el cronómetro", "Baja"]

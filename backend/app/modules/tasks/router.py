@@ -10,7 +10,7 @@ from app.modules.auth.deps import CurrentUser
 from app.modules.tasks import service
 from app.modules.tasks.models import TaskStatus
 from app.modules.tasks.rules import get_owned_task
-from app.modules.tasks.schemas import TaskCreate, TaskList, TaskOut, TaskUpdate
+from app.modules.tasks.schemas import TaskCreate, TaskList, TaskMove, TaskOut, TaskUpdate
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -50,6 +50,11 @@ def get_task(task_id: uuid.UUID, user: CurrentUser, db: DbSession) -> TaskOut:
 @router.patch("/{task_id}")
 def update_task(task_id: uuid.UUID, data: TaskUpdate, user: CurrentUser, db: DbSession) -> TaskOut:
     return service.update_task(db, user, task_id, data)
+
+
+@router.post("/{task_id}/move", status_code=status.HTTP_204_NO_CONTENT)
+def move_task(task_id: uuid.UUID, data: TaskMove, user: CurrentUser, db: DbSession) -> None:
+    service.move_task(db, user, task_id, data)
 
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)

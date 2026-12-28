@@ -31,7 +31,7 @@ Cada requisito se detalla en su especificación (`docs/specifications/`) y se ve
 | ID | Requisito | Prio |
 |---|---|---|
 | RF-C1 | Crear, editar, consultar y eliminar actividades | M |
-| RF-C2 | Estados: Pendiente, En curso, Completada, Entregada, Cancelada | M |
+| RF-C2 | Estados: Pendiente, En curso, En aprobación, Entregada, Cancelada | M |
 | RF-C3 | Cambio de estado rápido desde la interfaz | M |
 | RF-C4 | Tarifa propia opcional; si no, hereda la de la empresa | M |
 | RF-C5 | Duración e importe totales = suma de sus registros facturables | M |

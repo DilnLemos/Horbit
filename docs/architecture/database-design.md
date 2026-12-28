@@ -90,6 +90,9 @@ Todas `NOT NULL`. Revocar borra la fila; las vencidas las borra el hilo de los r
 | title | varchar(200) | |
 | description | text null | ≤ 5000 |
 | status | varchar(16) | `pending`\|`in_progress`\|`completed`\|`delivered`\|`cancelled` (CHECK) |
+| priority | varchar(8) | `high`\|`medium`\|`low` (CHECK `ck_tasks_priority`), por defecto `medium` (migración `0008`) |
+| position | integer null | puesto en el orden de la cuenta (ADR-019); `null` solo en filas insertadas por un backend anterior (migración `0008`) |
+| moved | boolean | movida a mano; por defecto `false` (migración `0008`) |
 | hourly_rate | numeric(14,2) null | `null` = hereda la tarifa de la empresa |
 | due_date | date null | fecha prevista de trabajo/entrega |
 | completed_at, delivered_at | timestamptz null | marcas del ciclo de vida |
@@ -152,3 +155,5 @@ Alembic, una revisión por cambio de esquema, nombres `NNNN_descripcion.py`. `al
 `0006` (recordatorios, F1-05) es aditiva: cuatro columnas `timestamptz` nulas, sin relleno, índices ni restricciones.
 
 `0007` (enlaces temporales, F1-21) es aditiva: la tabla nueva `report_shares`, sin tocar datos.
+
+`0008` (prioridad y orden, F1-14) es aditiva: `priority`, `position` y `moved` en `tasks`, con `ck_tasks_priority`. Rellena `position` en todas las filas existentes según `updated_at` desc, sin tocar `updated_at`: antes de publicarla, lanza el workflow `backup`.

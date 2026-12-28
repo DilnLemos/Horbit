@@ -53,8 +53,9 @@ export async function createTask(
   api: APIRequestContext,
   companyId: string,
   title = `Actividad ${randomUUID().slice(0, 8)}`,
+  extra: { status?: string; priority?: 'high' | 'medium' | 'low' } = {},
 ): Promise<{ id: string; title: string }> {
-  return post(api, '/tasks', { company_id: companyId, title, status: 'in_progress' });
+  return post(api, '/tasks', { company_id: companyId, title, status: 'in_progress', ...extra });
 }
 
 export async function createEntry(

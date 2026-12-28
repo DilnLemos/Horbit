@@ -131,10 +131,12 @@ export function formatTimeRange(
 export const STATUS_LABELS = {
   pending: 'Pendiente',
   in_progress: 'En curso',
-  completed: 'Completada',
+  completed: 'En aprobación',
   delivered: 'Entregada',
   cancelled: 'Cancelada',
 } as const;
+
+export const PRIORITY_LABELS = { high: 'Alta', medium: 'Media', low: 'Baja' } as const;
 
 export const CURRENCY_LABELS: Record<Currency, string> = {
   COP: 'Peso colombiano (COP)',

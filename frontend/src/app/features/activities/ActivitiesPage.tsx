@@ -1,39 +1,51 @@
-import { Building2, CalendarDays, ChevronLeft, ChevronRight, Play, Plus, Search, Square } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  Building2,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  CircleDashed,
+  ClockPlus,
+  Play,
+  Plus,
+  Search,
+  Square,
+} from 'lucide-react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { errorMessage } from '../../api/client';
 import { useCompanies, useTasks } from '../../api/hooks';
-import { TASK_STATUSES, type Task, type TaskStatus } from '../../api/types';
+import { isClosed, TASK_STATUSES, type Task, type TaskStatus } from '../../api/types';
 import { formatDayMonth, formatDuration, formatMoney, formatTimer, STATUS_LABELS } from '../../lib/format';
 import { useDocumentTitle } from '../../lib/forms';
 import { useDebounced } from '../../lib/useDebounced';
 import { Button, IconButton } from '../../ui/Button';
-import { Input, Select } from '../../ui/Field';
-import { CompanyName, EmptyState, ErrorState, PageHeader, Skeleton } from '../../ui/misc';
+import { IconSelect, Input, Select } from '../../ui/Field';
+import { CompanyName, EmptyState, ErrorState, PageHeader, PhaseGlyph, PriorityMark, Skeleton } from '../../ui/misc';
 import { EntryDialog } from '../entries/EntryDialog';
 import { StatusSelect } from '../tasks/StatusSelect';
 import { TaskDetail } from '../tasks/TaskDetail';
 import { TaskDialog } from '../tasks/TaskDialog';
 import { useTimerControls, useTimerElapsed } from '../timer/TimerProvider';
+import { useReorder } from './MoveControl';
 
 const PAGE = 50;
 
 export default function ActivitiesPage() {
   useDocumentTitle('Actividades');
   const [params, setParams] = useSearchParams();
-  const statuses = params.getAll('status').filter((s): s is TaskStatus => (TASK_STATUSES as string[]).includes(s));
+  // Un solo estado; de una dirección con varios manda el primero válido.
+  const status = params.getAll('status').find((s): s is TaskStatus => (TASK_STATUSES as string[]).includes(s)) ?? '';
   const companyId = params.get('company') ?? '';
   const page = Math.max(0, Number(params.get('page') ?? 0) || 0);
   const [query, setQuery] = useState(params.get('q') ?? '');
   const debouncedQuery = useDebounced(query.trim(), 300);
 
-  const update = (patch: Record<string, string | string[] | null>, replace = true) => {
+  const update = (patch: Record<string, string | null>, replace = true) => {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(patch)) {
       next.delete(key);
-      if (Array.isArray(value)) value.forEach((v) => next.append(key, v));
-      else if (value) next.set(key, value);
+      if (value) next.set(key, value);
     }
     setParams(next, { replace });
   };
@@ -43,53 +55,65 @@ export default function ActivitiesPage() {
   }, [debouncedQuery]);
 
   const companies = useCompanies('all');
-  const tasks = useTasks({
+  const filters = {
     company_id: companyId || undefined,
-    status: statuses.length ? statuses : undefined,
+    status: status ? [status] : undefined,
     q: debouncedQuery || undefined,
-    limit: PAGE,
-    offset: page * PAGE,
-  });
+  };
+  const tasks = useTasks({ ...filters, limit: PAGE, offset: page * PAGE });
   const { openStart, running, stop, stopping } = useTimerControls();
 
   const openId = params.get('id');
   const creating = params.get('new') === '1';
   const logging = params.get('log') === '1';
-  const filtered = statuses.length > 0 || !!companyId || !!debouncedQuery;
+  const filtered = !!status || !!companyId || !!debouncedQuery;
   const total = tasks.data?.total ?? 0;
 
-  function toggleStatus(status: TaskStatus) {
-    const next = statuses.includes(status) ? statuses.filter((s) => s !== status) : [...statuses, status];
-    update({ status: next, page: null });
-  }
+  const reorder = useReorder({
+    items: tasks.data?.items ?? [],
+    offset: page * PAGE,
+    total,
+    pageSize: PAGE,
+    filters,
+    stale: tasks.isPlaceholderData,
+  });
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Actividades"
         subtitle="Lo que haces para cada empresa, con sus horas e importe."
+        compact
         actions={
           <>
+            {/* En móvil, solo el icono: el texto queda para el lector de pantalla. */}
             <Button
               onClick={() => update({ log: '1' }, false)}
-              icon={<Plus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
+              className="max-sm:size-11 max-sm:px-0"
+              icon={
+                <>
+                  <Plus className="size-[18px] max-sm:hidden" strokeWidth={1.75} aria-hidden="true" />
+                  <ClockPlus className="size-[18px] sm:hidden" strokeWidth={1.75} aria-hidden="true" />
+                </>
+              }
             >
-              Registrar horas
+              <span className="max-sm:sr-only">Registrar horas</span>
             </Button>
             <Button
               variant="primary"
               onClick={() => update({ new: '1' }, false)}
+              className="max-sm:size-11 max-sm:px-0"
               icon={<Plus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
             >
-              Nueva actividad
+              <span className="max-sm:sr-only">Nueva actividad</span>
             </Button>
           </>
         }
       />
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap gap-3">
-          <label className="relative min-w-[14rem] flex-1">
+      <div className="flex flex-col items-start gap-2">
+        <div className="flex w-full flex-wrap gap-3">
+          <label className="relative min-w-[14rem] basis-full lg:flex-1 lg:basis-0">
             <span className="sr-only">Buscar actividades</span>
             <Search
               className="pointer-events-none absolute top-1/2 left-5 size-[18px] -translate-y-1/2 text-ink-2"
@@ -105,7 +129,22 @@ export default function ActivitiesPage() {
               maxLength={200}
             />
           </label>
-          <label className="relative w-full sm:w-auto">
+          <IconSelect
+            aria-label="Filtrar por estado"
+            value={status}
+            onChange={(e) => update({ status: e.target.value || null, page: null })}
+            wrapperClassName="w-full sm:flex-1 lg:w-56 lg:flex-none"
+            className="rounded-full text-[0.875rem]"
+            icon={status ? <PhaseGlyph status={status} /> : <CircleDashed className="size-4" aria-hidden="true" />}
+          >
+            <option value="">Todos los estados</option>
+            {TASK_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </IconSelect>
+          <label className="relative w-full sm:flex-1 lg:w-auto lg:flex-none">
             <span className="sr-only">Empresa</span>
             <Building2
               className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink"
@@ -128,39 +167,18 @@ export default function ActivitiesPage() {
             </Select>
           </label>
         </div>
-        <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap items-center gap-2">
-          <span className="mr-2 text-[0.8125rem] text-ink-2" aria-hidden="true">
-            Estado
-          </span>
-          {TASK_STATUSES.map((status) => {
-            const active = statuses.includes(status);
-            return (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggleStatus(status)}
-                className={`touch-target inline-flex h-9 items-center gap-2 rounded-full border-[1.5px] px-4 text-[0.8125rem] font-medium transition-colors duration-120 ${
-                  active ? 'border-ink bg-action text-on-action' : 'border-ink bg-surface text-ink hover:bg-sunken'
-                }`}
-              >
-                {STATUS_LABELS[status]}
-              </button>
-            );
-          })}
-          {filtered && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                update({ status: [], company: null, q: null, page: null });
-              }}
-              className="h-9 px-2 text-[0.8125rem] font-medium underline underline-offset-4 hover:text-ink-2"
-            >
-              Limpiar filtros
-            </button>
-          )}
-        </div>
+        {filtered && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              update({ status: null, company: null, q: null, page: null });
+            }}
+            className="touch-target h-9 px-2 text-[0.8125rem] font-medium underline underline-offset-4 hover:text-ink-2"
+          >
+            Limpiar filtros
+          </button>
+        )}
       </div>
 
       {tasks.isError ? (
@@ -199,14 +217,19 @@ export default function ActivitiesPage() {
         )
       ) : (
         <>
-          <TaskTable
-            tasks={tasks.data.items}
-            runningTaskId={running?.task.id}
-            onOpen={(id) => update({ id }, false)}
-            onStart={(id) => openStart({ taskId: id })}
-            onStop={stop}
-            stopping={stopping}
-          />
+          <div ref={reorder.listRef} tabIndex={-1} role="group" aria-label="Lista de actividades" className="relative">
+            <TaskTable
+              tasks={tasks.data.items}
+              runningTaskId={running?.task.id}
+              onOpen={(id) => update({ id }, false)}
+              onStart={(id) => openStart({ taskId: id })}
+              onStop={stop}
+              stopping={stopping}
+              separate={!status}
+              moveControl={reorder.control}
+            />
+            {reorder.marks}
+          </div>
           {total > PAGE && (
             <nav aria-label="Paginación" className="flex items-center justify-between gap-3 text-[0.875rem] text-ink-2">
               <span className="tnum">
@@ -240,6 +263,7 @@ export default function ActivitiesPage() {
         </>
       )}
 
+      {reorder.overlays}
       {openId && <TaskDetail taskId={openId} onClose={() => update({ id: null })} />}
       {creating && (
         <TaskDialog
@@ -314,6 +338,12 @@ function DueDate({ date }: { date: string | null }) {
   );
 }
 
+const SEPARATOR = (
+  <span className="flex items-center gap-4 text-[0.8125rem] font-medium text-ink-2 after:h-px after:flex-1 after:bg-line">
+    Entregadas y canceladas
+  </span>
+);
+
 /** Filas «billete»: cada actividad es una tarjeta blanca dentro de la tabla. */
 function TaskTable({
   tasks,
@@ -322,6 +352,8 @@ function TaskTable({
   onStart,
   onStop,
   stopping,
+  separate,
+  moveControl,
 }: {
   tasks: Task[];
   runningTaskId?: string;
@@ -329,31 +361,48 @@ function TaskTable({
   onStart: (id: string) => void;
   onStop: () => void;
   stopping: boolean;
+  /** Muestra el separador antes de las entregadas y canceladas. */
+  separate: boolean;
+  moveControl: (task: Task) => ReactNode;
 }) {
   const cell = 'bg-surface py-3.5 transition-colors duration-120 group-hover:bg-paper-0';
+  // Sin `priority` en la respuesta (backend anterior) no hay prioridad ni orden manual.
+  const ranked = tasks.some((t) => t.priority);
+  // Solo ante el bloque final de cerradas: nunca deja abiertas debajo (backend anterior, recarga en curso).
+  const firstClosed = separate && ranked ? tasks[tasks.findLastIndex((t) => !isClosed(t.status)) + 1]?.id : undefined;
   return (
     <>
-      {/* Escritorio y tableta: tabla con filas-tarjeta */}
-      <div className="-mt-2 hidden overflow-x-auto md:block">
+      {/* Escritorio: tabla con filas-tarjeta */}
+      <div className="-mt-2 hidden overflow-x-auto lg:block">
         <table className="w-full table-fixed border-separate border-spacing-y-2 text-[0.9375rem]">
           <thead>
             <tr className="text-left text-[0.75rem] font-medium text-ink-2">
-              <th scope="col" className="w-48 px-4 py-2 font-medium">
+              {ranked && (
+                <>
+                  <th scope="col" className="w-14 py-2">
+                    <span className="sr-only">Orden</span>
+                  </th>
+                  <th scope="col" className="w-20 py-2 font-medium">
+                    Prioridad
+                  </th>
+                </>
+              )}
+              <th scope="col" className={`w-44 py-2 font-medium ${ranked ? '' : 'pl-4'}`}>
                 Estado
               </th>
               <th scope="col" className="py-2 pr-4 font-medium">
                 Actividad
               </th>
-              <th scope="col" className="w-32 py-2 pr-4 font-medium max-lg:hidden">
+              <th scope="col" className="w-28 py-2 pr-4 font-medium max-xl:hidden">
                 Fecha límite
               </th>
-              <th scope="col" className="w-32 py-2 pr-4 text-right font-medium">
+              <th scope="col" className="w-28 py-2 pr-4 text-right font-medium">
                 Horas
               </th>
-              <th scope="col" className="w-36 py-2 pr-4 text-right font-medium">
+              <th scope="col" className="w-28 py-2 pr-2 text-right font-medium">
                 Importe
               </th>
-              <th scope="col" className="w-20 py-2">
+              <th scope="col" className="w-16 py-2">
                 <span className="sr-only">Cronómetro</span>
               </th>
             </tr>
@@ -361,48 +410,111 @@ function TaskTable({
           <tbody>
             {tasks.map((task) => {
               const isRunning = task.id === runningTaskId;
+              const closed = isClosed(task.status);
+              const ring = isRunning
+                ? 'shadow-[inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]'
+                : '';
               return (
-                <tr key={task.id} className={`group ${task.status === 'cancelled' ? 'text-ink-3' : ''}`}>
-                  <td
-                    className={`${cell} rounded-l-[16px] px-4 ${isRunning ? 'shadow-[inset_1.5px_0_0_var(--color-solar),inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
+                <Fragment key={task.id}>
+                  {task.id === firstClosed && (
+                    <tr>
+                      {/* Una columna menos y otra que se oculta con la fecha: un `colSpan` fijo
+                          crearía una columna fantasma bajo `xl`. */}
+                      <th scope="colgroup" colSpan={ranked ? 7 : 5} className="pt-3 pb-1 pl-1.5 text-left">
+                        {SEPARATOR}
+                      </th>
+                      <td className="pt-3 pr-1.5 pb-1 max-xl:hidden">
+                        <span className="block h-px bg-line" />
+                      </td>
+                    </tr>
+                  )}
+                  <tr
+                    data-row={ranked && !closed ? '' : undefined}
+                    className={`group ${task.status === 'cancelled' ? 'text-ink-3' : ''} [&>td:first-child]:rounded-l-[16px] [&>td:last-child]:rounded-r-[16px] ${
+                      isRunning
+                        ? '[&>td:first-child]:shadow-[inset_1.5px_0_0_var(--color-solar),inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)] [&>td:last-child]:shadow-[inset_-1.5px_0_0_var(--color-solar),inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]'
+                        : ''
+                    }`}
                   >
-                    <StatusSelect task={task} />
-                  </td>
-                  <td
-                    className={`${cell} pr-4 ${isRunning ? 'shadow-[inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onOpen(task.id)}
-                      className="block max-w-full truncate text-left font-medium hover:underline"
-                      title={task.title}
-                    >
-                      {task.title}
-                    </button>
-                    <CompanyName company={task.company} className="mt-1 text-[0.8125rem] text-ink-2" />
-                  </td>
-                  <td
-                    className={`${cell} pr-4 max-lg:hidden ${isRunning ? 'shadow-[inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
-                  >
-                    <DueDate date={task.due_date} />
-                  </td>
-                  <td
-                    className={`${cell} pr-4 text-right tnum ${isRunning ? 'shadow-[inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
-                  >
-                    {isRunning ? (
-                      <RunningTime />
-                    ) : (
-                      <span className="font-medium">{formatDuration(task.tracked_seconds)}</span>
+                    {ranked && (
+                      <>
+                        <td className={`${cell} ${ring} pl-1.5`}>{!closed && moveControl(task)}</td>
+                        <td className={`${cell} ${ring}`}>
+                          {task.priority && <PriorityMark priority={task.priority} />}
+                        </td>
+                      </>
                     )}
-                  </td>
-                  <td
-                    className={`${cell} pr-4 text-right font-medium tnum ${isRunning ? 'shadow-[inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
-                  >
-                    {formatMoney(task.amount, task.company.currency)}
-                  </td>
-                  <td
-                    className={`${cell} rounded-r-[16px] pr-3 text-right ${isRunning ? 'shadow-[inset_-1.5px_0_0_var(--color-solar),inset_0_1.5px_0_var(--color-solar),inset_0_-1.5px_0_var(--color-solar)]' : ''}`}
-                  >
+                    <td className={`${cell} ${ring} ${ranked ? '' : 'pl-4'}`}>
+                      <StatusSelect task={task} />
+                    </td>
+                    <td className={`${cell} ${ring} pr-4`}>
+                      <button
+                        type="button"
+                        onClick={() => onOpen(task.id)}
+                        className="block max-w-full truncate text-left font-medium hover:underline"
+                        title={task.title}
+                      >
+                        {task.title}
+                      </button>
+                      <CompanyName company={task.company} className="mt-1 text-[0.8125rem] text-ink-2" />
+                    </td>
+                    <td className={`${cell} ${ring} pr-4 max-xl:hidden`}>
+                      <DueDate date={task.due_date} />
+                    </td>
+                    <td className={`${cell} ${ring} pr-4 text-right tnum`}>
+                      {isRunning ? (
+                        <RunningTime />
+                      ) : (
+                        <span className="font-medium">{formatDuration(task.tracked_seconds)}</span>
+                      )}
+                    </td>
+                    <td className={`${cell} ${ring} pr-2 text-right font-medium tnum`}>
+                      {formatMoney(task.amount, task.company.currency)}
+                    </td>
+                    <td className={`${cell} ${ring} pr-3 text-right`}>
+                      <TimerAction
+                        task={task}
+                        isRunning={isRunning}
+                        anyRunning={!!runningTaskId}
+                        onStart={onStart}
+                        onStop={onStop}
+                        stopping={stopping}
+                      />
+                    </td>
+                  </tr>
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Móvil y tableta: tarjetas */}
+      <ul className="flex flex-col gap-2.5 lg:hidden">
+        {tasks.map((task) => {
+          const isRunning = task.id === runningTaskId;
+          const closed = isClosed(task.status);
+          return (
+            <Fragment key={task.id}>
+              {task.id === firstClosed && <li className="px-1 pt-2">{SEPARATOR}</li>}
+              <li
+                data-row={ranked && !closed ? '' : undefined}
+                className={`flex gap-2 rounded-[20px] border-[1.5px] bg-surface p-4 ${isRunning ? 'border-solar' : 'border-transparent'} ${task.status === 'cancelled' ? 'text-ink-3' : ''}`}
+              >
+                {ranked && !closed && <div className="-mt-2 -ml-2.5">{moveControl(task)}</div>}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      {task.priority && <PriorityMark priority={task.priority} full />}
+                      <button
+                        type="button"
+                        onClick={() => onOpen(task.id)}
+                        // El área táctil de 44 px crece sin separar el título de la prioridad.
+                        className="relative block min-h-6 max-w-full text-left text-[0.9375rem] leading-snug font-medium wrap-anywhere after:absolute after:inset-x-0 after:-inset-y-2.5"
+                      >
+                        {task.title}
+                      </button>
+                    </div>
                     <TimerAction
                       task={task}
                       isRunning={isRunning}
@@ -411,56 +523,31 @@ function TaskTable({
                       onStop={onStop}
                       stopping={stopping}
                     />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Móvil: tarjetas */}
-      <ul className="flex flex-col gap-2.5 md:hidden">
-        {tasks.map((task) => {
-          const isRunning = task.id === runningTaskId;
-          return (
-            <li
-              key={task.id}
-              className={`rounded-[20px] border-[1.5px] bg-surface p-4 ${isRunning ? 'border-solar' : 'border-transparent'}`}
-            >
-              <div className="flex items-start gap-3">
-                <button
-                  type="button"
-                  onClick={() => onOpen(task.id)}
-                  className="touch-target min-w-0 flex-1 text-left text-[0.9375rem] leading-snug font-medium"
-                >
-                  {task.title}
-                </button>
-                <TimerAction
-                  task={task}
-                  isRunning={isRunning}
-                  anyRunning={!!runningTaskId}
-                  onStart={onStart}
-                  onStop={onStop}
-                  stopping={stopping}
-                />
-              </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <CompanyName company={task.company} className="text-[0.8125rem] text-ink-2" />
-                {isRunning ? (
-                  <RunningTime />
-                ) : (
-                  <span className="text-[0.9375rem] font-semibold tnum">{formatDuration(task.tracked_seconds)}</span>
-                )}
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <StatusSelect task={task} />
-                <DueDate date={task.due_date} />
-                <span className="ml-auto text-[0.8125rem] font-medium tnum">
-                  {formatMoney(task.amount, task.company.currency)}
-                </span>
-              </div>
-            </li>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-ink-2">
+                      <CompanyName company={task.company} />
+                      <span className="whitespace-nowrap tnum">
+                        · {task.due_date ? formatDayMonth(task.due_date) : 'Sin fecha'}
+                      </span>
+                    </span>
+                    {isRunning ? (
+                      <RunningTime />
+                    ) : (
+                      <span className="text-[0.9375rem] font-semibold tnum">
+                        {formatDuration(task.tracked_seconds)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <StatusSelect task={task} />
+                    <span className="text-[0.8125rem] font-medium tnum">
+                      {formatMoney(task.amount, task.company.currency)}
+                    </span>
+                  </div>
+                </div>
+              </li>
+            </Fragment>
           );
         })}
       </ul>

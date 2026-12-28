@@ -11,13 +11,19 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import clock
-from app.core.errors import Conflict
+from app.core.errors import Conflict, Unprocessable
 from app.domain import billing
 from app.modules.companies import service as companies
 from app.modules.companies.schemas import CompanyRef
-from app.modules.tasks.models import Task
-from app.modules.tasks.rules import get_owned_task, transition
-from app.modules.tasks.schemas import TaskCreate, TaskOut, TaskUpdate
+from app.modules.tasks.models import CLOSED_STATUSES, Task
+from app.modules.tasks.rules import (
+    get_owned_task,
+    insert_at,
+    lock_order,
+    place_in_group,
+    transition,
+)
+from app.modules.tasks.schemas import TaskCreate, TaskMove, TaskOut, TaskUpdate
 from app.modules.time_entries import service as entries
 from app.modules.time_entries.models import TimeEntry
 from app.modules.users.models import User
@@ -61,12 +67,20 @@ def list_tasks(
         )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     tasks = db.scalars(
-        query.order_by(Task.updated_at.desc(), Task.id).limit(limit).offset(offset)
+        query.order_by(
+            Task.status.in_(CLOSED_STATUSES),
+            Task.position.asc().nulls_last(),
+            Task.created_at,
+            Task.id,
+        )
+        .limit(limit)
+        .offset(offset)
     ).all()
     return serialize_many(db, tasks), total
 
 
 def create_task(db: Session, user: User, data: TaskCreate) -> TaskOut:
+    lock_order(db, user)
     company = companies.get_owned(db, user, data.company_id)
     companies.ensure_active(company)
     task = Task(
@@ -76,7 +90,9 @@ def create_task(db: Session, user: User, data: TaskCreate) -> TaskOut:
         description=data.description,
         hourly_rate=data.hourly_rate,
         due_date=data.due_date,
+        priority=data.priority,
     )
+    place_in_group(db, user, task)
     transition(task, data.status, clock.now())
     db.add(task)
     if data.initial_entry is not None:
@@ -100,6 +116,8 @@ def _has_entries(db: Session, task_id: uuid.UUID) -> bool:
 
 
 def update_task(db: Session, user: User, task_id: uuid.UUID, data: TaskUpdate) -> TaskOut:
+    if data.priority is not None:
+        lock_order(db, user)
     task = get_owned_task(db, user, task_id)
     fields = data.model_fields_set
 
@@ -129,6 +147,10 @@ def update_task(db: Session, user: User, task_id: uuid.UUID, data: TaskUpdate) -
             )
         transition(task, data.status, clock.now())
 
+    if data.priority is not None and data.priority != task.priority:
+        task.priority = data.priority
+        place_in_group(db, user, task)
+
     if data.apply_rate_to_entries:
         # Re-tarificación explícita solicitada por el usuario (nunca automática).
         db.flush()
@@ -138,6 +160,21 @@ def update_task(db: Session, user: User, task_id: uuid.UUID, data: TaskUpdate) -
     db.commit()
     db.refresh(task)
     return serialize(db, task)
+
+
+def move_task(db: Session, user: User, task_id: uuid.UUID, data: TaskMove) -> None:
+    """Deja la actividad justo antes o después de otra; las demás no cambian entre sí."""
+    lock_order(db, user)
+    task = get_owned_task(db, user, task_id)
+    target = get_owned_task(db, user, data.target_id)
+    if task.id == target.id:
+        raise Unprocessable("Elige otra actividad como destino.")
+    if task.status in CLOSED_STATUSES or target.status in CLOSED_STATUSES:
+        raise Unprocessable("Las actividades entregadas o canceladas no se mueven.")
+    assert target.position is not None  # `lock_order` colocó las que no tenían puesto
+    insert_at(db, user, task, target.position + (data.side == "after"))
+    task.moved = True
+    db.commit()
 
 
 def delete_task(db: Session, user: User, task_id: uuid.UUID) -> None:
@@ -180,6 +217,7 @@ def serialize_many(db: Session, tasks: Sequence[Task]) -> list[TaskOut]:
                 title=task.title,
                 status=task.status,
                 company=CompanyRef.model_validate(task.company),
+                priority=task.priority,
                 description=task.description,
                 hourly_rate=task.hourly_rate,
                 effective_hourly_rate=task.effective_hourly_rate,

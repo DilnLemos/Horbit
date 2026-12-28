@@ -14,7 +14,13 @@ from app.core.errors import Conflict, DomainError, NotFound, Unprocessable, fiel
 from app.domain import billing, periods, timecalc
 from app.modules.companies import service as companies
 from app.modules.tasks.models import Task
-from app.modules.tasks.rules import ensure_can_log_time, get_owned_task, transition
+from app.modules.tasks.rules import (
+    ensure_can_log_time,
+    get_owned_task,
+    lock_order,
+    place_in_group,
+    transition,
+)
 from app.modules.time_entries.models import OVERLAP_CONSTRAINT, RUNNING_INDEX, TimeEntry
 from app.modules.time_entries.schemas import (
     QuoteIn,
@@ -310,9 +316,11 @@ def start_timer(db: Session, user: User, data: TimerStart) -> TimeEntry:
         task = get_owned_task(db, user, data.task_id)
     else:
         assert data.company_id is not None and data.title
+        lock_order(db, user)
         company = companies.get_owned(db, user, data.company_id)
         companies.ensure_active(company)
         task = Task(user_id=user.id, company=company, title=data.title, status="pending")
+        place_in_group(db, user, task)
         db.add(task)
     entry = start_timer_for_task(db, user, task, notes=data.notes)
     _commit(db)

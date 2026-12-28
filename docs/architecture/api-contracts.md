@@ -35,6 +35,7 @@ Base: `/api/v1`. JSON UTF-8. Autenticación por cookie `horbit_session` (ver `se
 type Money = string;            // tarifa "85000.00"; importe COP "75000", USD/EUR "12.50"
 type Currency = 'COP' | 'USD' | 'EUR';
 type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'delivered' | 'cancelled';
+type TaskPriority = 'high' | 'medium' | 'low';  // solo en `Task`, no en `TaskRef`; opcional para el cliente (F1-14)
 
 interface User {
   id: string; email: string; full_name: string; document_id: string | null;
@@ -139,11 +140,14 @@ Exportación: CSV en UTF-8 con BOM (Excel abre bien las tildes), separador coma,
 ## Actividades — `/tasks`
 | Método | Ruta | Cuerpo / query | Respuesta |
 |---|---|---|---|
-| GET | `/tasks` | `?company_id&status=a&status=b&q&limit=100&offset=0` | `200 {items: Task[], total}` (orden: `updated_at` desc) |
-| POST | `/tasks` | `{company_id, title, description?, status?, hourly_rate?, due_date?, initial_entry?: {started_at, ended_at, notes?, billable?}}` | `201 Task` (atómico) |
+| GET | `/tasks` | `?company_id&status=a&status=b&q&limit=100&offset=0` | `200 {items: Task[], total}` (orden: ver abajo) |
+| POST | `/tasks` | `{company_id, title, description?, status?, priority?, hourly_rate?, due_date?, initial_entry?: {started_at, ended_at, notes?, billable?}}` | `201 Task` (atómico) |
 | GET | `/tasks/{id}` | — | `200 Task` |
-| PATCH | `/tasks/{id}` | `{title?, description?, status?, hourly_rate?, due_date?, company_id?, apply_rate_to_entries?}` | `200 Task` · `409 currency_mismatch` si se mueve a una empresa con otra moneda teniendo registros |
+| PATCH | `/tasks/{id}` | `{title?, description?, status?, priority?, hourly_rate?, due_date?, company_id?, apply_rate_to_entries?}` | `200 Task` · `409 currency_mismatch` si se mueve a una empresa con otra moneda teniendo registros |
+| POST | `/tasks/{id}/move` | `{target_id, side: "before"\|"after"}` | `204` · `401` · `404 not_found` si alguna es ajena o no existe · `422 validation_error` si son la misma o alguna está `delivered` o `cancelled` |
 | DELETE | `/tasks/{id}` | — | `204` (borra sus registros) |
+
+**Prioridad y orden (F1-14, ADR-019).** Sin `priority` al crear, queda en `medium`; un valor distinto de `high`, `medium` o `low` da 422. La lista sale en el orden de la cuenta (alta, media y baja, salvo lo movido a mano), con las entregadas y canceladas al final. Mover deja la actividad justo antes o después de `target_id` sin cambiar el orden relativo de las demás. Las reglas de colocación están en `docs/specifications/tasks.spec.md`.
 
 `apply_rate_to_entries=true` junto con `hourly_rate` re-tarifica explícitamente los registros terminados de la tarea; sin él, los registros existentes conservan su tarifa.
 

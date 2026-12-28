@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import API, at, create_company, create_entry, create_task, error_code
@@ -164,3 +165,27 @@ def test_convert_without_task_or_company(user_client: TestClient, freeze_now) ->
         json={"mode": "log", "company_id": company["id"]},
     )
     assert ok.status_code == 201 and ok.json()["event"]["company"]["id"] == company["id"]
+
+
+@pytest.mark.parametrize("mode", ["log", "start_timer"])
+def test_task_created_from_planned_block_is_placed_as_medium(  # AC-TASK-11/12
+    user_client: TestClient,
+    freeze_now,
+    mode: str,  # type: ignore[no-untyped-def]
+) -> None:
+    freeze_now(NOW)
+    company = create_company(user_client)
+    create_task(user_client, company["id"], "Alta", priority="high")
+    create_task(user_client, company["id"], "Baja", priority="low")
+    event = plan(
+        user_client,
+        "Del bloque",
+        at("2026-03-09", "09:00"),
+        at("2026-03-09", "10:00"),
+        company_id=company["id"],
+    )
+    res = user_client.post(f"{API}/planned-events/{event['id']}/convert", json={"mode": mode})
+    assert res.status_code == 201, res.text
+    items = user_client.get(f"{API}/tasks").json()["items"]
+    assert [t["title"] for t in items] == ["Alta", "Del bloque", "Baja"]
+    assert items[1]["priority"] == "medium"
