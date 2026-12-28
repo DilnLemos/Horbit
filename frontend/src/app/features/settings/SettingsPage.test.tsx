@@ -138,3 +138,18 @@ describe('Configuración → Recordatorios', () => {
     expect(screen.queryByRole('link', { name: 'Recordatorios' })).not.toBeInTheDocument();
   });
 });
+
+// AC-CTRL-01: las regiones de la zona horaria, en español.
+describe('Configuración → Zona horaria', () => {
+  it.each([
+    ['America/Bogota', 'América'],
+    ['Antarctica/Casey', 'Antártida'],
+    ['Arctic/Longyearbyen', 'Ártico'],
+    ['Indian/Maldives', 'Índico'],
+  ])('%s muestra la región «%s»', async (zone, region) => {
+    renderPage({ ...makeUser(), timezone: zone });
+    const control = screen.getByRole('combobox', { name: 'Zona horaria' });
+    await userEvent.click(control);
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent(region);
+  });
+});

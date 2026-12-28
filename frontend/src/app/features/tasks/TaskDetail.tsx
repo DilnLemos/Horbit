@@ -148,7 +148,7 @@ function TaskBody({ task }: { task: Task }) {
       </div>
 
       <TaskEntries task={task} />
-      {logging && <EntryDialog defaults={{ taskId: task.id }} onClose={() => setLogging(false)} />}
+      {logging && <EntryDialog defaults={{ task }} onClose={() => setLogging(false)} />}
     </div>
   );
 }

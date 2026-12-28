@@ -88,14 +88,14 @@ test('AC-SET-14: los recordatorios siguen ahí tras recargar y avisan del correo
   }
   await section.getByLabel('Horas en marcha').fill('1');
   await section.getByLabel('Minutos').fill('30');
-  await section.locator('input[type="time"]').fill('07:45');
+  await section.getByRole('textbox', { name: 'Hora del correo' }).fill('07:45');
   await section.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page.getByText('Recordatorios guardados.')).toBeVisible();
 
   await page.reload();
   await expect(section.getByLabel('Horas en marcha')).toHaveValue('1');
   await expect(section.getByLabel('Minutos')).toHaveValue('30');
-  await expect(section.locator('input[type="time"]')).toHaveValue('07:45');
+  await expect(section.getByRole('textbox', { name: 'Hora del correo' })).toHaveValue('07:45');
   await expect(bell.locator('input:checked')).toHaveValue(chosen[0]!);
   await expect(daily.locator('input:checked')).toHaveValue(chosen[1]!);
   const me = (await (await page.request.get('/api/v1/auth/me')).json()) as { preferences: Record<string, unknown> };

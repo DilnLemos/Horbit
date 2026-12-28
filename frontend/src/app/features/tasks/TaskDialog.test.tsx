@@ -15,7 +15,9 @@ vi.mock('../../api/hooks', () => ({
   useCompanies: () => ({ data: [h.company] }),
   useSaveTask: () => ({ mutate: h.mutate, isPending: false }),
 }));
-vi.mock('../../session', () => ({ usePrefs: () => ({ tz: 'America/Bogota' }) }));
+vi.mock('../../session', () => ({
+  usePrefs: () => ({ tz: 'America/Bogota', timeFormat: '24h', weekStart: 'monday' }),
+}));
 vi.mock('../../ui/Toast', () => ({ useToast: () => vi.fn() }));
 
 // jsdom no implementa el diálogo modal nativo.
@@ -51,29 +53,36 @@ async function sentBody(button: 'Crear actividad' | 'Guardar cambios') {
 async function fillNew() {
   render(<TaskDialog defaultCompanyId="co-1" onClose={() => {}} />);
   await userEvent.type(screen.getByLabelText('Actividad'), 'Logo');
-  return screen.getByLabelText('Prioridad');
+  return priority();
+}
+
+const priority = () => screen.getByRole('combobox', { name: 'Prioridad' });
+async function choosePriority(name: string) {
+  await userEvent.click(priority());
+  await userEvent.click(screen.getByRole('option', { name }));
 }
 
 describe('TaskDialog: prioridad', () => {
   it('al crear muestra Media y, sin tocarla, no la envía', async () => {
-    expect(await fillNew()).toHaveValue('medium');
+    expect(await fillNew()).toHaveTextContent(/^Media$/);
     expect(await sentBody('Crear actividad')).not.toHaveProperty('priority');
   });
 
   it('al crear envía la prioridad elegida', async () => {
-    await userEvent.selectOptions(await fillNew(), 'high');
+    await fillNew();
+    await choosePriority('Alta');
     expect(await sentBody('Crear actividad')).toMatchObject({ priority: 'high' });
   });
 
   it('al editar sin tocar la prioridad no la reenvía', async () => {
     render(<TaskDialog task={existing('high')} onClose={() => {}} />);
-    expect(screen.getByLabelText('Prioridad')).toHaveValue('high');
+    expect(priority()).toHaveTextContent(/^Alta$/);
     expect(await sentBody('Guardar cambios')).not.toHaveProperty('priority');
   });
 
   it('al editar envía la prioridad si cambia, también para volver a Media', async () => {
     render(<TaskDialog task={existing('low')} onClose={() => {}} />);
-    await userEvent.selectOptions(screen.getByLabelText('Prioridad'), 'medium');
+    await choosePriority('Media');
     expect(await sentBody('Guardar cambios')).toMatchObject({ priority: 'medium' });
   });
 });

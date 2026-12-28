@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, type APIRequestContext } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator } from '@playwright/test';
 import resetLimiters from './global-setup';
 
 /**
@@ -25,8 +25,11 @@ async function post<T>(api: APIRequestContext, path: string, data: unknown): Pro
   return (await response.json()) as T;
 }
 
-export async function registerUser(api: APIRequestContext, fullName = 'Ana Prueba'): Promise<TestUser> {
-  const email = `e2e-${randomUUID()}@example.com`;
+export async function registerUser(
+  api: APIRequestContext,
+  fullName = 'Ana Prueba',
+  email = `e2e-${randomUUID()}@example.com`,
+): Promise<TestUser> {
   const data = { email, password: PASSWORD, full_name: fullName, accept_terms: true };
   // La suite entera registra más cuentas que las permitidas por hora e IP: se vacía el limitador y se reintenta.
   let response = await api.post('/api/v1/auth/register', { data });
@@ -149,4 +152,45 @@ export function verificationLink(email: string): string {
     .split('\n')
     .pop() as string;
   return new URL(out).pathname + new URL(out).search;
+}
+
+export async function setPreferences(api: APIRequestContext, data: Record<string, unknown>): Promise<void> {
+  const response = await api.patch('/api/v1/me', { data });
+  expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+/** Abre el desplegable propio (si no está ya abierto) y elige la opción. */
+export async function pick(control: Locator, option: string | RegExp): Promise<void> {
+  if ((await control.getAttribute('aria-expanded')) !== 'true') await control.click();
+  await control.page().getByRole('option', { name: option }).click();
+}
+
+/** Empresa y después actividad (obligatoria: al elegir la empresa su lista se abre sola). */
+export async function pickActivity(scope: Locator, company: string, title: string): Promise<void> {
+  await pick(scope.getByRole('combobox', { name: /^Empresa/ }), company);
+  const activity = scope.getByRole('combobox', { name: /^Actividad/ });
+  await expect(activity).toHaveAttribute('aria-expanded', 'true');
+  await pick(activity, title);
+}
+
+const MONTHS = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
+const HEADER = new RegExp(`^(${MONTHS.join('|')}) (de )?\\d{4}`, 'i');
+
+/** Nombre accesible del día en el calendario propio: «… 9 de diciembre de 2026». */
+export function dayName(date: string): RegExp {
+  const [y, m, d] = date.split('-').map(Number);
+  return new RegExp(`(^|\\s)${d} de ${MONTHS[m - 1]} de ${y}`, 'i');
+}
+
+/** Abre el calendario del campo, va al mes de `date` (AAAA-MM-DD) y elige el día. */
+export async function pickDate(control: Locator, date: string): Promise<void> {
+  const page = control.page();
+  await control.click();
+  const header = page.getByRole('button', { name: HEADER });
+  const [month, year] = (await header.innerText()).toLowerCase().split(/\s+(?:de\s+)?(?=\d)/);
+  const [y, m] = date.split('-').map(Number);
+  const delta = (y - Number(year)) * 12 + (m - 1 - MONTHS.indexOf(month.trim()));
+  const arrow = page.getByRole('button', { name: delta > 0 ? 'Mes siguiente' : 'Mes anterior' }).last();
+  for (let i = 0; i < Math.abs(delta); i++) await arrow.click();
+  await page.getByRole('button', { name: dayName(date) }).click();
 }

@@ -201,3 +201,18 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 
 **Alternativas descartadas.** Posiciones decimales entre vecinas: la precisión se agota y habría que renumerar. Restricción única sobre `position`: no pone los cambios en serie y complica desplazar filas. Recolocar al cerrar: al reabrir se perdería el lugar.
 **Consecuencias.** Insertar al principio actualiza todas las filas siguientes de la cuenta, aceptable con el volumen del MVP. Todo código que cree actividades o cambie su prioridad debe llamar a `lock_order` (antes de cargarlas) y a `place_in_group` (`modules/tasks/rules.py`). Un empate se resuelve por `created_at` e `id`. La migración `0008` es aditiva, pero rellena las filas existentes: requiere la copia `backup` antes de publicar. Afecta a: `api-contracts.md` y `database-design.md`, ya actualizados.
+
+---
+
+## ADR-020 — Controles de selección propios sobre la Popover API, sin librería
+
+**Contexto.** Los desplegables, las fechas y las horas abrían las listas del navegador, sin la identidad de Horbit y distintas en cada uno. F1-14 había elegido el `<select>` de la casa y aceptado la lista del sistema; el pedido del 2026-12-28 lo reemplaza: diseño propio en todos, también dentro de los diálogos y en móvil. ADR-003 pide evitar dependencias pesadas. Unidad: F1-22.
+**Decisión.**
+- **Controles propios:** `Select`, `DateField` y `TimeField`, sobre una base común, `Picker` (capa, foco y marco), en `frontend/src/app/ui/`. No queda `<select>`, `<datalist>` ni campo nativo de fecha u hora, y `no-native-controls.test.ts` lo comprueba.
+- **Capa:** `popover="auto"` transparente a pantalla completa con el panel dentro; tocar la capa cierra solo el control y no llega a lo de debajo, ni dentro de un `<dialog>` modal.
+- **Posición:** se mide el campo al abrir; en móvil, las listas largas, la fecha y la hora van en una hoja inferior.
+- **Accesibilidad:** patrones APG (`combobox` con `listbox`; panel `dialog` cuando hay búsqueda, calendario u hora).
+- **Aprobado** por el responsable del producto el 2026-12-28.
+
+**Alternativas descartadas.** Seguir con el `<select>` y los campos nativos: no se puede diseñar la lista abierta. Una librería de componentes: dependencia nueva para tres controles. Un portal dentro del diálogo: el panel se recorta. Un popover del tamaño del panel: el toque atraviesa y puede pulsar «Cancelar». CSS anchor positioning: falta en navegadores en uso.
+**Consecuencias.** La apariencia y el comportamiento son iguales en los tres motores, pero el teclado, el foco y el lector de pantalla pasan a ser código propio que hay que mantener y probar: `controls.spec.ts` corre en Chromium, Firefox y WebKit, y el CI instala los tres. Se pierden los selectores nativos del móvil. Hace falta un navegador con Popover API. Un desplegable, fecha u hora nuevos usan estos controles. Afecta a: `DESIGN.md` y `testing-strategy.md`, ya actualizados.

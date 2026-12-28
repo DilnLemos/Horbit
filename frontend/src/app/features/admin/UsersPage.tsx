@@ -30,7 +30,8 @@ import {
   usersQuery,
 } from './rules';
 import { UserDetail } from './UserDetail';
-import { AdminHeader, AdminSubnav, FilterChip, Pagination, PillSelect, RoleBadge, StatusBadge, YouBadge } from './ui';
+import { AdminHeader, AdminSubnav, FilterChip, Pagination, PILL_SELECT, RoleBadge, StatusBadge, YouBadge } from './ui';
+import { Select } from '../../ui/Select';
 
 type Patch = Record<string, string | null>;
 
@@ -97,16 +98,18 @@ function UsersList() {
   ];
 
   const roleSelect = (className: string) => (
-    <PillSelect
+    <Select
+      bare
       prefix="Rol"
-      className={className}
+      className={`${PILL_SELECT} ${className}`}
       value={p.role ?? ''}
-      onChange={(e) => update({ role: e.target.value || null })}
-    >
-      <option value="">Todos</option>
-      <option value="user">Usuario</option>
-      <option value="admin">Admin</option>
-    </PillSelect>
+      onChange={(role) => update({ role: role || null })}
+      options={[
+        { value: '', label: 'Todos' },
+        { value: 'user', label: 'Usuario' },
+        { value: 'admin', label: 'Admin' },
+      ]}
+    />
   );
 
   return (
@@ -159,20 +162,17 @@ function UsersList() {
           <span className="text-[0.8125rem] text-ink-2 tnum">
             {users.data ? (total === 1 ? '1 usuario' : `${formatCount(total)} usuarios`) : ''}
           </span>
-          <PillSelect
+          <Select
+            bare
             prefix="Orden"
+            className={PILL_SELECT}
             value={`${p.sort}:${p.order}`}
-            onChange={(e) => {
-              const [sort, order] = e.target.value.split(':');
-              update({ sort, order });
+            onChange={(value) => {
+              const [sort, order] = value.split(':');
+              update({ sort: sort!, order: order! });
             }}
-          >
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </PillSelect>
+            options={SORT_OPTIONS}
+          />
         </div>
       </div>
 

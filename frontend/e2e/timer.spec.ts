@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createCompany, createTask, registerUser, startTimerSince } from './support';
+import {
+  bogota,
+  createCompany,
+  createEntry,
+  createTask,
+  pick,
+  pickActivity,
+  registerUser,
+  startTimerSince,
+} from './support';
 
 test('AC-TIME-12: el cronómetro sigue tras recargar y al detenerlo crea el registro', async ({ page }) => {
   await registerUser(page.request);
@@ -12,7 +21,7 @@ test('AC-TIME-12: el cronómetro sigue tras recargar y al detenerlo crea el regi
     .getByRole('button', { name: 'Iniciar cronómetro' })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Iniciar cronómetro' });
-  await dialog.getByLabel('Actividad').selectOption(task.id);
+  await pickActivity(dialog, company.name, 'Soporte mensual');
   await dialog.getByRole('button', { name: 'Iniciar', exact: true }).click();
   await expect(dialog).toBeHidden();
 
@@ -33,6 +42,41 @@ test('AC-TIME-12: el cronómetro sigue tras recargar y al detenerlo crea el regi
   expect(body.items).toHaveLength(1);
   expect(body.items[0].ended_at).not.toBeNull();
   expect(body.items[0].duration_seconds).toBeGreaterThan(0);
+});
+
+test('AC-TIME-16: en el cronómetro salen solo las de la empresa, pendientes y en curso, y las recientes', async ({
+  page,
+}) => {
+  await registerUser(page.request);
+  const norte = await createCompany(page.request, { name: 'Estudio Norte' });
+  const lumbre = await createCompany(page.request, { name: 'Café Lumbre' });
+  await createTask(page.request, norte.id, 'Web de reservas');
+  await createTask(page.request, norte.id, 'Entregada', { status: 'delivered' });
+  const sede = await createTask(page.request, lumbre.id, 'Identidad de la sede');
+  await createEntry(page.request, sede.id, bogota('2026-11-18', '09:00'), bogota('2026-11-18', '10:00'));
+  await page.goto('/app/dashboard');
+  await page
+    .getByRole('region', { name: 'Cronómetro', exact: true })
+    .getByRole('button', { name: 'Iniciar cronómetro' })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Iniciar cronómetro' });
+  const activity = dialog.getByRole('combobox', { name: 'Actividad' });
+  await expect(activity).toContainText('Elige primero la empresa');
+
+  await pick(dialog.getByRole('combobox', { name: 'Empresa' }), 'Estudio Norte');
+  await expect(activity).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('option')).toHaveCount(1);
+  await expect(page.getByRole('option')).toContainText('Web de reservas');
+  await page.keyboard.press('Escape');
+
+  const recents = dialog.getByRole('group', { name: 'Recientes' });
+  await expect(recents.getByRole('button')).toHaveCount(1);
+  await recents.getByRole('button', { name: /Identidad de la sede/ }).click();
+  await expect(dialog.getByRole('combobox', { name: 'Empresa' })).toContainText('Café Lumbre');
+  await expect(activity).toContainText('Identidad de la sede');
+  const started = page.waitForRequest((r) => r.url().endsWith('/api/v1/timer/start'));
+  await dialog.getByRole('button', { name: 'Iniciar', exact: true }).click();
+  expect((await started).postDataJSON()).toEqual({ task_id: sede.id });
 });
 
 /** Cuenta los `AudioContext` de la pestaña: uno por toque de campana. */

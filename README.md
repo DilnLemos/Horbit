@@ -86,7 +86,7 @@ cd ..
 # 3. Frontend
 cd frontend
 npm install
-npx playwright install chromium   # solo para las pruebas E2E
+npx playwright install chromium firefox webkit   # solo para las pruebas E2E
 cd ..
 ```
 

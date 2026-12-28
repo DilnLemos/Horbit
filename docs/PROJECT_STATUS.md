@@ -32,6 +32,7 @@ Formato colombiano en toda la interfaz: `$ 1.250.000`, `dd/mm/aaaa`, «2 h 30 mi
 
 - **Publicar los recordatorios (F1-05):** implementados en `dev`; el pull request de `dev` a `main` se mergea el 28 de diciembre de 2026, fecha de vigencia de la política de privacidad y de `TERMS_VERSION`. Detalle en [`specs/F1-05-reminders.md`](specs/F1-05-reminders.md). Las notificaciones push quedan para F1-07.
 - **Publicar la prioridad y el orden manual (F1-14):** implementados, sin publicar. La migración `0008` rellena datos: lanzar `backup` antes. Detalle en [`specs/F1-14-task-priority-order.md`](specs/F1-14-task-priority-order.md).
+- **Publicar los controles de selección (F1-22, incluye F1-13):** implementados, sin publicar; sin migración ni variables nuevas, y falta probarlos en un iPhone real. Detalle en [`specs/F1-22-designed-pickers.md`](specs/F1-22-designed-pickers.md).
 - **Importación o exportación** de datos (CSV) y **multiusuario por equipo**: fuera de alcance.
 - **Tema claro:** la identidad es solo oscura por decisión de diseño (ADR-014).
 

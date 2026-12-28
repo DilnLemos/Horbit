@@ -20,9 +20,10 @@ import {
   DateTime,
   FilterChip,
   Pagination,
-  PillSelect,
+  PILL_SELECT,
   Target,
 } from './ui';
+import { Select } from '../../ui/Select';
 
 const ACTION_PLURAL: Record<AuditAction, string> = {
   suspend: 'suspensiones',
@@ -67,22 +68,22 @@ export default function AuditPage() {
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <PillSelect
+          <Select
+            bare
             prefix="Hecha por"
+            className={PILL_SELECT}
+            width={256}
             value={p.actor ?? ''}
-            onChange={(e) => update({ actor: e.target.value || null })}
-          >
-            <option value="">Cualquiera</option>
-            {admins.data?.items.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.email}
-              </option>
-            ))}
-            {/* Un autor que ya no es admin sigue siendo filtrable desde un enlace. */}
-            {p.actor && admins.data && !admins.data.items.some((a) => a.id === p.actor) && (
-              <option value={p.actor}>Otra cuenta</option>
-            )}
-          </PillSelect>
+            onChange={(actor) => update({ actor: actor || null })}
+            options={[
+              { value: '', label: 'Cualquiera' },
+              ...(admins.data?.items ?? []).map((a) => ({ value: a.id, label: a.email })),
+              // Un autor que ya no es admin sigue siendo filtrable desde un enlace.
+              ...(p.actor && admins.data && !admins.data.items.some((a) => a.id === p.actor)
+                ? [{ value: p.actor, label: 'Otra cuenta' }]
+                : []),
+            ]}
+          />
           {p.target && (
             <span className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-full bg-action pr-1 pl-3.5 text-[0.8125rem] text-on-action">
               <span className="text-on-action/70">Sobre</span>

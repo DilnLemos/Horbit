@@ -1,17 +1,21 @@
 import { createContext, useCallback, useContext, useMemo, useState, type SubmitEvent, type ReactNode } from 'react';
 
 import { ApiError, errorMessage } from '../../api/client';
-import { useCompanies, useDiscardTimer, useStartTimer, useStopTimer, useTasks, useTimer } from '../../api/hooks';
+import { useCompanies, useDiscardTimer, useStartTimer, useStopTimer, useTimer } from '../../api/hooks';
 import type { TimeEntry } from '../../api/types';
+import { badTimeMessage, isTime } from '../../lib/clock';
 import { formatDateLong, formatTime } from '../../lib/format';
 import { localDate, localTime, toInstant } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button, ButtonLink } from '../../ui/Button';
 import { ConfirmDialog, Dialog } from '../../ui/Dialog';
-import { Field, FormError, Input, Select, Textarea } from '../../ui/Field';
+import { DateField } from '../../ui/DateField';
+import { Field, FormError, Input, Textarea } from '../../ui/Field';
 import { Segmented } from '../../ui/misc';
+import { TimeField } from '../../ui/TimeField';
 import { useToast } from '../../ui/Toast';
-import { TASK_SELECT_LIMIT, TaskSelect } from '../tasks/TaskSelect';
+import { CompanySelect } from '../companies/CompanySelect';
+import { ActivityPicker } from '../tasks/ActivityPicker';
 import { useElapsed } from './useElapsed';
 
 interface StartPreset {
@@ -153,7 +157,6 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
 function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: () => void }) {
   const companies = useCompanies('active');
-  const tasks = useTasks({ status: ['pending', 'in_progress'], limit: TASK_SELECT_LIMIT });
   const start = useStartTimer();
   const toast = useToast();
 
@@ -164,9 +167,10 @@ function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: (
   const [notes, setNotes] = useState('');
   const [fieldError, setFieldError] = useState<Record<string, string>>({});
 
-  const activeTasks = (tasks.data?.items ?? []).filter((t) => t.company.status === 'active');
+  const hasActivities = !!companies.data?.some((c) => c.stats.open_tasks_count > 0);
   const hasCompanies = (companies.data?.length ?? 0) > 0;
-  const effectiveMode = activeTasks.length === 0 && !preset.taskId ? 'new' : mode;
+  // Sin empresas cargadas, la actividad existente es la que dice el error y deja reintentar.
+  const effectiveMode = !companies.data ? 'existing' : !hasActivities && !preset.taskId ? 'new' : mode;
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -219,9 +223,10 @@ function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: (
         ) : undefined
       }
     >
-      {companies.isPending || tasks.isPending ? (
+      {/* Al reintentar vuelve a `pending`: el formulario se queda para no perder el foco. */}
+      {companies.isPending && !companies.isFetched ? (
         <p className="text-ink-2">Cargando…</p>
-      ) : !hasCompanies ? (
+      ) : companies.data && !hasCompanies ? (
         <div className="flex flex-col items-start gap-4">
           <p className="text-ink-2">Para cronometrar necesitas al menos una empresa a la que facturar.</p>
           <ButtonLink to="/app/companies?new=1" variant="primary" onClick={onClose}>
@@ -230,8 +235,9 @@ function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: (
         </div>
       ) : (
         <form id="start-timer-form" onSubmit={submit} className="flex flex-col gap-4" noValidate>
-          {activeTasks.length > 0 && (
+          {hasActivities && (
             <Segmented
+              className="w-full! border-transparent! bg-sunken! *:grow"
               label="Qué cronometrar"
               value={effectiveMode}
               onChange={setMode}
@@ -242,29 +248,30 @@ function StartTimerDialog({ preset, onClose }: { preset: StartPreset; onClose: (
             />
           )}
           {effectiveMode === 'existing' ? (
-            <Field label="Actividad" error={fieldError.task_id}>
-              {(a) => (
-                <TaskSelect
-                  {...a}
-                  tasks={activeTasks}
-                  truncated={(tasks.data?.total ?? 0) > (tasks.data?.items.length ?? 0)}
-                  value={taskId}
-                  onChange={(e) => setTaskId(e.target.value)}
-                />
-              )}
-            </Field>
+            <ActivityPicker
+              companyId={companyId}
+              taskId={taskId}
+              onChange={(company, task) => {
+                setCompanyId(company);
+                setTaskId(task);
+              }}
+              statuses={['pending', 'in_progress']}
+              errors={{ task: fieldError.task_id }}
+            />
           ) : (
             <>
               <Field label="Empresa" error={fieldError.company_id}>
                 {(a) => (
-                  <Select {...a} value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
-                    <option value="">Elige una empresa</option>
-                    {companies.data?.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </Select>
+                  <CompanySelect
+                    {...a}
+                    companies={companies.data ?? []}
+                    value={companyId}
+                    onChange={(next) => {
+                      // La actividad elegida en el otro modo es de la empresa anterior.
+                      if (next !== companyId) setTaskId('');
+                      setCompanyId(next);
+                    }}
+                  />
                 )}
               </Field>
               <Field label="Actividad" error={fieldError.title}>
@@ -303,9 +310,16 @@ function CorrectEndDialog({ entry, onClose }: { entry: TimeEntry; onClose: () =>
   const proposed = new Date(Date.parse(entry.started_at) + 8 * 3600_000).toISOString();
   const [date, setDate] = useState(localDate(proposed, tz));
   const [time, setTime] = useState(localTime(proposed, tz));
+  const [missing, setMissing] = useState<{ date?: string; time?: string }>({});
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
+    const errors = {
+      date: date ? undefined : 'Indica la fecha.',
+      time: isTime(time) ? undefined : time ? badTimeMessage(timeFormat) : 'Indica la hora de fin.',
+    };
+    setMissing(errors);
+    if (errors.date || errors.time) return;
     stop.mutate(
       { ended_at: toInstant(date, time, tz).toISOString() },
       {
@@ -347,11 +361,11 @@ function CorrectEndDialog({ entry, onClose }: { entry: TimeEntry; onClose: () =>
       }
     >
       <form id="correct-end-form" onSubmit={submit} className="grid grid-cols-2 gap-4" noValidate>
-        <Field label="Fecha de fin">
-          {(a) => <Input {...a} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />}
+        <Field label="Fecha de fin" error={missing.date} className="max-sm:col-span-2">
+          {(a) => <DateField {...a} value={date} onChange={setDate} />}
         </Field>
-        <Field label="Hora de fin">
-          {(a) => <Input {...a} type="time" value={time} onChange={(e) => setTime(e.target.value)} required />}
+        <Field label="Hora de fin" error={missing.time} className="max-sm:col-span-2">
+          {(a) => <TimeField {...a} title="Hora de fin" value={time} onChange={setTime} />}
         </Field>
         {error && (
           <p role="alert" className="col-span-2 text-[0.875rem] text-danger">

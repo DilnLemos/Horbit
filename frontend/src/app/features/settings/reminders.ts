@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Preferences } from '../../api/types';
+import { isTime } from '../../lib/clock';
 
 const MIN_MINUTES = 30;
 const MAX_MINUTES = 23 * 60;
@@ -20,8 +21,12 @@ export const remindersSchema = z
     const total = totalMinutes(v.hours, v.minutes);
     if (v.timer === 'on' && !(total >= MIN_MINUTES && total <= MAX_MINUTES))
       ctx.addIssue({ code: 'custom', path: ['hours'], message: 'Elige un tiempo entre 30 min y 23 h.' });
-    if (v.blocks === 'on' && !v.time)
-      ctx.addIssue({ code: 'custom', path: ['time'], message: 'Elige la hora del correo.' });
+    if (v.blocks === 'on' && !isTime(v.time))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['time'],
+        message: v.time ? 'Esa hora no existe.' : 'Elige la hora del correo.',
+      });
   });
 export type ReminderValues = z.infer<typeof remindersSchema>;
 

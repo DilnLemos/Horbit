@@ -122,11 +122,11 @@ jobs:
         run: |
           uv sync --frozen
           uv run alembic upgrade head
-      - name: Frontend (dependencias, Chromium y WebKit)
+      - name: Frontend (dependencias, Chromium, Firefox y WebKit)
         working-directory: frontend
         run: |
           npm ci
-          npx playwright install --with-deps chromium webkit
+          npx playwright install --with-deps chromium firefox webkit
       - name: Playwright + axe
         working-directory: frontend
         run: npx playwright test

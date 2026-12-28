@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { useCompanies, useSaveTask, type TaskInput } from '../../api/hooks';
-import { TASK_PRIORITIES, TASK_STATUSES, type Task, type TaskPriority, type TaskStatus } from '../../api/types';
-import { formatMoney, PRIORITY_LABELS, STATUS_LABELS } from '../../lib/format';
+import { TASK_PRIORITIES, TASK_STATUSES, type Task, type TaskPriority } from '../../api/types';
+import { isTime, timeSchema } from '../../lib/clock';
+import { formatMoney } from '../../lib/format';
 import { applyApiErrors } from '../../lib/forms';
 import { SAME_TIME_MESSAGE, wallInterval } from '../../lib/interval';
 import { moneyToInput, parseMoneyInput } from '../../lib/money';
@@ -13,35 +14,47 @@ import { todayIn } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { Checkbox, Field, FormError, IconSelect, Input, Select, Textarea } from '../../ui/Field';
-import { PhaseGlyph, PriorityIcon } from '../../ui/misc';
+import { DateField } from '../../ui/DateField';
+import { Checkbox, Field, FormError, Input, Textarea } from '../../ui/Field';
+import { Select } from '../../ui/Select';
+import { TimeField } from '../../ui/TimeField';
 import { useToast } from '../../ui/Toast';
+import { CompanySelect } from '../companies/CompanySelect';
+import { Durations, NowButton } from '../entries/TimeShortcuts';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from './options';
 
-const schema = z
-  .object({
-    company_id: z.string().min(1, 'Elige la empresa.'),
-    title: z.string().trim().min(1, 'Escribe el nombre de la actividad.').max(200, 'Máximo 200 caracteres.'),
-    description: z.string().max(5000, 'Máximo 5000 caracteres.'),
-    status: z.enum(TASK_STATUSES as [string, ...string[]]),
-    priority: z.enum(TASK_PRIORITIES as [string, ...string[]]),
-    rate: z
-      .string()
-      .refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
-    due_date: z.string(),
-    apply_rate: z.boolean(),
-    log_now: z.boolean(),
-    log_date: z.string(),
-    log_start: z.string(),
-    log_end: z.string(),
-  })
-  .superRefine((v, ctx) => {
-    if (!v.log_now) return;
-    if (!v.log_date) ctx.addIssue({ code: 'custom', path: ['log_date'], message: 'Indica la fecha.' });
-    if (!v.log_start) ctx.addIssue({ code: 'custom', path: ['log_start'], message: 'Indica la hora de inicio.' });
-    if (!v.log_end) ctx.addIssue({ code: 'custom', path: ['log_end'], message: 'Indica la hora de fin.' });
-    else if (v.log_start === v.log_end) ctx.addIssue({ code: 'custom', path: ['log_end'], message: SAME_TIME_MESSAGE });
-  });
-type Values = z.infer<typeof schema>;
+const schema = (format: '24h' | '12h') =>
+  z
+    .object({
+      company_id: z.string().min(1, 'Elige la empresa.'),
+      title: z.string().trim().min(1, 'Escribe el nombre de la actividad.').max(200, 'Máximo 200 caracteres.'),
+      description: z.string().max(5000, 'Máximo 5000 caracteres.'),
+      status: z.enum(TASK_STATUSES as [string, ...string[]]),
+      priority: z.enum(TASK_PRIORITIES as [string, ...string[]]),
+      rate: z
+        .string()
+        .refine((v) => v.trim() === '' || parseMoneyInput(v) !== null, 'Escribe una tarifa válida, p. ej. 50.000.'),
+      due_date: z.string(),
+      apply_rate: z.boolean(),
+      log_now: z.boolean(),
+      log_date: z.string(),
+      log_start: z.string(),
+      log_end: z.string(),
+    })
+    .superRefine((v, ctx) => {
+      if (!v.log_now) return;
+      if (!v.log_date) ctx.addIssue({ code: 'custom', path: ['log_date'], message: 'Indica la fecha.' });
+      for (const [path, value, missing] of [
+        ['log_start', v.log_start, 'Indica la hora de inicio.'],
+        ['log_end', v.log_end, 'Indica la hora de fin.'],
+      ] as const) {
+        const checked = timeSchema(missing, format).safeParse(value);
+        if (!checked.success) ctx.addIssue({ code: 'custom', path: [path], message: checked.error.issues[0]!.message });
+      }
+      if (isTime(v.log_start) && v.log_start === v.log_end)
+        ctx.addIssue({ code: 'custom', path: ['log_end'], message: SAME_TIME_MESSAGE });
+    });
+type Values = z.infer<ReturnType<typeof schema>>;
 
 /** Crear o editar una actividad; al crearla se pueden registrar ya las horas trabajadas. */
 export function TaskDialog({
@@ -56,14 +69,14 @@ export function TaskDialog({
   /** Tras guardar, en lugar de onClose: el llamador cierra el diálogo y decide qué mostrar. */
   onSaved?: (task: Task) => void;
 }) {
-  const { tz } = usePrefs();
+  const { tz, timeFormat } = usePrefs();
   const companies = useCompanies('active');
   const save = useSaveTask();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
 
   const form = useForm<Values>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema(timeFormat)),
     defaultValues: {
       company_id: task?.company.id ?? defaultCompanyId ?? '',
       title: task?.title ?? '',
@@ -79,7 +92,7 @@ export function TaskDialog({
       log_end: '',
     },
   });
-  const { register, handleSubmit, setError, control, formState } = form;
+  const { register, handleSubmit, setError, setFocus, setValue, control, formState } = form;
   const values = useWatch({ control });
   const company = companies.data?.find((c) => c.id === values.company_id);
   const rateChanged = !!task && parseMoneyInput(values.rate ?? '') !== parseMoneyInput(moneyToInput(task.hourly_rate));
@@ -124,6 +137,9 @@ export function TaskDialog({
       },
     );
   }
+
+  const set = (name: 'log_start' | 'log_end', value: string) =>
+    setValue(name, value, { shouldDirty: true, shouldValidate: formState.isSubmitted });
 
   const e = formState.errors;
   const interval = wallInterval(values.log_date ?? '', values.log_start ?? '', values.log_end ?? '', tz);
@@ -170,49 +186,52 @@ export function TaskDialog({
         </Field>
         <Field label="Empresa" error={e.company_id?.message} className="sm:col-span-2">
           {(a) => (
-            <Select {...a} {...register('company_id')}>
-              <option value="">Elige una empresa</option>
-              {task && task.company.status === 'archived' && (
-                <option value={task.company.id}>{task.company.name} (archivada)</option>
+            <Controller
+              control={control}
+              name="company_id"
+              render={({ field }) => (
+                <CompanySelect
+                  {...a}
+                  ref={field.ref}
+                  companies={[
+                    ...(task && task.company.status === 'archived' ? [task.company] : []),
+                    ...(companies.data ?? []),
+                  ]}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
               )}
-              {companies.data?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
+            />
           )}
         </Field>
         <Field label="Estado" error={e.status?.message} className={task && !task.priority ? 'sm:col-span-2' : ''}>
           {(a) => (
-            <IconSelect
-              {...a}
-              {...register('status')}
-              icon={<PhaseGlyph status={(values.status ?? 'pending') as TaskStatus} />}
-            >
-              {TASK_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
-                </option>
-              ))}
-            </IconSelect>
+            <Controller
+              control={control}
+              name="status"
+              render={({ field }) => (
+                <Select {...a} ref={field.ref} options={STATUS_OPTIONS} value={field.value} onChange={field.onChange} />
+              )}
+            />
           )}
         </Field>
         {/* Sin `priority` en la respuesta, el backend es anterior y no la admite. */}
         {(!task || task.priority) && (
           <Field label="Prioridad" error={e.priority?.message}>
             {(a) => (
-              <IconSelect
-                {...a}
-                {...register('priority')}
-                icon={<PriorityIcon priority={(values.priority ?? 'medium') as TaskPriority} />}
-              >
-                {TASK_PRIORITIES.map((p) => (
-                  <option key={p} value={p}>
-                    {PRIORITY_LABELS[p]}
-                  </option>
-                ))}
-              </IconSelect>
+              <Controller
+                control={control}
+                name="priority"
+                render={({ field }) => (
+                  <Select
+                    {...a}
+                    ref={field.ref}
+                    options={PRIORITY_OPTIONS}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
             )}
           </Field>
         )}
@@ -236,7 +255,22 @@ export function TaskDialog({
           {(a) => <Input {...a} inputMode="decimal" autoComplete="off" {...register('rate')} />}
         </Field>
         <Field label="Fecha límite (opcional)" error={e.due_date?.message}>
-          {(a) => <Input {...a} type="date" {...register('due_date')} />}
+          {(a) => (
+            <Controller
+              control={control}
+              name="due_date"
+              render={({ field }) => (
+                <DateField
+                  {...a}
+                  ref={field.ref}
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="Sin fecha"
+                  clearable
+                />
+              )}
+            />
+          )}
         </Field>
 
         {task && rateChanged && (
@@ -254,20 +288,55 @@ export function TaskDialog({
               <Checkbox label="Registrar ya las horas trabajadas" {...register('log_now')} />
             </legend>
             {values.log_now && (
-              <div className="mt-2 grid grid-cols-3 gap-3">
-                <Field label="Fecha" error={e.log_date?.message}>
-                  {(a) => <Input {...a} type="date" {...register('log_date')} />}
+              <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <Field label="Fecha" error={e.log_date?.message} className="max-sm:col-span-2">
+                  {(a) => (
+                    <Controller
+                      control={control}
+                      name="log_date"
+                      render={({ field }) => (
+                        <DateField {...a} ref={field.ref} value={field.value} onChange={field.onChange} />
+                      )}
+                    />
+                  )}
                 </Field>
-                <Field label="Inicio" error={e.log_start?.message}>
-                  {(a) => <Input {...a} type="time" {...register('log_start')} />}
-                </Field>
-                <Field
-                  label="Fin"
-                  error={e.log_end?.message}
-                  hint={interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}
-                >
-                  {(a) => <Input {...a} type="time" {...register('log_end')} />}
-                </Field>
+                {(['log_start', 'log_end'] as const).map((name) => {
+                  const start = name === 'log_start';
+                  return (
+                    <Field
+                      key={name}
+                      label={start ? 'Inicio' : 'Fin'}
+                      error={e[name]?.message}
+                      hint={!start && interval?.crossesMidnight ? 'Termina el día siguiente.' : undefined}
+                      badge={<NowButton field={start ? 'inicio' : 'fin'} onPick={(time) => set(name, time)} />}
+                    >
+                      {(a) => (
+                        <Controller
+                          control={control}
+                          name={name}
+                          render={({ field }) => (
+                            <TimeField
+                              {...a}
+                              ref={field.ref}
+                              title={start ? 'Hora de inicio' : 'Hora de fin'}
+                              value={field.value}
+                              onChange={field.onChange}
+                            />
+                          )}
+                        />
+                      )}
+                    </Field>
+                  );
+                })}
+                <div className="col-span-2 sm:col-span-3">
+                  <Durations
+                    date={values.log_date ?? ''}
+                    start={values.log_start ?? ''}
+                    end={values.log_end ?? ''}
+                    onPick={(end) => set('log_end', end)}
+                    onMissingStart={() => setFocus('log_start')}
+                  />
+                </div>
               </div>
             )}
           </fieldset>

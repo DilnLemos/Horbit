@@ -12,7 +12,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
+import { Controller, useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ApiError, errorMessage } from '../../api/client';
@@ -24,7 +24,10 @@ import { newPasswordSchema } from '../../lib/password';
 import { useUser } from '../../session';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/Dialog';
-import { Field, FieldError, FormError, Input, Select } from '../../ui/Field';
+import { Field, FieldError, FormError, Input } from '../../ui/Field';
+import { Select, type Option } from '../../ui/Select';
+import { TimeField } from '../../ui/TimeField';
+import { offsetMinutes } from '../../lib/zoned';
 import { PasswordChecklist, PasswordInput } from '../../ui/PasswordInput';
 import { PageHeader } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
@@ -214,6 +217,39 @@ function initials(name: string): string {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
 
+const REGIONS: Record<string, string> = {
+  America: 'América',
+  Antarctica: 'Antártida',
+  Arctic: 'Ártico',
+  Indian: 'Índico',
+  Europe: 'Europa',
+  Africa: 'África',
+  Pacific: 'Pacífico',
+  Atlantic: 'Atlántico',
+};
+
+/** Ciudad, región y desfase de hoy; el valor guardado sigue siendo el identificador IANA. */
+function zoneOption(zone: string): Option {
+  const parts = zone.replace(/_/g, ' ').split('/');
+  const city = parts.at(-1)!;
+  const region = parts.length > 1 ? (REGIONS[parts[0]!] ?? parts[0]!) : '';
+  const minutes = offsetMinutes(new Date(), zone);
+  const [h, m] = [Math.trunc(Math.abs(minutes) / 60), Math.abs(minutes) % 60];
+  const gmt = `GMT${minutes < 0 ? '−' : '+'}${h}${m ? `:${String(m).padStart(2, '0')}` : ''}`;
+  return {
+    value: zone,
+    label: city,
+    keywords: `${zone} ${zone.replace(/_/g, ' ')} ${region}`,
+    hint: gmt,
+    text: (
+      <span className="block">
+        {city}
+        <span className="block text-[0.8125rem] font-normal text-ink-2">{region}</span>
+      </span>
+    ),
+  };
+}
+
 function timezones(current: string): string[] {
   const list = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
   return list.includes(current) ? list : [current, ...list];
@@ -224,8 +260,8 @@ function ProfileForm() {
   const update = useUpdateProfile();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
-  const zones = useMemo(() => timezones(user.timezone), [user.timezone]);
-  const { register, handleSubmit, setError, formState, reset, watch } = useForm<ProfileValues>({
+  const zoneOptions = useMemo(() => timezones(user.timezone).map(zoneOption), [user.timezone]);
+  const { register, handleSubmit, setError, control, formState, reset, watch } = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       full_name: user.full_name,
@@ -341,13 +377,22 @@ function ProfileForm() {
             hint="Las horas se guardan en UTC y se muestran en tu zona."
           >
             {(a) => (
-              <Select {...a} {...register('timezone')}>
-                {zones.map((z) => (
-                  <option key={z} value={z}>
-                    {z.replace(/_/g, ' ')}
-                  </option>
-                ))}
-              </Select>
+              <Controller
+                control={control}
+                name="timezone"
+                render={({ field }) => (
+                  <Select
+                    {...a}
+                    ref={field.ref}
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={zoneOptions}
+                    search
+                    searchLabel="Buscar ciudad o región"
+                    sheet
+                  />
+                )}
+              />
             )}
           </Field>
           <div className="flex flex-wrap gap-x-8 gap-y-5">
@@ -422,7 +467,7 @@ function RemindersForm() {
   const update = useUpdateProfile();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, formState, reset, watch } = useForm<ReminderValues>({
+  const { register, handleSubmit, setError, control, formState, reset, watch } = useForm<ReminderValues>({
     resolver: zodResolver(remindersSchema),
     defaultValues: toReminderValues(user.preferences),
   });
@@ -512,7 +557,21 @@ function RemindersForm() {
               hint="En tu zona horaria. Solo sale si hay bloques terminados sin registrar."
               className="max-w-[12rem]"
             >
-              {(a) => <Input {...a} type="time" {...register('time')} />}
+              {(a) => (
+                <Controller
+                  control={control}
+                  name="time"
+                  render={({ field }) => (
+                    <TimeField
+                      {...a}
+                      ref={field.ref}
+                      title="Hora del correo"
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
+              )}
             </Field>
           )}
         </div>

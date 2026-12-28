@@ -154,3 +154,15 @@ export function formatTimeZone(timeZone: string): string {
   const parts = new Intl.DateTimeFormat('es-CO', { timeZone, timeZoneName: 'longGeneric' }).formatToParts();
   return parts.find((p) => p.type === 'timeZoneName')?.value ?? timeZone;
 }
+
+/** Hora de pared `HH:mm` como la escribe la persona: "14:05" o "2:05 p. m.". */
+export function formatWallTime(value: string, timeFormat: '24h' | '12h'): string {
+  if (timeFormat === '24h' || !value) return value;
+  const [h, m] = value.split(':');
+  return `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'a. m.' : 'p. m.'}`;
+}
+
+/** "mié 2 dic 2026". */
+export function formatDateShort(date: DateStr): string {
+  return `${formatWeekdayShort(date)} ${formatDayMonth(date)} ${date.slice(0, 4)}`;
+}

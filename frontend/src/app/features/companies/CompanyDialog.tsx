@@ -13,7 +13,8 @@ import { stickerFill, stickerName } from '../../lib/stickers';
 import { useUser } from '../../session';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { Field, FormError, Input, Select, Textarea } from '../../ui/Field';
+import { Field, FormError, Input, Textarea } from '../../ui/Field';
+import { Select } from '../../ui/Select';
 import { useToast } from '../../ui/Toast';
 
 /** Paleta de series de datos (misma que valida el backend). */
@@ -112,13 +113,23 @@ export function CompanyDialog({ company, onClose }: { company?: Company; onClose
           hint={company ? 'No se puede cambiar si ya tiene horas registradas.' : undefined}
         >
           {(a) => (
-            <Select {...a} {...register('currency')}>
-              {CURRENCIES.map((c) => (
-                <option key={c} value={c}>
-                  {CURRENCY_LABELS[c]}
-                </option>
-              ))}
-            </Select>
+            <Controller
+              control={control}
+              name="currency"
+              render={({ field }) => (
+                <Select
+                  {...a}
+                  ref={field.ref}
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={CURRENCIES.map((c) => ({
+                    value: c,
+                    label: CURRENCY_LABELS[c].replace(` (${c})`, ''),
+                    hint: c,
+                  }))}
+                />
+              )}
+            />
           )}
         </Field>
         <Field label="Descripción (opcional)" error={e.description?.message} className="sm:col-span-2">

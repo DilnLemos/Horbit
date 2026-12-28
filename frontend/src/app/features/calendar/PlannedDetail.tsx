@@ -2,17 +2,17 @@ import { CircleCheck, Pencil, Play, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { errorMessage } from '../../api/client';
-import { useCompanies, useConvertPlanned, useDeletePlanned, useTasks } from '../../api/hooks';
+import { useConvertPlanned, useDeletePlanned } from '../../api/hooks';
 import type { PlannedEvent } from '../../api/types';
 import { formatDateLong, formatTimeRange } from '../../lib/format';
 import { localDate } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { Button, IconButton } from '../../ui/Button';
 import { ConfirmDialog, Dialog } from '../../ui/Dialog';
-import { Field, FormError, Select } from '../../ui/Field';
+import { FormError } from '../../ui/Field';
 import { CompanyName } from '../../ui/misc';
 import { useToast } from '../../ui/Toast';
-import { TASK_SELECT_LIMIT, TaskSelect } from '../tasks/TaskSelect';
+import { ActivityPicker } from '../tasks/ActivityPicker';
 import { useTimerControls } from '../timer/TimerProvider';
 import { PlannedDialog } from './PlannedDialog';
 
@@ -24,8 +24,6 @@ export function PlannedDetail({ event, onClose }: { event: PlannedEvent; onClose
   const { tz, timeFormat } = usePrefs();
   const convert = useConvertPlanned();
   const del = useDeletePlanned();
-  const companies = useCompanies('active');
-  const tasks = useTasks({ status: ['pending', 'in_progress'], limit: TASK_SELECT_LIMIT }, !event.task);
   const { running } = useTimerControls();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
@@ -82,7 +80,7 @@ export function PlannedDetail({ event, onClose }: { event: PlannedEvent; onClose
         }
       >
         <div className="flex flex-col gap-4">
-          <dl className="grid gap-2.5 rounded-[16px] bg-ground px-4 py-3.5 text-[0.9375rem]">
+          <dl className="grid grid-cols-1 gap-2.5 rounded-[16px] bg-ground px-4 py-3.5 text-[0.9375rem]">
             <div className="flex gap-2">
               <dt className="w-24 shrink-0 text-ink-2">Empresa</dt>
               <dd className="min-w-0">{event.company ? <CompanyName company={event.company} /> : 'Sin empresa'}</dd>
@@ -107,37 +105,18 @@ export function PlannedDetail({ event, onClose }: { event: PlannedEvent; onClose
             <div className="flex flex-col gap-3 rounded-[20px] border-[1.5px] border-ink p-4">
               <p className="text-[1rem] font-semibold">Convertir en trabajo real</p>
               {needsTarget && (
-                <div className="grid gap-3">
-                  <Field label="Actividad">
-                    {(a) => (
-                      <TaskSelect
-                        {...a}
-                        tasks={tasks.data?.items ?? []}
-                        truncated={(tasks.data?.total ?? 0) > (tasks.data?.items.length ?? 0)}
-                        value={taskId}
-                        onChange={(e) => {
-                          setTaskId(e.target.value);
-                          if (e.target.value) setCompanyId('');
-                        }}
-                        placeholder="Elige una actividad…"
-                      />
-                    )}
-                  </Field>
-                  {!taskId && (
-                    <Field label="…o crea una nueva en la empresa" hint="Se llamará como el bloque.">
-                      {(a) => (
-                        <Select {...a} value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
-                          <option value="">Elige una empresa</option>
-                          {companies.data?.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
-                          ))}
-                        </Select>
-                      )}
-                    </Field>
-                  )}
-                </div>
+                <ActivityPicker
+                  optional="task"
+                  noTaskLabel="Se crea con el título del bloque"
+                  companyId={companyId}
+                  taskId={taskId}
+                  onChange={(company, task) => {
+                    setCompanyId(company);
+                    setTaskId(task);
+                  }}
+                  statuses={['pending', 'in_progress']}
+                  errors={{}}
+                />
               )}
               <div className="flex flex-wrap gap-2">
                 <Button

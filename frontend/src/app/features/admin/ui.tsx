@@ -21,7 +21,6 @@ import { formatDate, formatTime } from '../../lib/format';
 import { localDate } from '../../lib/zoned';
 import { usePrefs } from '../../session';
 import { IconButton } from '../../ui/Button';
-import { CHEVRON } from '../../ui/Field';
 import { actionLabel, auditDetail } from './rules';
 
 /* ── Insignias: siempre texto + forma, nunca solo color ── */
@@ -121,21 +120,9 @@ export function AdminHeader({ actions }: { actions?: ReactNode }) {
 
 /* ── Filtros ── */
 
-/** Selector · píldora: `<select>` nativo dentro de una píldora con prefijo («Rol  Todos»). */
-export function PillSelect({ prefix, className = '', ...props }: ComponentProps<'select'> & { prefix: string }) {
-  return (
-    <label
-      className={`touch-target relative inline-flex h-11 shrink-0 cursor-pointer items-center rounded-full border-[1.5px] border-edge bg-surface pl-4 transition-colors duration-120 hover:bg-sunken has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-solar ${className}`}
-    >
-      <span className="text-[0.8125rem] text-ink-3">{prefix}</span>
-      <select
-        className="h-full cursor-pointer appearance-none bg-transparent [field-sizing:content] bg-[length:16px] bg-[right_0.875rem_center] bg-no-repeat pr-10 pl-1.5 text-[0.8125rem] font-medium text-ink focus-visible:outline-none"
-        style={{ backgroundImage: CHEVRON }}
-        {...props}
-      />
-    </label>
-  );
-}
+/** Selector · píldora con prefijo («Rol  Todos»). */
+export const PILL_SELECT =
+  'touch-target inline-flex h-11 shrink-0 gap-1.5 rounded-full border-[1.5px] border-edge bg-surface px-4 text-[0.8125rem] font-medium transition-colors duration-120 hover:bg-sunken';
 
 /** Filtro de píldora con conteo opcional; activo = tinta con ✓. */
 export function FilterChip({

@@ -4,25 +4,30 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDashed,
-  ClockPlus,
+  Clock,
+  ListChecks,
   Play,
   Plus,
   Search,
   Square,
 } from 'lucide-react';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { errorMessage } from '../../api/client';
 import { useCompanies, useTasks } from '../../api/hooks';
 import { isClosed, TASK_STATUSES, type Task, type TaskStatus } from '../../api/types';
-import { formatDayMonth, formatDuration, formatMoney, formatTimer, STATUS_LABELS } from '../../lib/format';
+import { formatDayMonth, formatDuration, formatMoney, formatTimer } from '../../lib/format';
 import { useDocumentTitle } from '../../lib/forms';
 import { useDebounced } from '../../lib/useDebounced';
 import { Button, IconButton } from '../../ui/Button';
-import { IconSelect, Input, Select } from '../../ui/Field';
-import { CompanyName, EmptyState, ErrorState, PageHeader, PhaseGlyph, PriorityMark, Skeleton } from '../../ui/misc';
+import { Input } from '../../ui/Field';
+import { Picker } from '../../ui/Picker';
+import { Select } from '../../ui/Select';
+import { CompanyName, EmptyState, ErrorState, PageHeader, PriorityMark, Skeleton } from '../../ui/misc';
+import { CompanySelect } from '../companies/CompanySelect';
 import { EntryDialog } from '../entries/EntryDialog';
+import { STATUS_OPTIONS } from '../tasks/options';
 import { StatusSelect } from '../tasks/StatusSelect';
 import { TaskDetail } from '../tasks/TaskDetail';
 import { TaskDialog } from '../tasks/TaskDialog';
@@ -86,27 +91,22 @@ export default function ActivitiesPage() {
         compact
         actions={
           <>
-            {/* En móvil, solo el icono: el texto queda para el lector de pantalla. */}
             <Button
               onClick={() => update({ log: '1' }, false)}
-              className="max-sm:size-11 max-sm:px-0"
-              icon={
-                <>
-                  <Plus className="size-[18px] max-sm:hidden" strokeWidth={1.75} aria-hidden="true" />
-                  <ClockPlus className="size-[18px] sm:hidden" strokeWidth={1.75} aria-hidden="true" />
-                </>
-              }
+              className="max-sm:hidden"
+              icon={<Plus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
             >
-              <span className="max-sm:sr-only">Registrar horas</span>
+              Registrar horas
             </Button>
             <Button
               variant="primary"
               onClick={() => update({ new: '1' }, false)}
-              className="max-sm:size-11 max-sm:px-0"
+              className="max-sm:hidden"
               icon={<Plus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
             >
-              <span className="max-sm:sr-only">Nueva actividad</span>
+              Nueva actividad
             </Button>
+            <AddMenu onCreate={() => update({ new: '1' }, false)} onLog={() => update({ log: '1' }, false)} />
           </>
         }
       />
@@ -129,43 +129,37 @@ export default function ActivitiesPage() {
               maxLength={200}
             />
           </label>
-          <IconSelect
-            aria-label="Filtrar por estado"
-            value={status}
-            onChange={(e) => update({ status: e.target.value || null, page: null })}
-            wrapperClassName="w-full sm:flex-1 lg:w-56 lg:flex-none"
-            className="rounded-full text-[0.875rem]"
-            icon={status ? <PhaseGlyph status={status} /> : <CircleDashed className="size-4" aria-hidden="true" />}
-          >
-            <option value="">Todos los estados</option>
-            {TASK_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </IconSelect>
-          <label className="relative w-full sm:flex-1 lg:w-auto lg:flex-none">
-            <span className="sr-only">Empresa</span>
-            <Building2
-              className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
+          <span className="flex w-full sm:w-auto sm:flex-1 lg:w-56 lg:flex-none">
             <Select
+              aria-label="Filtrar por estado"
+              value={status}
+              onChange={(value) => update({ status: value || null, page: null })}
+              options={[
+                {
+                  value: '',
+                  label: 'Todos los estados',
+                  icon: <CircleDashed className="size-4 shrink-0" aria-hidden="true" />,
+                },
+                ...STATUS_OPTIONS,
+              ]}
+              width={240}
+              className="rounded-full text-[0.875rem]"
+            />
+          </span>
+          <span className="flex w-full sm:w-auto sm:flex-1 lg:w-60 lg:flex-none">
+            <CompanySelect
               aria-label="Empresa"
+              companies={companies.data ?? []}
+              emptyOption={{
+                value: '',
+                label: 'Todas las empresas',
+                icon: <Building2 className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />,
+              }}
               value={companyId}
-              onChange={(e) => update({ company: e.target.value || null, page: null })}
-              className="min-w-[15rem] rounded-full pl-11 text-[0.875rem]"
-            >
-              <option value="">Todas las empresas</option>
-              {companies.data?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.status === 'archived' ? ' (archivada)' : ''}
-                </option>
-              ))}
-            </Select>
-          </label>
+              onChange={(value) => update({ company: value || null, page: null })}
+              className="rounded-full text-[0.875rem]"
+            />
+          </span>
         </div>
         {filtered && (
           <button
@@ -277,6 +271,47 @@ export default function ActivitiesPage() {
   );
 }
 
+/** En móvil, un solo «+» con las dos acciones de la cabecera. */
+function AddMenu({ onCreate, onLog }: { onCreate: () => void; onLog: () => void }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <span className="sm:hidden">
+      <button
+        ref={trigger}
+        type="button"
+        aria-label="Crear o registrar"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="grid size-11 cursor-pointer place-items-center rounded-full bg-action text-on-action"
+      >
+        <Plus className="size-5" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <Picker open={open} onClose={() => setOpen(false)} anchor={trigger} width={248} dialog label="Crear o registrar">
+        {[
+          { label: 'Nueva actividad', Icon: ListChecks, run: onCreate },
+          { label: 'Registrar horas', Icon: Clock, run: onLog },
+        ].map(({ label, Icon, run }, i) => (
+          <button
+            key={label}
+            type="button"
+            data-autofocus={i === 0 || undefined}
+            onClick={() => {
+              setOpen(false);
+              run();
+            }}
+            className="picker-option w-full"
+          >
+            <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+      </Picker>
+    </span>
+  );
+}
+
 function RunningTime() {
   const elapsed = useTimerElapsed();
   return (
@@ -382,21 +417,21 @@ function TaskTable({
                   <th scope="col" className="w-14 py-2">
                     <span className="sr-only">Orden</span>
                   </th>
-                  <th scope="col" className="w-20 py-2 font-medium">
+                  <th scope="col" className="w-[4.5rem] py-2 font-medium">
                     Prioridad
                   </th>
                 </>
               )}
-              <th scope="col" className={`w-44 py-2 font-medium ${ranked ? '' : 'pl-4'}`}>
+              <th scope="col" className={`w-42 py-2 font-medium ${ranked ? '' : 'pl-4'}`}>
                 Estado
               </th>
               <th scope="col" className="py-2 pr-4 font-medium">
                 Actividad
               </th>
-              <th scope="col" className="w-28 py-2 pr-4 font-medium max-xl:hidden">
+              <th scope="col" className="w-24 py-2 pr-2 font-medium">
                 Fecha límite
               </th>
-              <th scope="col" className="w-28 py-2 pr-4 text-right font-medium">
+              <th scope="col" className="w-24 py-2 pr-2 text-right font-medium">
                 Horas
               </th>
               <th scope="col" className="w-28 py-2 pr-2 text-right font-medium">
@@ -418,14 +453,9 @@ function TaskTable({
                 <Fragment key={task.id}>
                   {task.id === firstClosed && (
                     <tr>
-                      {/* Una columna menos y otra que se oculta con la fecha: un `colSpan` fijo
-                          crearía una columna fantasma bajo `xl`. */}
-                      <th scope="colgroup" colSpan={ranked ? 7 : 5} className="pt-3 pb-1 pl-1.5 text-left">
+                      <th scope="colgroup" colSpan={ranked ? 8 : 6} className="pt-3 pr-1.5 pb-1 pl-1.5 text-left">
                         {SEPARATOR}
                       </th>
-                      <td className="pt-3 pr-1.5 pb-1 max-xl:hidden">
-                        <span className="block h-px bg-line" />
-                      </td>
                     </tr>
                   )}
                   <tr
@@ -458,10 +488,10 @@ function TaskTable({
                       </button>
                       <CompanyName company={task.company} className="mt-1 text-[0.8125rem] text-ink-2" />
                     </td>
-                    <td className={`${cell} ${ring} pr-4 max-xl:hidden`}>
+                    <td className={`${cell} ${ring} pr-2`}>
                       <DueDate date={task.due_date} />
                     </td>
-                    <td className={`${cell} ${ring} pr-4 text-right tnum`}>
+                    <td className={`${cell} ${ring} pr-2 text-right tnum`}>
                       {isRunning ? (
                         <RunningTime />
                       ) : (

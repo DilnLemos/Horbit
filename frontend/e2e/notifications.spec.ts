@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bogota, createCompany, createEntry, createTask, registerUser } from './support';
+import { bogota, createCompany, createEntry, createTask, pickActivity, pickDate, registerUser } from './support';
 
 /** Notificación de error en móvil (notifications.spec.md) contra la API real. */
 
@@ -18,10 +18,10 @@ async function submitOverlap(page: Page) {
   await createEntry(page.request, task.id, bogota('2026-11-18', '09:00'), bogota('2026-11-18', '10:00'));
   await page.goto('/app/activities?log=1');
   const dialog = page.getByRole('dialog', { name: 'Registrar horas' });
-  await dialog.getByLabel('Actividad').selectOption(task.id);
-  await dialog.getByLabel('Fecha').fill('2026-11-18');
-  await dialog.getByLabel('Inicio').fill('09:30');
-  await dialog.getByLabel('Fin').fill('11:00');
+  await pickActivity(dialog, company.name, task.title);
+  await pickDate(dialog.getByRole('combobox', { name: 'Fecha' }), '2026-11-18');
+  await dialog.getByRole('textbox', { name: 'Inicio', exact: true }).fill('09:30');
+  await dialog.getByRole('textbox', { name: 'Fin', exact: true }).fill('11:00');
   await dialog.getByLabel('Nota (opcional)').fill('Reunión de avance');
   const submit = dialog.getByRole('button', { name: 'Registrar', exact: true });
   const saved = page.waitForResponse(
@@ -154,11 +154,11 @@ test.describe('en el teléfono', () => {
     const task = await createTask(page.request, company.id);
     await page.goto('/app/activities?log=1');
     const dialog = page.getByRole('dialog', { name: 'Registrar horas' });
-    await dialog.getByLabel('Actividad').selectOption(task.id);
-    await dialog.getByLabel('Inicio').fill('09:00');
-    await dialog.getByLabel('Fin').fill('10:00');
+    await pickActivity(dialog, company.name, task.title);
+    await dialog.getByRole('textbox', { name: 'Inicio', exact: true }).fill('09:00');
+    await dialog.getByRole('textbox', { name: 'Fin', exact: true }).fill('10:00');
     await dialog.getByRole('button', { name: 'Registrar', exact: true }).click();
-    await expect(dialog.getByLabel('Inicio')).toHaveAttribute('aria-invalid', 'true');
+    await expect(dialog.getByRole('textbox', { name: 'Inicio', exact: true })).toHaveAttribute('aria-invalid', 'true');
     await expect(closeNotice(page)).toHaveCount(0);
     await expect(dialog.getByText('Revisa los datos.')).toHaveCount(0);
   });
