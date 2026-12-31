@@ -103,13 +103,13 @@ def freeze_now(monkeypatch: pytest.MonkeyPatch) -> Callable[[datetime], None]:
 
 
 @pytest.fixture
-def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
-    sent: list[dict[str, str]] = []
+def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str | None]]:
+    sent: list[dict[str, str | None]] = []
     from app.core import mailer
 
-    monkeypatch.setattr(
-        mailer,
-        "send_email",
-        lambda to, subject, body: sent.append({"to": to, "subject": subject, "body": body}),
-    )
+    def _send(to: str, subject: str, body: str, *, reply_to: str | None = None) -> bool:
+        sent.append({"to": to, "subject": subject, "body": body, "reply_to": reply_to})
+        return True
+
+    monkeypatch.setattr(mailer, "send_email", _send)
     return sent

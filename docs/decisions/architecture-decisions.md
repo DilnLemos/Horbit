@@ -216,3 +216,17 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 
 **Alternativas descartadas.** Seguir con el `<select>` y los campos nativos: no se puede diseñar la lista abierta. Una librería de componentes: dependencia nueva para tres controles. Un portal dentro del diálogo: el panel se recorta. Un popover del tamaño del panel: el toque atraviesa y puede pulsar «Cancelar». CSS anchor positioning: falta en navegadores en uso.
 **Consecuencias.** La apariencia y el comportamiento son iguales en los tres motores, pero el teclado, el foco y el lector de pantalla pasan a ser código propio que hay que mantener y probar: `controls.spec.ts` corre en Chromium, Firefox y WebKit, y el CI instala los tres. Se pierden los selectores nativos del móvil. Hace falta un navegador con Popover API. Un desplegable, fecha u hora nuevos usan estos controles. Afecta a: `DESIGN.md` y `testing-strategy.md`, ya actualizados.
+
+---
+
+## ADR-021 — Reportes de errores y sugerencias: solo por correo, sin guardarlos, y la respuesta espera al SMTP
+
+**Contexto.** Quien usa Horbit necesita reportar un error o proponer una idea desde la app (F1-10). El correo por SMTP ya está configurado (ADR-010), pero un fallo de envío solo se anotaba en el registro del servidor. El panel de administración no muestra contenido escrito por las personas (ADR-015), y el plan gratuito de correo se comparte con la recuperación de contraseña y los recordatorios. Aprobado por el responsable del producto el 2026-12-28. Unidad: F1-10.
+**Decisión.**
+- **Solo correo** al buzón de contacto (`CONTACT_EMAIL` en `core/mailer.py`), con respuesta dirigida al correo de la cuenta. Horbit no guarda el reporte en la base ni en sus registros.
+- **La respuesta espera al SMTP:** 204 solo si el servidor de correo aceptó el mensaje; si no, 503 `feedback_not_sent` y la persona conserva lo escrito. `send_email` devuelve `bool`; los demás correos lo ignoran y no cambian.
+- **Sin transacción abierta durante el envío:** `commit` antes de hablar con el SMTP.
+- **Dos límites en 24 horas:** 10 por cuenta y 50 entre todas, para que crear cuentas no agote la cuota de correo. Un envío fallido gasta cuota; un 422 no.
+
+**Alternativas descartadas.** Guardarlos para el panel de administración, solo o además del correo: migración, pantalla nueva, incluirlos en la exportación y ampliar ADR-015. Enviar en segundo plano (`BackgroundTasks`): confirmaría sin saber si salió. Un issue automático en GitHub: el repositorio es público. Adjuntar capturas: suelen mostrar clientes e importes.
+**Consecuencias.** El canal depende del correo: si el SMTP está caído no llega nada, y el historial es el buzón. Borrar la cuenta o exportar los datos no alcanza a esos correos, que además pasan por el proveedor SMTP: se borran a mano. El límite de 50 es compartido, así que unas pocas cuentas pueden cerrar el canal para todas durante 24 horas. La petición puede tardar lo que tarde el SMTP (10 s por paso de red, sin tope total). Sin migración, variables ni servicios nuevos. Afecta a: `api-contracts.md`, `security-architecture.md`, `system-architecture.md` y la política de privacidad, ya actualizados.

@@ -29,7 +29,7 @@ logger = logging.getLogger("horbit.auth")
 EMAIL_VERIFICATION_TTL = timedelta(hours=24)
 SESSION_TOUCH_INTERVAL = timedelta(hours=1)
 SUSPENDED_MESSAGE = (
-    "Tu cuenta está suspendida. Si crees que es un error, escríbenos a info@horbit.digital."
+    f"Tu cuenta está suspendida. Si crees que es un error, escríbenos a {mailer.CONTACT_EMAIL}."
 )
 
 

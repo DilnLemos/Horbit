@@ -244,8 +244,9 @@ Cuidados:
 3. **Cada despliegue reinicia el servicio**, y Render gratis duerme tras inactividad (la primera petición tarda ~50 s). Las sesiones y los datos no se pierden, pero quien esté conectado puede ver un error breve.
 4. **Variables de entorno.** Cambiarlas en Render redespliega, pero no pasan por Git: si añades una variable nueva, también va en `render.yaml` y en esta guía, o el siguiente cambio la olvidará. Las claves de las copias (`NEON_BACKUP_URL`) se cambian por la web de GitHub, no con `gh` sin terminal.
 5. **Prueba en local antes del push:** las pruebas del backend (`pytest`, `ruff`, `mypy`) y `astro check` en el frontend. Es más rápido que esperar a que falle el CI.
-6. **Textos legales** (privacidad y términos): cada cambio altera lo que aceptan los usuarios. Si es sustancial, hay que avisarles antes, como dice la sección 11 de la política. El texto sobre el enlace temporal (F1-21) usa la fecha 2026-12-28, la misma de `TERMS_VERSION`: si se publica después de ese día, la política necesita fecha y `TERMS_VERSION` nuevas.
+6. **Textos legales** (privacidad y términos): cada cambio altera lo que aceptan los usuarios. Si es sustancial, hay que avisarles antes, como dice la sección 11 de la política. La política, los términos y `TERMS_VERSION` usan la fecha 2026-12-31: si se publica otro día, los tres necesitan la fecha nueva.
 7. **Trabaja en una rama que salga de `dev` y abre el pull request hacia `dev`:** el CI corre sin desplegar, y Cloudflare Pages genera una vista previa del frontend. Cuando haya varias funciones terminadas, abre un pull request de `dev` a `main` (con *merge commit*, para que las dos ramas no diverjan): ese merge es el que despliega. Antes de hacerlo, revisa todas las migraciones y variables de entorno nuevas acumuladas en `dev`.
+8. **Reportes desde la app (F1-10):** tras publicar, envía uno real desde «Reportar o sugerir» y comprueba que llega al buzón de contacto y no cae en spam.
 
 Si algo sale mal: en Render, **Rollback** a un despliegue anterior (no deshace migraciones), o `git revert` y push. Sentry avisa por correo de los errores nuevos del backend.
 

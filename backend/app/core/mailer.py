@@ -11,21 +11,28 @@ from app.core.config import Settings, get_settings
 
 logger = logging.getLogger("horbit.mail")
 
+# Única dirección de contacto publicada; los textos legales la repiten escrita.
+CONTACT_EMAIL = "horbitdigital.info@gmail.com"
 
-def send_email(to: str, subject: str, text: str) -> None:
+
+def send_email(to: str, subject: str, text: str, *, reply_to: str | None = None) -> bool:
+    """Devuelve `False` si el correo no salió (SMTP caído, o sin configurar en producción)."""
     settings = get_settings()
     if not settings.smtp_host:
         if settings.is_production:
             logger.error("SMTP no configurado: no se pudo enviar '%s'", subject)
-            return
+            return False
         logger.warning("SMTP no configurado. Correo para %s — %s\n%s", to, subject, text)
-        return
+        return True
 
     message = EmailMessage()
     message["From"] = settings.mail_from
     message["To"] = to
     message["Subject"] = subject
+    if reply_to:
+        message["Reply-To"] = reply_to
     message.set_content(text)
+    sent = False
     try:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
             if settings.smtp_use_tls:
@@ -33,18 +40,24 @@ def send_email(to: str, subject: str, text: str) -> None:
             if settings.smtp_username and settings.smtp_password:
                 smtp.login(settings.smtp_username, settings.smtp_password)
             smtp.send_message(message)
+            sent = True
     except (OSError, smtplib.SMTPException) as exc:
-        # El envío ocurre en segundo plano: se registra el fallo sin exponerlo al cliente.
+        # Un fallo al cerrar la conexión no anula un mensaje ya aceptado: reintentar lo repetiría.
+        if sent:
+            return True
         # Solo el tipo: el mensaje y la traza pueden llevar la dirección del destinatario.
         logger.error("No se pudo enviar el correo '%s' (%s)", subject, type(exc).__name__)
+        return False
+    return True
 
 
 def configuration_problems(settings: Settings) -> list[str]:
     """Problemas de configuración que harían fallar el envío en producción.
 
-    El envío ocurre en segundo plano y el usuario siempre ve éxito (para no revelar qué cuentas
-    existen), así que un correo mal configurado solo se notaría al leer el log de un envío fallido.
-    Por eso se comprueba al arrancar. En desarrollo y pruebas no hay nada que avisar.
+    En los correos de cuenta el envío ocurre en segundo plano y el usuario siempre ve éxito (para
+    no revelar qué cuentas existen), así que un correo mal configurado solo se notaría al leer el
+    log de un envío fallido. Por eso se comprueba al arrancar. En desarrollo y pruebas no hay nada
+    que avisar.
     """
     if not settings.is_production:
         return []

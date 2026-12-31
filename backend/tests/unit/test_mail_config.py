@@ -1,5 +1,6 @@
 import logging
 import smtplib
+from email.message import EmailMessage
 
 import pytest
 
@@ -85,3 +86,80 @@ def test_failed_send_log_has_no_recipient_address(
 
     assert "SMTPRecipientsRefused" in caplog.text
     assert address not in caplog.text
+
+
+class FakeSMTP:
+    """Sustituye a `smtplib.SMTP`: guarda lo enviado y falla donde se le pida."""
+
+    def __init__(
+        self, send_error: Exception | None = None, quit_error: Exception | None = None
+    ) -> None:
+        self.send_error = send_error
+        self.quit_error = quit_error
+        self.sent: list[EmailMessage] = []
+
+    def __call__(self, *args: object, **kwargs: object) -> "FakeSMTP":
+        return self
+
+    def __enter__(self) -> "FakeSMTP":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        if self.quit_error:
+            raise self.quit_error
+
+    def starttls(self) -> None: ...
+
+    def login(self, *args: object) -> None: ...
+
+    def send_message(self, message: EmailMessage) -> None:
+        if self.send_error:
+            raise self.send_error
+        self.sent.append(message)
+
+
+def use_smtp(monkeypatch: pytest.MonkeyPatch, fake: FakeSMTP) -> FakeSMTP:
+    monkeypatch.setattr(mailer, "get_settings", production)
+    monkeypatch.setattr(smtplib, "SMTP", fake)
+    return fake
+
+
+def test_reply_to_header_only_when_given(monkeypatch: pytest.MonkeyPatch) -> None:  # AC-FEED-02
+    smtp = use_smtp(monkeypatch, FakeSMTP())
+    mailer.send_email("a@example.com", "Asunto", "Texto", reply_to="laura@example.com")
+    mailer.send_email("a@example.com", "Asunto", "Texto")
+    assert [m["Reply-To"] for m in smtp.sent] == ["laura@example.com", None]
+
+
+def test_accepted_message_returns_true(monkeypatch: pytest.MonkeyPatch) -> None:  # AC-FEED-05
+    use_smtp(monkeypatch, FakeSMTP())
+    assert mailer.send_email("a@example.com", "Asunto", "Texto") is True
+
+
+@pytest.mark.parametrize(
+    "error",
+    [OSError("sin red"), TimeoutError(), smtplib.SMTPDataError(554, b"rechazado")],
+)
+def test_failed_send_returns_false(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:  # AC-FEED-05
+    use_smtp(monkeypatch, FakeSMTP(send_error=error))
+    assert mailer.send_email("a@example.com", "Asunto", "Texto") is False
+
+
+def test_failed_quit_after_accepted_message_returns_true(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:  # AC-FEED-05: ya salió; decir que falló haría repetirlo
+    use_smtp(monkeypatch, FakeSMTP(quit_error=smtplib.SMTPResponseException(421, b"adios")))
+    assert mailer.send_email("a@example.com", "Asunto", "Texto") is True
+
+
+@pytest.mark.parametrize(
+    ("environment", "expected"), [("production", False), ("development", True)]
+)
+def test_return_value_without_smtp(
+    monkeypatch: pytest.MonkeyPatch, environment: str, expected: bool
+) -> None:  # AC-FEED-05
+    settings = production(environment=environment, smtp_host=None)
+    monkeypatch.setattr(mailer, "get_settings", lambda: settings)
+    assert mailer.send_email("a@example.com", "Asunto", "Texto") is expected

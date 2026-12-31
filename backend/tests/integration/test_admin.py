@@ -404,7 +404,10 @@ def test_suspension_blocks_sessions_and_login(
 
     blocked = login(LAURA)
     assert blocked.status_code == 403 and error_code(blocked) == "account_suspended"
-    assert "suspendida" in blocked.json()["error"]["message"]
+    message = blocked.json()["error"]["message"]
+    assert "suspendida" in message
+    # AC-FEED-02: la única dirección de contacto publicada.
+    assert "horbitdigital.info@gmail.com" in message and "@horbit.digital" not in message
     assert "horbit_session" not in blocked.headers.get("set-cookie", "")
     # Con contraseña incorrecta, la respuesta no revela la suspensión.
     wrong = login(LAURA, "no-es-la-clave")

@@ -7,6 +7,7 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  MessageSquarePlus,
   Settings,
   Shield,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ import { Dialog } from '../../ui/Dialog';
 import { Logo, OrbitGlyph } from '../../ui/misc';
 import { Universe } from '../../ui/Universe';
 import { EmailVerificationBanner } from './EmailVerification';
+import { FeedbackDialog } from './FeedbackDialog';
 import { DockTimerButton, TimerBlock, TimerRoundButton, TimerScreen } from '../timer/TimerViews';
 
 /** Solo para rol admin, separado del resto (Figma «Raíl · administrador»). */
@@ -106,6 +108,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mainRef = useRef<HTMLElement>(null);
   const [timerOpen, setTimerOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const logout = useLogout();
   const firstRender = useRef(true);
   const user = useUser();
@@ -159,6 +163,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="mt-auto flex flex-col gap-5">
           <TimerBlock />
+          <button
+            type="button"
+            onClick={() => setFeedbackOpen(true)}
+            className="touch-target flex h-11 shrink-0 items-center gap-3 rounded-full px-4 text-[0.8125rem] text-ink-2 transition-colors duration-120 hover:bg-white/8 hover:text-ink"
+          >
+            <MessageSquarePlus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+            Reportar o sugerir
+          </button>
           <Account />
         </div>
       </aside>
@@ -204,6 +216,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="mt-auto flex flex-col items-center gap-4">
           <TimerRoundButton onOpen={() => setTimerOpen(true)} />
+          <button
+            type="button"
+            onClick={() => setFeedbackOpen(true)}
+            aria-label="Reportar o sugerir"
+            title="Reportar o sugerir"
+            className="touch-target grid size-10 place-items-center rounded-full text-ink-2 transition-colors duration-120 hover:bg-white/8 hover:text-ink"
+          >
+            <MessageSquarePlus className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+          </button>
           <button
             type="button"
             onClick={() => logout.mutate()}
@@ -269,7 +290,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <DockLink to="/app/activities" label="Actividades" icon={ListChecks} />
         <DockTimerButton onOpen={() => setTimerOpen(true)} />
         <DockLink to="/app/calendar" label="Calendario" icon={CalendarDays} />
-        <button type="button" onClick={() => setMoreOpen(true)} className={dockClass(inMore)}>
+        <button ref={moreButton} type="button" onClick={() => setMoreOpen(true)} className={dockClass(inMore)}>
           <span
             className={`grid h-7 w-11 place-items-center rounded-full transition-colors duration-200 ${
               inMore ? 'bg-star-100 text-[#0d0d12]' : ''
@@ -319,6 +340,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               </NavLink>
             </>
           )}
+          <hr className="mx-4 my-1 border-line" />
+          <button
+            type="button"
+            // Se cierra «Más» y se abre el formulario: nunca un diálogo sobre otro.
+            onClick={() => {
+              setMoreOpen(false);
+              setFeedbackOpen(true);
+            }}
+            className="flex h-12 shrink-0 items-center gap-3 rounded-full px-4 text-left text-[0.9375rem] hover:bg-sunken"
+          >
+            <MessageSquarePlus className="size-5" strokeWidth={1.75} aria-hidden="true" />
+            Reportar o sugerir
+          </button>
           <button
             type="button"
             // Si falla, la hoja se cierra: el aviso quedaría debajo del diálogo modal.
@@ -330,6 +364,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </nav>
       </Dialog>
+
+      <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} returnFocus={moreButton} />
     </div>
   );
 }

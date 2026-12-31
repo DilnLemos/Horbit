@@ -15,7 +15,7 @@
 │ core/      config · db · seguridad · errores · middleware       │
 │ domain/    timecalc · billing · periods   (funciones puras)     │
 │ modules/   auth · users · companies · tasks · time_entries ·    │
-│            planning · dashboard · reports(+pdf)                 │
+│            planning · dashboard · reports(+pdf) · feedback      │
 │            cada módulo: router → service → models               │
 └───────────────┬────────────────────────────────────────────────┘
                 ▼ SQLAlchemy 2 (psycopg 3)          SMTP (Mailpit en local)
@@ -44,6 +44,7 @@
 | `planning` | Eventos planificados, conversión a registro, vista de calendario | `tasks`, `time_entries` |
 | `dashboard` | KPIs y series | `time_entries`, `tasks`, `planning` |
 | `reports` | Reporte de cuenta de cobro (JSON y PDF) | `time_entries`, `companies` |
+| `feedback` | Reportes de errores y sugerencias, solo por correo (sin tabla, ADR-021) | `core/mailer`, `users` |
 
 Regla: un router solo llama a su propio servicio; los servicios pueden llamar a servicios de otros módulos, nunca a sus routers.
 

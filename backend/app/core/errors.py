@@ -68,6 +68,12 @@ class RateLimited(DomainError):
     message = "Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
 
 
+class ServiceUnavailable(DomainError):
+    status_code = 503
+    code = "service_unavailable"
+    message = "El servicio no está disponible. Inténtalo de nuevo."
+
+
 def field_error(field: str, message: str, *, code: str = "validation_error") -> Unprocessable:
     return Unprocessable(message, code=code, details=[{"field": field, "message": message}])
 

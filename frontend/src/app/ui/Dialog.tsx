@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import { Button, IconButton } from './Button';
 
@@ -27,6 +27,10 @@ interface DialogProps {
   header?: (titleId: string, close: ReactNode) => ReactNode;
   /** Columna a sangre a la izquierda (encima en móvil), p. ej. la vista previa de un PDF. */
   aside?: ReactNode;
+  /** Recibe el foco al cerrar si quien abrió ya no existe (p. ej. una entrada de «Más»). */
+  returnFocus?: RefObject<HTMLElement | null>;
+  /** Apaga «Cerrar» mientras hay algo en curso; Esc y el fondo los frena `onClose`. */
+  closeDisabled?: boolean;
 }
 
 /**
@@ -35,8 +39,9 @@ interface DialogProps {
  */
 const EXIT_FALLBACK_MS = 320;
 
-function restoreFocus(opener: Element | null) {
+function restoreFocus(opener: Element | null, fallback?: RefObject<HTMLElement | null>) {
   if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+  if (document.activeElement === document.body) fallback?.current?.focus();
 }
 
 const widths = { sm: 'sm:max-w-[600px]', md: 'sm:max-w-[680px]', lg: 'sm:max-w-[900px]' };
@@ -65,6 +70,8 @@ export function Dialog({
   tone = 'paper',
   header,
   aside,
+  returnFocus,
+  closeDisabled,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
@@ -104,7 +111,7 @@ export function Dialog({
     const finish = () => {
       if (el.open) el.close();
       setMounted(false);
-      restoreFocus(opener.current);
+      restoreFocus(opener.current, returnFocus);
     };
     const onEnd = (e: AnimationEvent) => {
       // Solo la salida del propio diálogo: ni el fondo (::backdrop) ni animaciones de su contenido.
@@ -116,7 +123,7 @@ export function Dialog({
       el.removeEventListener('animationend', onEnd);
       window.clearTimeout(timer);
     };
-  }, [closing]);
+  }, [closing, returnFocus]);
 
   // Si se desmonta con el diálogo abierto, lo cierra y devuelve el foco.
   useEffect(() => {
@@ -172,7 +179,7 @@ export function Dialog({
             </div>
             <div className="-mt-2 -mr-3 flex shrink-0 items-center gap-1">
               {headerActions}
-              <IconButton label="Cerrar" onClick={onClose} large>
+              <IconButton label="Cerrar" onClick={onClose} disabled={closeDisabled} large>
                 <X className="size-5" strokeWidth={1.75} aria-hidden="true" />
               </IconButton>
             </div>
