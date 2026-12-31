@@ -48,8 +48,10 @@ export default defineConfig({
     {
       command: `uv run --directory ../backend uvicorn app.main:app --host 127.0.0.1 --port ${API_PORT}`,
       url: `${API}/api/health`,
-      env: { ALLOWED_ORIGINS: ORIGIN },
-      reuseExistingServer: !process.env.CI,
+      // SMTP_HOST vacío gana a backend/.env: los E2E nunca envían correo (el backend solo lo anota).
+      env: { ALLOWED_ORIGINS: ORIGIN, SMTP_HOST: '' },
+      // Uno ya abierto podría tener SMTP real.
+      reuseExistingServer: false,
       timeout: 60_000,
     },
     {

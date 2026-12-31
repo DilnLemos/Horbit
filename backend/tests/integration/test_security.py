@@ -53,6 +53,7 @@ PROTECTED = [
     ("POST", "/reports/shares"),  # AC-REP-12
     ("GET", f"/reports/shares?company_id={uuid.uuid4()}"),
     ("DELETE", f"/reports/shares/{uuid.uuid4()}"),
+    ("POST", "/feedback"),  # AC-FEED-04
 ]
 
 

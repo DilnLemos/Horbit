@@ -28,6 +28,7 @@ Base: `/api/v1`. JSON UTF-8. Autenticación por cookie `horbit_session` (ver `se
 | 409 | `conflict`, `email_taken`, `email_already_verified`, `company_name_taken`, `timer_already_running`, `time_overlap`, `timer_running`, `already_converted`, `currency_locked`, `currency_mismatch` |
 | 422 | `validation_error`, `invalid_time_range`, `entry_in_future`, `entry_too_long`, `task_cancelled`, `company_archived`, `confirmation_mismatch`, `invalid_current_password`, `invalid_verification_token`, `currency_mismatch`, `task_required` |
 | 429 | `rate_limited` |
+| 503 | `feedback_not_sent` |
 
 ## Tipos
 
@@ -243,3 +244,13 @@ interface SharedReport {       // copia fija; lista cerrada de campos
   totals: { tasks_count, entries_count, duration_seconds, amount };
 }
 ```
+
+## Reportes de errores y sugerencias — `/feedback`
+| Método | Ruta | Cuerpo | Respuesta |
+|---|---|---|---|
+| POST | `/feedback` | `{kind: "bug"\|"suggestion", message, section}` | `204` · `401 not_authenticated` · `422 validation_error` · `429 rate_limited` · `503 feedback_not_sent` |
+
+- `message`: de 1 a 2000 caracteres (solo espacios no cuenta). `section`: `dashboard`, `activities`, `calendar`, `companies`, `reports`, `settings` o `admin`; nunca la URL.
+- Envía un correo al buzón de contacto y no guarda nada (ADR-021). El destinatario y la identidad salen del servidor y de la sesión.
+- `204` solo si el servidor de correo aceptó el mensaje. `503 feedback_not_sent` si falla o falta en producción: se puede reintentar.
+- `429`, con `message` propio en cada caso: 10 envíos por cuenta o 50 entre todas las cuentas en 24 horas. Un envío fallido gasta cupo; un 422 no.

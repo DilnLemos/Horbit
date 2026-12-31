@@ -175,3 +175,26 @@ test('el control de mover no deja que iOS desplace la página; el resto de la ta
   expect(await control.locator('svg').evaluate(held)).toBe(true);
   expect(await page.getByRole('combobox', { name: /^Estado de/ }).evaluate(held)).toBe(false);
 });
+
+// AC-FEED-06: a 375 px el formulario cabe, sus objetivos miden 44 px y el foco vuelve a «Más».
+test('«Reportar o sugerir» desde «Más»: cabe, sin zoom al escribir y devuelve el foco', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/app/dashboard');
+  const more = page.getByRole('button', { name: 'Más', exact: true });
+  await more.tap();
+  await page.getByRole('button', { name: 'Reportar o sugerir' }).tap();
+  const dialog = page.getByRole('dialog', { name: 'Reportar o sugerir' });
+  const message = dialog.getByRole('textbox', { name: 'Cuéntanos qué pasó' });
+  await expect(message).toBeVisible();
+  expect(await message.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+  for (const name of ['Cerrar', 'Un error', 'Una sugerencia', 'Cancelar', 'Enviar']) {
+    const box = (await dialog.getByRole('button', { name, exact: true }).boundingBox())!;
+    expect(box.height, name).toBeGreaterThanOrEqual(44);
+    expect(box.x, name).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(375);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await dialog.getByRole('button', { name: 'Cancelar' }).tap();
+  await expect(dialog).toBeHidden();
+  await expect(more).toBeFocused();
+});

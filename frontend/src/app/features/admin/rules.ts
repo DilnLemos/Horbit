@@ -13,9 +13,10 @@ import {
   type Role,
   type SortOrder,
 } from '../../api/types';
-import { formatDate, formatDayMonth, formatDuration, plural } from '../../lib/format';
+import { formatCount, formatDate, formatDayMonth, formatDuration, plural } from '../../lib/format';
 import { addDays, localDate, type DateStr } from '../../lib/zoned';
 
+export { formatCount };
 export const PAGE_SIZE = 25;
 
 /* ── Parámetros de la URL (enlaces compartibles; «atrás» funciona) ── */
@@ -266,13 +267,6 @@ export function signupChart(days: { date: string; count: number }[]): SignupChar
 }
 
 /* ── Textos derivados de los metadatos ── */
-
-const numberFormat = new Intl.NumberFormat('es-CO');
-
-/** Cifras en es-CO: «9.364». */
-export function formatCount(n: number): string {
-  return numberFormat.format(n);
-}
 
 /** Total del resumen: horas enteras agrupadas, «4.812 h». */
 export function formatHoursTotal(hours: number): string {

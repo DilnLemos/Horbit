@@ -21,8 +21,8 @@ const toc = [
   description="Cómo trata Horbit tus datos personales: responsable, finalidades, derechos como titular (Ley 1581 de 2012), cookies, seguridad y cómo ejercer tus derechos."
   heading="Política de tratamiento de datos personales"
   lead="Qué datos recogemos, para qué los usamos y cómo puedes conocerlos, corregirlos o borrarlos. Esta política se rige por la Ley 1581 de 2012 y el Decreto 1377 de 2013."
-  updated="28 de diciembre de 2026"
-  updatedIso="2026-12-28"
+  updated="31 de diciembre de 2026"
+  updatedIso="2026-12-31"
   toc={toc}
   other={{ href: '/terminos', label: 'Términos de uso' }}
 >
@@ -36,7 +36,7 @@ const toc = [
     <dt>Domicilio</dt>
     <dd>Roldanillo, Valle del Cauca, Colombia</dd>
     <dt>Correo</dt>
-    <dd><a href="mailto:diln.lemos@gmail.com">diln.lemos@gmail.com</a></dd>
+    <dd><a href="mailto:horbitdigital.info@gmail.com">horbitdigital.info@gmail.com</a></dd>
   </dl>
 
   <h2 id="datos">2. Datos que tratamos</h2>
@@ -44,6 +44,7 @@ const toc = [
     <li><strong>Datos de la cuenta:</strong> nombre completo, correo electrónico y contraseña y, si decides agregarlo para la cuenta de cobro, tu documento de identidad. La contraseña nunca se guarda en claro: solo se conserva un resumen irreversible (hash Argon2).</li>
     <li><strong>Datos técnicos:</strong> dirección IP (para limitar intentos abusivos), una cookie de sesión y, por cada sesión abierta, el identificador del navegador (<i lang="en">user agent</i>) y la fecha de su última actividad.</li>
     <li><strong>Datos que tú registras:</strong> empresas, actividades, registros de tiempo, tarifas y los datos de contacto o fiscales de tus clientes que decidas escribir.</li>
+    <li><strong>Reportes y sugerencias:</strong> si nos escribes desde «Reportar o sugerir», el mensaje, tu nombre, tu correo, la sección de la aplicación donde estabas, tu navegador y la fecha y hora. Te pedimos no incluir datos de tus clientes, importes ni contraseñas.</li>
   </ul>
   <p>
     Si registras datos de tus clientes, eres responsable de contar con el derecho o la autorización para hacerlo. Horbit los guarda únicamente para
@@ -57,6 +58,7 @@ const toc = [
     <li>Guardar tus empresas, actividades, registros de tiempo y tarifas para calcular importes y generar la cuenta de cobro y el reporte de horas en PDF.</li>
     <li>Mostrar una copia de tu reporte a quien tú decidas, solo si creas un enlace temporal. Cualquier persona que tenga el enlace verá, sin iniciar sesión, tu nombre, el nombre de la empresa, el período, y las actividades con sus descripciones, fechas, horas, tarifas e importes. No verá tu documento, tu correo ni tus notas. El enlace vence en el plazo que elijas, de máximo 24 horas, y puedes revocarlo antes.</li>
     <li>Enviarte correos transaccionales, como la recuperación de contraseña, y recordatorios sobre tu trabajo: el aviso de un cronómetro que sigue encendido (activado por defecto) y el correo diario de bloques planificados sin registrar (solo si lo activas). Puedes cambiarlos o desactivarlos en Configuración → Recordatorios.</li>
+    <li>Recibir los errores y sugerencias que decidas enviarnos, corregir fallos, mejorar Horbit y responderte.</li>
     <li>Proteger el servicio y prevenir abusos, incluido el uso de la dirección IP para limitar la frecuencia de solicitudes.</li>
   </ul>
   <p>
@@ -84,7 +86,7 @@ const toc = [
     eliminar tu cuenta.
   </p>
   <p>
-    <strong>Por correo:</strong> escribe a <a href="mailto:horbit.info@horbit.digital">horbit.info@horbit.digital</a> desde el correo de tu cuenta,
+    <strong>Por correo:</strong> escribe a <a href="mailto:horbitdigital.info@gmail.com">horbitdigital.info@gmail.com</a> desde el correo de tu cuenta,
     indicando qué quieres hacer.
   </p>
   <ul>
@@ -119,6 +121,10 @@ const toc = [
     Si vence, la borramos automáticamente en ese momento o, si el servicio está detenido, cuando vuelva a funcionar. No podemos recuperar lo que
     otra persona ya haya visto, guardado o reenviado.
   </p>
+  <p>
+    Los reportes y sugerencias llegan a nuestro correo y no se guardan en la base de datos de Horbit. Los borramos cuando quedan resueltos y,
+    como máximo, a los 12 meses. Eliminar tu cuenta no borra esos correos de forma automática: puedes pedirnos que los borremos antes.
+  </p>
 
   <h2 id="transferencias">10. Transferencias internacionales</h2>
   <p>
@@ -129,8 +135,9 @@ const toc = [
   <ul>
     <li><strong>Render</strong> aloja el servidor de la aplicación (región de Virginia, Estados Unidos). Procesa las solicitudes que haces a tu cuenta.</li>
     <li><strong>Neon</strong> aloja la base de datos donde se guardan tus datos de cuenta y los que registras (servidores de Amazon Web Services en Virginia, Estados Unidos).</li>
-    <li><strong>Cloudflare</strong> entrega este sitio web, gestiona el dominio y reenvía los correos que nos escribes a <strong>horbit.info@horbit.digital</strong>. Por su red global pasa el tráfico del sitio.</li>
-    <li><strong>Brevo</strong>, empresa con sede en Francia, envía los correos transaccionales, como la recuperación de contraseña, y los recordatorios. Recibe tu correo electrónico y el contenido del mensaje; en los recordatorios, ese contenido incluye los nombres de tus actividades, bloques planificados y empresas, con sus fechas y horas.</li>
+    <li><strong>Cloudflare</strong> entrega este sitio web, gestiona el dominio y reenvía los correos que lleguen a nuestras direcciones anteriores. Por su red global pasa el tráfico del sitio.</li>
+    <li><strong>Brevo</strong>, empresa con sede en Francia, envía los correos transaccionales, como la recuperación de contraseña, y los recordatorios. Recibe tu correo electrónico y el contenido del mensaje; en los recordatorios, ese contenido incluye los nombres de tus actividades, bloques planificados y empresas, con sus fechas y horas. También envía a nuestro correo los reportes y sugerencias, con los datos indicados en la sección 2.</li>
+    <li><strong>Google</strong> aloja nuestro buzón de correo (Gmail), donde recibimos los reportes, las sugerencias y los mensajes que nos escribes. Puede procesarlos fuera de Colombia.</li>
   </ul>
   <p>
     Para detectar y corregir fallos del servicio usamos <strong>Sentry</strong> (Functional Software, Inc.), un servicio de monitoreo de errores
@@ -142,7 +149,7 @@ const toc = [
 
   <h2 id="vigencia">11. Vigencia y cambios</h2>
   <p>
-    Esta política rige desde el 28 de diciembre de 2026. Si la modificamos de forma sustancial, te lo comunicaremos por correo electrónico o
+    Esta política rige desde el 31 de diciembre de 2026. Si la modificamos de forma sustancial, te lo comunicaremos por correo electrónico o
     dentro de la aplicación antes de que el cambio aplique.
   </p>
 </LegalLayout>

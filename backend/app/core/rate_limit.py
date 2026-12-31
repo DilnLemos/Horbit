@@ -156,6 +156,11 @@ admin_actions = RateLimiter("admin_actions", max_hits=120, window_seconds=60 * 6
 # Ninguno dura más que la ventana, así que tampoco hay más de 10 copias vigentes por cuenta.
 report_shares = RateLimiter("report_shares", max_hits=10, window_seconds=24 * 60 * 60)
 
+# Reportes de errores y sugerencias, por cuenta: protege la cuota de correo (AC-FEED-04).
+feedback_reports = RateLimiter("feedback_reports", max_hits=10, window_seconds=24 * 60 * 60)
+# Tope de toda la app: crear cuentas no agota la cuota de correo de recuperación y recordatorios.
+feedback_total = RateLimiter("feedback_total", max_hits=50, window_seconds=24 * 60 * 60)
+
 ALL_LIMITERS = (
     login_failures,
     login_ip_failures,
@@ -166,4 +171,6 @@ ALL_LIMITERS = (
     email_verification_resends,
     admin_actions,
     report_shares,
+    feedback_reports,
+    feedback_total,
 )

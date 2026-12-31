@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { ConfirmDialog, Dialog } from './Dialog';
 
@@ -200,5 +200,37 @@ describe('Dialog', () => {
     expect(screen.getByText('¿Seguro?')).toBeInTheDocument();
     fireEvent.animationEnd(dialog());
     expect(dialog().open).toBe(false);
+  });
+
+  // AC-FEED-06
+  it('returnFocus recibe el foco solo si quien abrió ya no existe', () => {
+    function WithFallback({ openerStays }: { openerStays: boolean }) {
+      const [open, setOpen] = useState(false);
+      const fallback = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button ref={fallback}>Más</button>
+          {(openerStays || !open) && <button onClick={() => setOpen(true)}>Abrir</button>}
+          <Dialog open={open} onClose={() => setOpen(false)} title="Ficha" returnFocus={fallback}>
+            <p>Contenido</p>
+          </Dialog>
+        </>
+      );
+    }
+    const closeIt = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+      fireEvent.animationEnd(dialog());
+    };
+
+    const { unmount } = render(<WithFallback openerStays />);
+    const opener = openIt();
+    closeIt();
+    expect(opener).toHaveFocus();
+    unmount();
+
+    render(<WithFallback openerStays={false} />);
+    openIt();
+    closeIt();
+    expect(screen.getByRole('button', { name: 'Más' })).toHaveFocus();
   });
 });

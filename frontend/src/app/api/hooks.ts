@@ -131,6 +131,14 @@ export function useLogout() {
   });
 }
 
+/** Reporte o sugerencia (F1-10): el servidor agrega quién y cuándo. */
+export function useSendFeedback() {
+  return useMutation({
+    mutationFn: (body: { kind: 'bug' | 'suggestion'; message: string; section: string }) =>
+      api<void>('/feedback', { method: 'POST', body }),
+  });
+}
+
 /** Descarga el ZIP con todos los datos del usuario (L-09). */
 export function useExportData() {
   return useMutation({

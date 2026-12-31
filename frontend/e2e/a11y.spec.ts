@@ -551,3 +551,29 @@ for (const [shape, viewport] of [
     });
   });
 }
+
+// AC-FEED-06: el formulario «Reportar o sugerir», recién abierto y con error.
+for (const [shape, viewport] of [
+  ['escritorio', { width: 1440, height: 900 }],
+  ['375 px', { width: 375, height: 812 }],
+] as const) {
+  test.describe(`accesibilidad de «Reportar o sugerir» (${shape})`, () => {
+    test.use({ viewport });
+
+    test('inicial y con error', async ({ page }) => {
+      await registerUser(page.request);
+      await page.goto('/app/dashboard');
+      if (viewport.width < 768) await page.getByRole('button', { name: 'Más', exact: true }).click();
+      await page.getByRole('button', { name: 'Reportar o sugerir' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Reportar o sugerir' });
+      await expect(dialog).toBeVisible();
+      await audit(page);
+      await dialog.getByRole('button', { name: 'Enviar', exact: true }).click();
+      await expect(dialog.getByText('Escribe qué pasó.')).toBeVisible();
+      await audit(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
+        0,
+      );
+    });
+  });
+}
