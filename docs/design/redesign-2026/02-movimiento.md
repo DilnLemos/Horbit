@@ -10,11 +10,11 @@ deleite). Si no supera los dos, no se anima.
 
 ## 1. Principios
 
-1. **El trabajo no se mueve por estilo.** Cifras, tablas, la órbita del dashboard y el calendario son datos
-   que se leen: no hay órbitas continuas ni conteos animados en el app. El movimiento continuo vive solo en
-   acceso y landing.
-2. **Solar se mueve solo si está vivo.** El único movimiento persistente del app es el del cronómetro en
-   marcha (satélite del dial y anillo del planeta activo). Lo demás está quieto.
+1. **El trabajo no se mueve por estilo.** Cifras, tablas y el calendario son datos que se leen: no hay
+   conteos animados en el app. La única órbita continua del app es «Tu órbita», cuyos planetas giran
+   despacio; el resto del movimiento continuo vive en acceso y landing.
+2. **Solar se mueve solo si está vivo.** El movimiento persistente en Solar es el del cronómetro en
+   marcha (satélite del dial y anillo del planeta activo).
 3. **Nace de donde viene.** Menús y popovers escalan desde su disparador; las hojas inferiores suben desde
    el borde; los avisos salen por donde entraron.
 4. **Rápido para lo frecuente.** Navegación y menús ≤ 200 ms; diálogos 250 ms; hojas 500 ms con curva de

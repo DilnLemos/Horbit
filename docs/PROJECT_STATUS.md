@@ -33,8 +33,9 @@ Formato colombiano en toda la interfaz: `$ 1.250.000`, `dd/mm/aaaa`, «2 h 30 mi
 - **Publicar los recordatorios (F1-05):** implementados en `dev`; el pull request de `dev` a `main` se mergea el 31 de diciembre de 2026, fecha de vigencia de la política de privacidad y de `TERMS_VERSION`. Detalle en [`specs/F1-05-reminders.md`](specs/F1-05-reminders.md). Las notificaciones push quedan para F1-07.
 - **Publicar la prioridad y el orden manual (F1-14):** implementados, sin publicar. La migración `0008` rellena datos: lanzar `backup` antes. Detalle en [`specs/F1-14-task-priority-order.md`](specs/F1-14-task-priority-order.md).
 - **Publicar los controles de selección (F1-22, incluye F1-13):** implementados, sin publicar; sin migración ni variables nuevas, y falta probarlos en un iPhone real. Detalle en [`specs/F1-22-designed-pickers.md`](specs/F1-22-designed-pickers.md).
+- **Publicar los planetas de empresa rediseñados (F1-19):** implementados, sin publicar; sin migración ni variables nuevas. Detalle en [`specs/F1-19-company-planets.md`](specs/F1-19-company-planets.md).
 - **Importación o exportación** de datos (CSV) y **multiusuario por equipo**: fuera de alcance.
-- **Tema claro:** la identidad es solo oscura por decisión de diseño (ADR-014).
+- **Selector de tema:** no hay; la identidad es única, con marco oscuro y hoja clara (ADR-022).
 
 ## Pruebas ejecutadas y resultados
 
@@ -162,7 +163,7 @@ Registro completo en [`decisions/architecture-decisions.md`](decisions/architect
 - **ADR-011 · PDF:** ReportLab en el backend.
 - **ADR-012 · Pruebas:** contra PostgreSQL real.
 - **ADR-013 · Equipo multiagente:** subagentes con roles separados. Quien desarrolla no aprueba su propio trabajo.
-- **ADR-014 · Identidad:** «efemérides nocturna», solo tema oscuro. El latón se reserva para lo vivo, el dinero y la acción principal.
+- **ADR-022 · Identidad** (reemplaza a ADR-014): marco espacio y hoja papel; Solar para lo vivo y el foco; empresas como planetas pastel sin órbita propia.
 
 ## Próximos pasos recomendados
 

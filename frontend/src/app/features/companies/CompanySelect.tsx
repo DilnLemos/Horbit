@@ -20,7 +20,7 @@ export function CompanySelect({ companies, emptyOption, rates, ...props }: Props
   const options: Option[] = companies.map((c) => ({
     value: c.id,
     label: c.status === 'archived' ? `${c.name} (archivada)` : c.name,
-    icon: c.color ? <Planet color={c.color} className="size-4" /> : undefined,
+    icon: c.color ? <Planet color={c.color} className="size-4" archived={c.status === 'archived'} /> : undefined,
     hint: rates && c.default_hourly_rate ? `${formatMoney(c.default_hourly_rate, c.currency)}/h` : undefined,
   }));
   return (

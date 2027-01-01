@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check } from 'lucide-react';
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -9,11 +9,12 @@ import { CURRENCIES, type Company, type Currency } from '../../api/types';
 import { CURRENCY_LABELS } from '../../lib/format';
 import { applyApiErrors } from '../../lib/forms';
 import { moneyToInput, parseMoneyInput } from '../../lib/money';
-import { stickerFill, stickerName } from '../../lib/stickers';
+import { stickerName } from '../../lib/stickers';
 import { useUser } from '../../session';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Field, FormError, Input, Textarea } from '../../ui/Field';
+import { Planet } from '../../ui/misc';
 import { Select } from '../../ui/Select';
 import { useToast } from '../../ui/Toast';
 
@@ -165,12 +166,10 @@ export function CompanyDialog({ company, onClose }: { company?: Company; onClose
                         }`}
                         aria-hidden="true"
                       >
-                        <span
-                          className="planet grid size-8 place-items-center"
-                          style={{ '--c': stickerFill(color) } as CSSProperties}
-                        >
-                          {selected && <Check className="relative z-10 size-4 text-[#0d0d12]" strokeWidth={2.5} />}
-                        </span>
+                        <Planet color={color} className="col-start-1 row-start-1 size-8" flat={selected} />
+                        {selected && (
+                          <Check className="relative col-start-1 row-start-1 size-4 text-[#0d0d12]" strokeWidth={2.5} />
+                        )}
                       </span>
                     </label>
                   );

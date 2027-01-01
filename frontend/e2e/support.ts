@@ -43,12 +43,13 @@ export async function registerUser(
 
 export async function createCompany(
   api: APIRequestContext,
-  data: { name?: string; rate?: string; currency?: 'COP' | 'USD' | 'EUR' } = {},
+  data: { name?: string; rate?: string; currency?: 'COP' | 'USD' | 'EUR'; color?: string } = {},
 ): Promise<{ id: string; name: string }> {
   return post(api, '/companies', {
     name: data.name ?? `Empresa ${randomUUID().slice(0, 8)}`,
     default_hourly_rate: data.rate ?? '90000',
     currency: data.currency ?? 'COP',
+    color: data.color,
   });
 }
 
