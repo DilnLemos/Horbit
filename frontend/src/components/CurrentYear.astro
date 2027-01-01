@@ -1,0 +1,9 @@
+---
+// El sitio es estático: sin el script, el año se quedaría en el de la última publicación.
+---
+
+<span data-current-year>{new Date().getFullYear()}</span>
+
+<script>
+  for (const el of document.querySelectorAll('[data-current-year]')) el.textContent = String(new Date().getFullYear());
+</script>

@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import CurrentYear from '../components/CurrentYear.astro';
 import ProductShot from '../components/landing/ProductShot.astro';
 import Logo from '../components/space/Logo.astro';
 import Marquee from '../components/space/Marquee.astro';
 import MotionToggle from '../components/space/MotionToggle.astro';
 import OrbitSystem from '../components/space/OrbitSystem.astro';
+import { planetStyle } from '../app/lib/stickers';
 import Universe from '../components/space/Universe.astro';
 
 // Título ≤ 60 y descripción ≤ 155 caracteres: Google los muestra completos.
@@ -187,13 +189,13 @@ const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
                   { r: 420, dur: 170, dashed: true },
                 ]}
                 bodies={[
-                  { ring: 2, angle: -100, size: 30, color: '#FF8AD0', label: 'Pétalo Studio', note: 'en marcha', live: true },
-                  { ring: 1, angle: -45, size: 56, color: '#6F7CFF', label: 'Estudio Norte', note: '8 h 30 min' },
-                  { ring: 0, angle: 150, size: 40, color: '#2FD9B9', label: 'Café Lumbre', note: '5 h 15 min' },
-                  { ring: 2, angle: 128, size: 34, color: '#FFC633', label: 'Andes Legal', note: '3 h 30 min' },
-                  { ring: 0, angle: 60, size: 14, color: '#B4EF3E' },
-                  { ring: 3, angle: 8, size: 20, color: '#C5A6FF' },
-                  { ring: 3, angle: 178, size: 16, color: '#5BC8F5' },
+                  { ring: 2, angle: -100, size: 30, color: '#F687B3', label: 'Pétalo Studio', note: 'en marcha', live: true },
+                  { ring: 1, angle: -45, size: 56, color: '#7C9CFF', label: 'Estudio Norte', note: '8 h 30 min' },
+                  { ring: 0, angle: 150, size: 40, color: '#4FD1C5', label: 'Café Lumbre', note: '5 h 15 min' },
+                  { ring: 2, angle: 128, size: 34, color: '#F6AD55', label: 'Andes Legal', note: '3 h 30 min' },
+                  { ring: 0, angle: 60, size: 14, color: '#9AE66E' },
+                  { ring: 3, angle: 8, size: 20, color: '#B794F4' },
+                  { ring: 3, angle: 178, size: 16, color: '#63B3ED' },
                 ]}
               />
             </div>
@@ -252,7 +254,7 @@ const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
             <p class="numeral mt-2 text-[3.5rem] leading-none tracking-[-0.01em]" data-clock>00:42:18</p>
             <p class="mt-3 text-[0.9375rem] leading-snug font-medium">Sesión de fotos de catálogo</p>
             <p class="mt-1.5 flex items-center gap-2 text-[0.8125rem]">
-              <span class="planet size-3" style="--c:#FF8AD0"></span>Pétalo Studio
+              <span class="planet size-3" style={planetStyle('#F687B3')}></span>Pétalo Studio
             </p>
             <div class="mt-4 flex items-center justify-between">
               <span class="inline-flex h-10 items-center gap-2 rounded-full bg-[#0d0d12] px-4 text-[0.8125rem] font-semibold text-white">
@@ -470,10 +472,10 @@ const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
       <!-- Cierre -->
       <section class="relative px-5 py-28 sm:px-10 lg:py-40" aria-labelledby="cierre-title">
         <div class="pointer-events-none absolute inset-0 mx-auto max-w-[1440px]" aria-hidden="true">
-          <span class="planet absolute top-[18%] left-[12%] size-[clamp(36px,4.6vw,68px)]" style="--c:#6F7CFF;--planet-edge:transparent"></span>
-          <span class="planet absolute top-[16%] right-[13%] size-[clamp(28px,3vw,44px)]" style="--c:#2FD9B9;--planet-edge:transparent"></span>
-          <span class="planet absolute bottom-[22%] left-[18%] size-[clamp(20px,2vw,28px)]" style="--c:#FF8AD0;--planet-edge:transparent"></span>
-          <span class="planet absolute right-[20%] bottom-[18%] size-[clamp(26px,2.4vw,36px)]" style="--c:#FFC633;--planet-edge:transparent"></span>
+          <span class="planet absolute top-[18%] left-[12%] size-[clamp(36px,4.6vw,68px)]" style={planetStyle('#7C9CFF')}></span>
+          <span class="planet absolute top-[16%] right-[13%] size-[clamp(28px,3vw,44px)]" style={planetStyle('#4FD1C5')}></span>
+          <span class="planet absolute bottom-[22%] left-[18%] size-[clamp(20px,2vw,28px)]" style={planetStyle('#F687B3')}></span>
+          <span class="planet absolute right-[20%] bottom-[18%] size-[clamp(26px,2.4vw,36px)]" style={planetStyle('#F6AD55')}></span>
         </div>
         <div class="relative mx-auto flex max-w-[1100px] flex-col items-center text-center">
           <h2 id="cierre-title" class="display closing-title text-[clamp(3.5rem,11vw,10rem)] leading-[0.9]">
@@ -504,7 +506,7 @@ const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
             }
           </ul>
         </nav>
-        <p class="text-[0.8125rem] text-ink-3">© 2026 Horbit</p>
+        <p class="text-[0.8125rem] text-ink-3">© <CurrentYear /> Horbit</p>
       </div>
     </footer>
   </div>

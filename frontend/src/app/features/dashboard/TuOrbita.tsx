@@ -3,9 +3,9 @@ import { Link } from 'react-router';
 
 import type { CompanyRef, TimeEntry } from '../../api/types';
 import { formatDuration, plural } from '../../lib/format';
-import { stickerFill } from '../../lib/stickers';
 import { pauseOrbitsWhenHidden } from '../../../scripts/universe';
 import { MotionToggle } from '../../ui/MotionToggle';
+import { Planet } from '../../ui/misc';
 
 /** Lienzo de diseño (px) del componente «Tu órbita» en Figma; todo escala con el ancho (cqw). */
 const W = 520;
@@ -145,16 +145,10 @@ export function TuOrbita({
                             aria-hidden="true"
                           />
                         )}
-                        <span
-                          className="planet transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover/planet:scale-110"
-                          style={
-                            {
-                              width: cq(size),
-                              '--c': stickerFill(row.company.color),
-                              '--planet-edge': 'transparent',
-                            } as CSSProperties
-                          }
-                          aria-hidden="true"
+                        <Planet
+                          color={row.company.color}
+                          className="transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover/planet:scale-110"
+                          style={{ width: cq(size) }}
                         />
                         <span
                           className={`pointer-events-none absolute top-full left-1/2 mt-1 -translate-x-1/2 rounded-full border px-2.5 py-1 text-[0.6875rem] font-medium whitespace-nowrap tnum ${

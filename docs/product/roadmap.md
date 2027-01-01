@@ -73,12 +73,13 @@ Mejoras que hacen volver al usuario cada día. Ninguna depende de las suscripcio
 | F1-16 | ✅ Hecho (sin publicar en producción). En móvil, cuando guardar un formulario falla, una notificación baja desde arriba y se va sola a los 7 s; se suma al panel de error del final, no lo reemplaza. | El usuario se entera del error y sabe qué corregir. | — |
 | F1-17 | Objetivo salarial por empresa: cada empresa tiene un ingreso mensual esperado, y el dashboard principal muestra un resumen del objetivo mensual sumando todas las empresas de la misma moneda (un apartado por moneda si hay varias). Ver «Decisiones abiertas» 6. | Saber cuánto falta para la meta del mes. | — |
 | F1-18 | Varios idiomas en Horbit, empezando por el inglés. Prioridad lejana. Ver «Decisiones abiertas» 7. | Abrir Horbit a usuarios fuera de Colombia. | — |
-| F1-19 | Planear el rediseño del estilo de los planetas de Horbit. | Identidad visual más propia en la pieza central de la app. | — |
+| F1-19 | ✅ Hecho (sin publicar en producción). Planetas de empresa en pastel, con textura, luz y sin órbita; el logo y las órbitas quedan diseñados para F1-23 y F1-15 (ADR-022). Planear el rediseño del estilo de los planetas de Horbit. | Identidad visual más propia en la pieza central de la app. | — |
 | F1-20 | Rediseñar las animaciones de la landing page. | Mejor primera impresión. | — |
 | F1-21 | ✅ Hecho (sin publicar en producción). La persona envía sus horas a la empresa para que las apruebe antes de la cuenta de cobro: reporte de horas en PDF, cuenta de cobro resumida, firmas opcionales y enlace temporal de solo lectura (ADR-018, migración 0007). El enlace es gratis en la beta; se reevalúa con los planes (4.2 y P-09 lo marcan como Pro). | La empresa revisa y aprueba antes de cobrar, sin sorpresas. | — |
 | F1-22 | ✅ Hecho (sin publicar en producción): selectores, calendario y selector de hora con el diseño de Horbit, que incluyen F1-13 y estos detalles (ADR-020). Igualar con Figma tres detalles de Actividades que quedaron de F1-14: color e iconos en la lista abierta del selector de estado de cada fila, los botones de «Registrar horas» y «+» en móvil, y la columna «Fecha límite» entre 1024 y 1280 px. Es la siguiente tarea que pidió el responsable del producto. | La pantalla queda como el diseño aprobado. | — |
+| F1-23 | Rediseñar el logo de Horbit: planeta con anillo en la app, las páginas públicas, el favicon, la imagen para redes y el PDF, y el sol de los sistemas de órbitas (ADR-022; diseño aprobado el 2027-01-01). | La marca y los planetas de empresa comparten el mismo estilo. | — |
 
-F1-11 a F1-22 son ideas del responsable del producto (incluidas peticiones de usuarios cercanos) para la primera versión pública. Están sin planificar: el tamaño (—) y el detalle se fijan en su planificación.
+F1-11 a F1-23 son ideas del responsable del producto (incluidas peticiones de usuarios cercanos) para la primera versión pública. Están sin planificar: el tamaño (—) y el detalle se fijan en su planificación.
 
 ---
 

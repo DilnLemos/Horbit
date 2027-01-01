@@ -109,6 +109,9 @@ Tokens `--color-status-*` y `--color-priority-*` en `global.css`.
 botones ni superficies de trabajo.
 
 ### 4.2 Pegatinas de empresa (traducción del valor guardado)
+Esta tabla rige en barras, calendario y tintes. Los planetas usan su propio pastel y tono profundo, con
+textura y luz y sin órbita (ADR-022); los valores están en `frontend/src/app/lib/stickers.ts`.
+
 | Guardado (backend) | Nombre | Pegatina | Tinte (planificado) |
 |---|---|---|---|
 | `#7C9CFF` | Voltio | `#6F7CFF` | `#E3E6FF` |
@@ -152,8 +155,8 @@ Curvas: se extiende el token existente `--ease-out-expo cubic-bezier(0.22, 1, 0.
 salidas; `--ease-in-out cubic-bezier(0.77, 0, 0.175, 1)` para movimiento en pantalla; `--ease-drawer
 cubic-bezier(0.32, 0.72, 0, 1)` para hojas móviles; `linear` solo para movimiento constante. Sin ease-in
 ni rebotes en UI. Duraciones 120 / 160 / 200 / 250 ms (diálogos), 400 ms (avisos), 500 ms (hojas).
-En el app no hay órbitas continuas ni conteos animados: lo único que se mueve solo es el cronómetro en
-marcha. Movimiento reducido: sin desplazamientos, escalas ni bucles; fundidos cortos.
+En el app no hay conteos animados: solo se mueven por su cuenta «Tu órbita», que gira despacio, y el
+cronómetro en marcha. Movimiento reducido: sin desplazamientos, escalas ni bucles; fundidos cortos.
 
 ## 6. Decisiones (libro de decisiones)
 | Decisión | Fuente | Por qué |
@@ -162,7 +165,7 @@ marcha. Movimiento reducido: sin desplazamientos, escalas ni bucles; fundidos co
 | Big Shoulders Display | SLUSH (Lateral 800) | Display aplastado libre y autoalojable; cifras altas muy legibles |
 | Geist para la interfaz | Craft (Operate) | Tabulares sólidas, neutra, alta legibilidad en tablas |
 | Solar `#FF5A1F` como marca y «vivo» | Concepto (el sol marca el día y las horas) | Evita el azul/violeta por defecto; se distingue de las ocho pegatinas |
-| Empresas = planetas de pegatina | DIAGRAM (productos-planeta) + SLUSH (pegatinas) | La identidad nace de un dato real |
+| Empresas = planetas pastel, sin órbita propia (ADR-022) | DIAGRAM (productos-planeta) + pedido del usuario (F1-19) | La identidad nace de un dato real |
 | Fases lunares para estados | Concepto orbital + accesibilidad | No compite con los colores de empresa y no depende del color |
 | Sin sombras duras ni degradados en superficies | SLUSH + craft floor | Profundidad por contorno y tono; evita el neobrutalismo de plantilla |
 | Marquesina solo en landing y acceso | SLUSH | El movimiento continuo no cabe en pantallas de trabajo |

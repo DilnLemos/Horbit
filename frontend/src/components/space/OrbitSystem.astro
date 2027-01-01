@@ -5,6 +5,8 @@
  * global.css) y se miden en `cqw` para escalar con el ancho. Se detiene fuera de vista,
  * con la pestaña oculta y con movimiento reducido (queda la pose compuesta).
  */
+import { planetStyle } from '../../app/lib/stickers';
+
 interface Ring {
   r: number;
   /** Segundos por vuelta. */
@@ -17,7 +19,7 @@ interface Body {
   angle: number;
   /** Diámetro en px del lienzo de diseño. */
   size: number;
-  /** Relleno de la pegatina. */
+  /** Color guardado de la empresa. */
   color: string;
   /** Etiqueta opcional junto al planeta (nombre · nota). */
   label?: string;
@@ -88,7 +90,7 @@ const glowId = `sun-glow-${Math.round(cx)}-${Math.round(cy)}-${rings.length}`;
                   {body.live && (
                     <span class="absolute -inset-[32%] rounded-full border-2 border-solar motion-safe:animate-[ring-breathe_2s_var(--ease-in-out)_infinite]" data-loop />
                   )}
-                  <span class="planet absolute inset-0" style={`--c:${body.color};--planet-edge:transparent`} />
+                  <span class="planet absolute inset-0" style={planetStyle(body.color)} />
                   {body.label && (
                     <span
                       class:list={[

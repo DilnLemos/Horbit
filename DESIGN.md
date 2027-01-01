@@ -227,7 +227,7 @@ Cielo nocturno de tinta azul en cinco escalones, tres tintas grises azuladas, un
 - **Latón profundo** (`brass-deep`): fondo del bloque del cronómetro en marcha (al 60 % en la barra lateral, opaco en la barra móvil) y del aviso de bienvenida (al 35 %), siempre con borde `brass` al 35–45 %.
 
 ### Secondary
-- **Paleta de empresa** (`company-1` … `company-8`): azul órbita, turquesa, ámbar, rosa, lima, violeta, coral y celeste. La define el backend (`COMPANY_COLORS`) y valida que cada empresa use una de ellas. Son las series de datos: punto de empresa, pistas de la franja de efemérides, bloques del calendario y barras de «Por empresa».
+- **Paleta de empresa** (`company-1` … `company-8`): azul órbita, turquesa, ámbar, rosa, lima, violeta, coral y celeste. La define el backend (`COMPANY_COLORS`) y valida que cada empresa use una de ellas. Son las series de datos: punto de empresa (un planeta pastel, ADR-022), pistas de la franja de efemérides, bloques del calendario y barras de «Por empresa».
 
 ### Tertiary
 - **Estados** (`danger`, `success`, `info`): error y peligro, entregada y aviso correcto, en aprobación. Las píldoras usan el color al 15 % de fondo y el color pleno de texto. Los mensajes de error de formulario usan `danger` al 10 % de fondo, borde al 40 % y texto rosa claro `#ffb4b2` (valor literal, sin token).

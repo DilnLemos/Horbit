@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { planetStyle } from '../app/lib/stickers';
 import Logo from '../components/space/Logo.astro';
 import MotionToggle from '../components/space/MotionToggle.astro';
 import Universe from '../components/space/Universe.astro';
@@ -54,7 +55,7 @@ const cq = (px: number) => `${(px / 600) * 100}cqw`;
                 <span class="orbit-arm" style={`--a:0deg;--dur:16s`}>
                   <span class="orbit-body" style={`--r:${cq(131)}`}>
                     <span class="orbit-upright">
-                      <span class="planet" style={`width:${cq(22)};--c:#B4EF3E;--planet-edge:transparent`}></span>
+                      <span class="planet" style={{ width: cq(22), ...planetStyle('#9AE66E') }}></span>
                     </span>
                   </span>
                 </span>
@@ -63,7 +64,7 @@ const cq = (px: number) => `${(px / 600) * 100}cqw`;
                 <span class="orbit-arm" style={`--a:180deg;--dur:16s`}>
                   <span class="orbit-body" style={`--r:${cq(131)}`}>
                     <span class="orbit-upright">
-                      <span class="returned planet" style={`width:${cq(64)};--c:#6F7CFF;--planet-edge:transparent`} data-returned></span>
+                      <span class="returned planet" style={{ width: cq(64), ...planetStyle('#7C9CFF') }} data-returned></span>
                     </span>
                   </span>
                 </span>
@@ -83,7 +84,7 @@ const cq = (px: number) => `${(px / 600) * 100}cqw`;
             aria-label="Devolver el planeta a su órbita"
             data-lost
           >
-            <span class="lost-drift planet size-full" style="--c:#6F7CFF;--planet-edge:transparent" aria-hidden="true"></span>
+            <span class="lost-drift planet size-full" style={planetStyle('#7C9CFF')} aria-hidden="true"></span>
           </button>
           <span
             class="hint pointer-events-none absolute rounded-full border border-line bg-surface px-3 py-1 text-[0.75rem] font-medium whitespace-nowrap text-ink max-sm:w-min max-sm:rounded-[12px] max-sm:px-2.5 max-sm:leading-tight max-sm:whitespace-normal"

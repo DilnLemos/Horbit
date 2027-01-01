@@ -496,30 +496,84 @@ html {
 
 /* Clases de componente en su capa: las utilidades de Tailwind pueden ajustarlas (posición, tamaño). */
 @layer components {
-  /* ── Planeta (pegatina de empresa): relleno, contorno de tinta, sombreado y brillo. ── */
+  /* ── Planeta de empresa: luz y sombra en CSS, franjas como máscara y detalle según su ancho. ──
+   * Todo uso le fija el ancho: es contenedor de su propio tamaño. Las variables privadas existen
+   * porque `--planet-c`/`--planet-d` llegan en línea y una regla no puede redefinirlas. */
   .planet {
-    --c: #6f7cff;
+    --_c: var(--planet-c);
+    --_d: var(--planet-d);
+    --_shadow: radial-gradient(72.5% 72.5% at 33% 30%, transparent 52%, color-mix(in srgb, var(--_d) 30%, transparent));
+    container: planet / inline-size;
     position: relative;
     display: inline-block;
     flex-shrink: 0;
     aspect-ratio: 1;
     border-radius: 50%;
-    border: 1.5px solid var(--planet-edge, #0d0d12);
-    background: radial-gradient(circle at 34% 30%, transparent 0 42%, rgb(13 13 18 / 0.2) 100%), var(--c);
+    background:
+      radial-gradient(75% 75% at 33% 30%, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 42%),
+      radial-gradient(75% 75% at 33% 30%, var(--_c) 42%, color-mix(in srgb, var(--_c), var(--_d) 25%));
   }
+  /* Contorno hacia dentro y, según el tamaño, sombra y tormenta por encima de las franjas. */
   .planet::after {
     content: '';
     position: absolute;
-    left: 21%;
-    top: 22%;
-    width: 28%;
-    height: 17%;
+    inset: 0;
+    border: 1.25px solid var(--_d);
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.72);
-    transform: rotate(-35deg);
+    background-origin: border-box;
+    background-repeat: no-repeat;
   }
-  .planet[data-size='dot']::after {
-    display: none;
+  @container planet (min-width: 16px) {
+    .planet::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--_d);
+      mask: url('./planet/bands-1.svg') center / 100% 100% no-repeat;
+    }
+    .planet::after {
+      border-width: 1.5px;
+    }
+  }
+  @container planet (min-width: 32px) {
+    .planet::before {
+      mask-image: url('./planet/bands-2.svg');
+    }
+    .planet::after {
+      border-width: 1.75px;
+      background-image: var(--_shadow);
+    }
+  }
+  @container planet (min-width: 48px) {
+    .planet::after {
+      border-width: 2px;
+    }
+  }
+  @container planet (min-width: 56px) {
+    .planet::before {
+      mask-image: url('./planet/bands-3.svg');
+    }
+    .planet::after {
+      border-width: 2.25px;
+      background-image:
+        var(--_shadow),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='78 52 64 64'%3E%3Cpath fill='white' fill-opacity='.54' d='M122.365 85.2573C125.432 83.7611 127.313 81.3047 126.564 79.7709C125.816 78.237 122.723 78.2065 119.655 79.7027C116.588 81.1989 114.707 83.6553 115.455 85.1891C116.204 86.723 119.297 86.7535 122.365 85.2573Z'/%3E%3C/svg%3E");
+    }
+  }
+  /* Archivada: casi gris y sin luz. El texto «Archivada» la nombra. */
+  .planet[data-archived] {
+    --_c: color-mix(in srgb, var(--planet-c) 28%, #d0d3dc);
+    --_d: #636574;
+    --_shadow: none;
+    background: var(--_c);
+  }
+  /* Color elegido en el selector: liso bajo la marca. */
+  .planet[data-flat]::before {
+    content: none;
+  }
+  .planet[data-flat]::after {
+    background-image: none;
   }
   .sun {
     position: relative;

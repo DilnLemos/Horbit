@@ -1,5 +1,6 @@
 ---
 import Base from './Base.astro';
+import CurrentYear from '../components/CurrentYear.astro';
 import Logo from '../components/space/Logo.astro';
 
 interface Props {
@@ -76,7 +77,7 @@ const { title, description, heading, lead, updated, updatedIso, toc, other } = A
     </main>
 
     <footer class="mx-auto max-w-[1100px] px-5 pb-10 text-[0.8125rem] text-ink-2 sm:px-10">
-      <p>© 2026 Horbit · <a href="/privacidad" class="inline-flex min-h-11 items-center underline underline-offset-4">Privacidad</a> · <a href="/terminos" class="inline-flex min-h-11 items-center underline underline-offset-4">Términos</a></p>
+      <p>© <CurrentYear /> Horbit · <a href="/privacidad" class="inline-flex min-h-11 items-center underline underline-offset-4">Privacidad</a> · <a href="/terminos" class="inline-flex min-h-11 items-center underline underline-offset-4">Términos</a></p>
     </footer>
   </div>
 </Base>

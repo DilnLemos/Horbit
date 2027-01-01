@@ -133,6 +133,8 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 **Por qué un solo tema.** El producto se usa durante horas junto a herramientas oscuras. Un segundo tema duplica las pruebas de contraste y las capturas sin resolver ninguna necesidad documentada del usuario.
 **Consecuencias.** No hay selector de tema en Configuración. Si se añade en el futuro, los tokens ya están centralizados en `@theme`.
 
+**Actualización:** reemplazado por ADR-022.
+
 ---
 
 ## ADR-015 — Panel de administración: solo metadatos, rol como columna y bitácora sin el correo del afectado
@@ -230,3 +232,23 @@ Formato corto: contexto → decisión → consecuencias. Estado: *Aceptada* salv
 
 **Alternativas descartadas.** Guardarlos para el panel de administración, solo o además del correo: migración, pantalla nueva, incluirlos en la exportación y ampliar ADR-015. Enviar en segundo plano (`BackgroundTasks`): confirmaría sin saber si salió. Un issue automático en GitHub: el repositorio es público. Adjuntar capturas: suelen mostrar clientes e importes.
 **Consecuencias.** El canal depende del correo: si el SMTP está caído no llega nada, y el historial es el buzón. Borrar la cuenta o exportar los datos no alcanza a esos correos, que además pasan por el proveedor SMTP: se borran a mano. El límite de 50 es compartido, así que unas pocas cuentas pueden cerrar el canal para todas durante 24 horas. La petición puede tardar lo que tarde el SMTP (10 s por paso de red, sin tope total). Sin migración, variables ni servicios nuevos. Afecta a: `api-contracts.md`, `security-architecture.md`, `system-architecture.md` y la política de privacidad, ya actualizados.
+
+---
+
+## ADR-022 — Identidad visual: marco espacio, hoja papel y empresas como planetas pastel
+
+**Contexto.** ADR-014 describe una identidad que el rediseño 2026 ya sustituyó en el código. Además, los planetas de empresa (un círculo saturado con un brillo) se querían en pastel, con textura y luz y sin órbita, y había que fijar de una vez las reglas que comparten el logo, los planetas y las órbitas. Reemplaza a ADR-014. Aprobado por el responsable del producto el 2027-01-01. Unidad: F1-19.
+**Decisión.**
+- **Base (rediseño 2026):** marco «espacio» oscuro y hoja «papel» clara, Geist y Big Shoulders Display, Solar solo para lo vivo, el foco y la marca. Detalle en `docs/design/redesign-2026/`.
+
+Construido en F1-19:
+- **Pastel solo en los planetas, como presentación.** El color guardado y la API no cambian; `stickers.ts` traduce cada uno de los 8 valores a su pastel y a su tono profundo. Barras, calendario y efemérides conservan sus colores.
+- **Un planeta de empresa no lleva órbita propia** (tampoco en su ficha). Puede recorrer la de un sistema.
+- **Un solo dibujo, la clase CSS `.planet`** de `global.css`, para React y Astro. Luz y sombra en CSS; las franjas son máscaras SVG (`styles/planet/`) teñidas con el tono profundo; el nivel de detalle lo elige una consulta de contenedor según el ancho del propio planeta.
+
+Decidido y pendiente de construir:
+- **Logo con anillo y sol (F1-23),** también en el favicon, la imagen para redes y el PDF, este con una versión simplificada. Que el logo no lleve luna es una propuesta por confirmar en F1-23.
+- **Profundidad de las órbitas (F1-15),** vistas desde un poco arriba: el centro de cada planeta va siempre sobre su línea; en la mitad trasera el sol tapa planeta y línea; en la delantera pasan por debajo del sol sin tocarlo; dos planetas nunca se tocan, tampoco en órbitas distintas; en la mitad delantera va encima el más lejano del sol y en la trasera, el más cercano.
+
+**Alternativas descartadas.** Pastel en toda la app: lo planificado y lo trabajado se distinguen por el tono claro y el pleno. Cambiar los valores guardados: migración y cambio de contrato solo por presentación. Conservar la órbita en la ficha: sería el único planeta de empresa con órbita. Un componente por framework: dos copias se separan. SVG con `<defs>`: exige identificadores únicos. Una propiedad `size`: los anchos relativos (`cqw`, `clamp()`) solo los conoce el navegador.
+**Consecuencias.** Cada uso de `.planet` debe fijar su ancho. Un color nuevo necesita su pastel y su tono profundo en `stickers.ts`, y `stickers.test.ts` comprueba que se distinga de los demás y del fondo. Frente a Figma, las franjas se ven algo más grisáceas en la zona de luz y a densidad 1x el navegador redondea el contorno a píxeles enteros. Sin migración, dependencias ni servicios nuevos. Afecta a: `01-direccion-creativa.md` y `02-movimiento.md`, ya actualizados en lo que toca a esta unidad; `DESIGN.md` y `docs/design/design-system.md` aún describen la identidad de ADR-014.

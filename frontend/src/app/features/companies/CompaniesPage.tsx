@@ -130,13 +130,9 @@ export default function CompaniesPage() {
 function CompanyCard({ company, onOpen }: { company: Company; onOpen: () => void }) {
   const open = company.stats.open_tasks_count;
   return (
-    <article
-      className={`group relative flex h-full flex-col rounded-[var(--radius-card)] border-[1.5px] border-transparent bg-surface p-6 transition-colors duration-120 hover:border-ink ${
-        company.status === 'archived' ? 'opacity-75' : ''
-      }`}
-    >
+    <article className="group relative flex h-full flex-col rounded-[var(--radius-card)] border-[1.5px] border-transparent bg-surface p-6 transition-colors duration-120 hover:border-ink">
       <div className="flex items-start gap-3.5">
-        <Planet color={company.color} className="size-12" />
+        <Planet color={company.color} className="size-12" archived={company.status === 'archived'} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[1.375rem] leading-tight font-semibold tracking-[-0.01em]">
             {/* El nombre abre la ficha; la tarjeta entera es su zona de clic. */}
@@ -240,17 +236,11 @@ function CompanyDetail({ id, onClose }: { id: string; onClose: () => void }) {
               <span className="ml-auto [&_button]:hover:bg-white/10">{close}</span>
             </div>
             {c && (
-              <div className="pointer-events-none absolute top-6 right-5 size-36" aria-hidden="true">
-                <svg className="absolute inset-0 size-full" viewBox="0 0 144 144" fill="none">
-                  <ellipse cx="72" cy="66" rx="70" ry="22" transform="rotate(-24 72 66)" stroke="#80818F" />
-                </svg>
-                <Planet color={c.color} className="absolute top-[36px] left-[36px] size-[64px]" edge="transparent" />
-                {/* La mitad de delante va sobre el planeta: la órbita lo rodea. */}
-                <svg className="absolute inset-0 size-full" viewBox="0 0 144 144" fill="none">
-                  <path d="M142 66A70 22 0 0 1 2 66" transform="rotate(-24 72 66)" stroke="#F5F5F7" />
-                  <circle cx="133" cy="40" r="5" fill="#F5F5F7" />
-                </svg>
-              </div>
+              <Planet
+                color={c.color}
+                className="pointer-events-none absolute top-[68px] right-6 size-16"
+                archived={c.status === 'archived'}
+              />
             )}
             <h2 id={titleId} className="display relative mt-10 max-w-[70%] text-[2.75rem] break-words">
               {c?.name ?? 'Empresa'}

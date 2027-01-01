@@ -1,5 +1,6 @@
 ---
 import Logo from '../space/Logo.astro';
+import { planetStyle, stickerFill } from '../../app/lib/stickers';
 import OrbitSystem from '../space/OrbitSystem.astro';
 
 /**
@@ -15,10 +16,10 @@ const KPIS = [
   { label: 'Este mes', value: ['12', 'h', '27', 'min'], note: 'Desde el 1 de diciembre' },
 ];
 const COMPANIES = [
-  { name: 'Estudio Norte', color: '#6F7CFF', hours: '8 h 30 min', amount: '$ 765.000', pct: 100 },
-  { name: 'Café Lumbre', color: '#2FD9B9', hours: '5 h 15 min', amount: '$ 420.000', pct: 62 },
-  { name: 'Andes Legal', color: '#FFC633', hours: '3 h 30 min', amount: '$ 420.000', pct: 41 },
-  { name: 'Pétalo Studio', color: '#FF8AD0', hours: '2 h 42 min', amount: '$ 189.000', pct: 32 },
+  { name: 'Estudio Norte', color: '#7C9CFF', hours: '8 h 30 min', amount: '$ 765.000', pct: 100 },
+  { name: 'Café Lumbre', color: '#4FD1C5', hours: '5 h 15 min', amount: '$ 420.000', pct: 62 },
+  { name: 'Andes Legal', color: '#F6AD55', hours: '3 h 30 min', amount: '$ 420.000', pct: 41 },
+  { name: 'Pétalo Studio', color: '#F687B3', hours: '2 h 42 min', amount: '$ 189.000', pct: 32 },
 ];
 const icon = (d: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-[18px]">${d}</svg>`;
@@ -87,10 +88,10 @@ const NAV_ICONS = [
             { r: 135, dur: 110 },
           ]}
           bodies={[
-            { ring: 0, angle: 200, size: 16, color: '#6F7CFF' },
-            { ring: 1, angle: 20, size: 14, color: '#2FD9B9' },
-            { ring: 1, angle: 210, size: 11, color: '#FFC633' },
-            { ring: 2, angle: 110, size: 10, color: '#FF8AD0', live: true },
+            { ring: 0, angle: 200, size: 16, color: '#7C9CFF' },
+            { ring: 1, angle: 20, size: 14, color: '#4FD1C5' },
+            { ring: 1, angle: 210, size: 11, color: '#F6AD55' },
+            { ring: 2, angle: 110, size: 10, color: '#F687B3', live: true },
           ]}
         />
       </div>
@@ -168,10 +169,10 @@ const NAV_ICONS = [
               { r: 205, dur: 110 },
             ]}
             bodies={[
-              { ring: 0, angle: 40, size: 26, color: '#6F7CFF', label: 'Estudio Norte', note: '8 h 30 min' },
-              { ring: 1, angle: 160, size: 22, color: '#2FD9B9' },
-              { ring: 1, angle: -30, size: 18, color: '#FFC633' },
-              { ring: 2, angle: 120, size: 16, color: '#FF8AD0', live: true },
+              { ring: 0, angle: 40, size: 26, color: '#7C9CFF', label: 'Estudio Norte', note: '8 h 30 min' },
+              { ring: 1, angle: 160, size: 22, color: '#4FD1C5' },
+              { ring: 1, angle: -30, size: 18, color: '#F6AD55' },
+              { ring: 2, angle: 120, size: 16, color: '#F687B3', live: true },
             ]}
           />
         </div>
@@ -185,12 +186,12 @@ const NAV_ICONS = [
               COMPANIES.map((c) => (
                 <li class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5">
                   <span class="flex items-center gap-2.5 text-[0.875rem] font-medium">
-                    <span class="planet size-3.5" style={`--c:${c.color}`} />
+                    <span class="planet size-3.5" style={planetStyle(c.color)} />
                     {c.name}
                   </span>
                   <span class="numeral text-right text-[1.25rem]">{c.hours}</span>
                   <span class="h-2.5 overflow-hidden rounded-full bg-sunken">
-                    <span class="block h-full rounded-full border-[1.5px] border-ink" style={`width:${c.pct}%;background:${c.color}`} />
+                    <span class="block h-full rounded-full border-[1.5px] border-ink" style={`width:${c.pct}%;background:${stickerFill(c.color)}`} />
                   </span>
                   <span class="text-right text-[0.75rem] text-ink-2">{c.amount}</span>
                 </li>

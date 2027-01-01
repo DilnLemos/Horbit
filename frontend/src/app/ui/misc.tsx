@@ -2,7 +2,7 @@ import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
 import type { CompanyRef, TaskPriority, TaskStatus } from '../api/types';
 import { PRIORITY_LABELS, STATUS_LABELS } from '../lib/format';
-import { stickerFill } from '../lib/stickers';
+import { planetStyle } from '../lib/stickers';
 import planetUrl from './planet-undiscovered.svg?url';
 
 /* ── Estado: color propio, siempre con texto y fase lunar (la forma basta sin color) ── */
@@ -159,39 +159,52 @@ export function PriorityMark({
   );
 }
 
-/* ── Planetas: cada empresa es una pegatina de su color ── */
+/* ── Planetas: cada empresa es un planeta de su color (`.planet` en global.css) ── */
 
 export function Planet({
   color,
   className = 'size-6',
   style,
-  edge,
+  archived,
+  flat,
 }: {
-  /** Color guardado de la empresa (se traduce a su pegatina). */
+  /** Color guardado de la empresa (se traduce a los tonos de su planeta). */
   color: string;
   className?: string;
   style?: CSSProperties;
-  /** Contorno; por defecto tinta. */
-  edge?: string;
+  /** Gris: solo donde al lado se lee «archivada». */
+  archived?: boolean;
+  /** Sin textura, para dibujar una marca encima. */
+  flat?: boolean;
 }) {
   return (
     <span
       className={`planet ${className}`}
-      style={{ '--c': stickerFill(color), ...(edge ? { '--planet-edge': edge } : {}), ...style } as CSSProperties}
+      style={{ ...planetStyle(color), ...style } as CSSProperties}
+      data-archived={archived || undefined}
+      data-flat={flat || undefined}
       aria-hidden="true"
     />
   );
 }
 
-/** Punto de empresa para listas densas (pegatina de 12 px). */
-export function CompanyDot({ color, className = 'size-3' }: { color: string; className?: string }) {
-  return <Planet color={color} className={className} />;
+/** Punto de empresa para listas densas (planeta de 12 px). */
+export function CompanyDot({
+  color,
+  className = 'size-3',
+  archived,
+}: {
+  color: string;
+  className?: string;
+  archived?: boolean;
+}) {
+  return <Planet color={color} className={className} archived={archived} />;
 }
 
 export function CompanyName({ company, className = '' }: { company: CompanyRef; className?: string }) {
   return (
     <span className={`inline-flex min-w-0 items-center gap-2 ${className}`}>
-      <CompanyDot color={company.color} />
+      <CompanyDot color={company.color} archived={company.status === 'archived'} />
       <span className="truncate">{company.name}</span>
       {company.status === 'archived' && <span className="text-[0.75rem] text-ink-3">(archivada)</span>}
     </span>
