@@ -252,7 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="-ml-1 flex min-h-11 items-center rounded-full px-1"
           aria-label="Horbit, ir al dashboard"
         >
-          <Logo className="[&_.display]:text-[1.375rem] [&_svg]:size-7" />
+          <Logo className="[&_.display]:text-[1.375rem] [&_.brand-mark]:size-7" />
         </NavLink>
         <button
           type="button"

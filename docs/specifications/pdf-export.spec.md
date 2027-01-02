@@ -23,7 +23,7 @@ Salen de la misma petición y del mismo cálculo (`build_report`), así que lo a
 
 ## Contenido
 
-1. Encabezado: logotipo vectorial de Horbit (planeta + órbita) y el título del documento.
+1. Encabezado: logotipo vectorial de Horbit (planeta con anillo, en versión simplificada; `visual-identity.spec.md`) y el título del documento.
 2. Bloque "Profesional": nombre, documento (si existe), correo.
 3. Bloque "Empresa": nombre, NIT (si existe), correo (si existe).
 4. Período del reporte y fecha/hora de generación (zona del usuario).

@@ -24,7 +24,7 @@ const publicPath = Astro.url.pathname.replace(/(\/index)?\.html$/, '').replace(/
 const canonical = new URL(publicPath, Astro.site);
 // La imagen se regenera con `node scripts/og/render.mjs`. Sube ?v= al cambiarla: WhatsApp, Facebook y
 // LinkedIn guardan la vista previa por URL y seguirían mostrando la anterior.
-const ogImage = new URL('/og.png?v=2', Astro.site);
+const ogImage = new URL('/og.png?v=3', Astro.site);
 const ogImageAlt =
   'Horbit: «Tus horas, tu cuenta de cobro». Un sistema orbital sobre fondo espacial oscuro, con planetas que representan cada empresa.';
 ---

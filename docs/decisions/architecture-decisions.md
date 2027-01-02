@@ -246,8 +246,11 @@ Construido en F1-19:
 - **Un planeta de empresa no lleva órbita propia** (tampoco en su ficha). Puede recorrer la de un sistema.
 - **Un solo dibujo, la clase CSS `.planet`** de `global.css`, para React y Astro. Luz y sombra en CSS; las franjas son máscaras SVG (`styles/planet/`) teñidas con el tono profundo; el nivel de detalle lo elige una consulta de contenedor según el ancho del propio planeta.
 
+Construido en F1-23:
+- **Logo: planeta Solar con anillo inclinado y sin luna** (decidido por el usuario el 2027-01-01). El anillo ya da la idea de órbita; una luna se lee como un punto suelto y ensucia el dibujo a 16 px.
+- **El mismo logo en todas partes,** incluidos el sol de los sistemas de órbitas, el favicon, la imagen para redes y el PDF, este con una versión simplificada dibujada en código (ADR-011). En la web es la clase CSS `.brand-mark` de `global.css` (`styles/brand/`).
+
 Decidido y pendiente de construir:
-- **Logo con anillo y sol (F1-23),** también en el favicon, la imagen para redes y el PDF, este con una versión simplificada. Que el logo no lleve luna es una propuesta por confirmar en F1-23.
 - **Profundidad de las órbitas (F1-15),** vistas desde un poco arriba: el centro de cada planeta va siempre sobre su línea; en la mitad trasera el sol tapa planeta y línea; en la delantera pasan por debajo del sol sin tocarlo; dos planetas nunca se tocan, tampoco en órbitas distintas; en la mitad delantera va encima el más lejano del sol y en la trasera, el más cercano.
 
 **Alternativas descartadas.** Pastel en toda la app: lo planificado y lo trabajado se distinguen por el tono claro y el pleno. Cambiar los valores guardados: migración y cambio de contrato solo por presentación. Conservar la órbita en la ficha: sería el único planeta de empresa con órbita. Un componente por framework: dos copias se separan. SVG con `<defs>`: exige identificadores únicos. Una propiedad `size`: los anchos relativos (`cqw`, `clamp()`) solo los conoce el navegador.

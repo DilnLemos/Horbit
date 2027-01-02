@@ -12,7 +12,7 @@ Implementación: `frontend/src/styles/global.css`, con los tokens en `@theme` de
   1. **Latón solo para lo vivo o lo que vale dinero:** cronómetro en curso, acción principal de cada pantalla, ingresos y la línea «ahora».
   2. **Planificado = trayectoria discontinua; trabajado = pista sólida.** En el calendario, el dashboard y la leyenda. Lo planificado nunca se cobra (principio de producto 2).
   3. **Los colores de empresa son las series de datos.** No decoran nada más.
-- **Movimiento característico:** la **franja de efemérides**, una semana de 7 filas por horas en la que el trabajo real aparece como pistas de color de empresa sobre la rejilla. La misma geometría de órbita (planeta, anillo inclinado y satélite) aparece en el logotipo, el anillo del cronómetro móvil y el héroe animado de la portada.
+- **Movimiento característico:** la **franja de efemérides**, una semana de 7 filas por horas en la que el trabajo real aparece como pistas de color de empresa sobre la rejilla. La geometría de órbita aparece en el logotipo (planeta Solar con anillo inclinado, sin luna; ADR-022), el anillo del cronómetro móvil y el héroe animado de la portada.
 
 ## Color
 

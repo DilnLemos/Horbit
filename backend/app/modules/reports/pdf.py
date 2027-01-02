@@ -4,7 +4,6 @@ Se genera a partir del mismo `ReportOut` que ve el usuario en pantalla: los tota
 son exactamente los del reporte.
 """
 
-import math
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -20,6 +19,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
+from reportlab.pdfgen.canvas import FILL_EVEN_ODD
 from reportlab.platypus import (
     KeepTogether,
     Paragraph,
@@ -40,6 +40,9 @@ MUTED = colors.HexColor("#636574")
 SOLAR = colors.HexColor("#FF5A1F")
 ACCENT = colors.HexColor("#C23E0D")  # Solar para texto: contraste AA sobre blanco
 ACCENT_SOFT = colors.HexColor("#FFE6DA")
+# Logo: 10:1 y 8,7:1 sobre blanco, también legibles en escala de grises.
+LOGO_RING = colors.HexColor("#7A2406")
+LOGO_OUTLINE = colors.HexColor("#8A2A06")
 RULE = colors.HexColor("#D0D3DC")
 ZEBRA = colors.HexColor("#F1F2F6")
 TAGLINE = "Cada hora cuenta."
@@ -127,20 +130,34 @@ def _p(text: str, style: str) -> Paragraph:
 
 
 def draw_logo(c: canvas.Canvas, x: float, y: float, size: float = 22) -> None:
-    """Marca de Horbit: planeta Solar con contorno de tinta, anillo inclinado y un satélite."""
-    cx, cy = x + size / 2, y + size / 2
+    """Logo de Horbit simplificado (AC-VIS-11): anillo de detrás, planeta y mitad delantera."""
+    rx, ry = size * 0.585, size * 0.158  # anillo exterior
+    # Hueco al 68 %, subido: por la perspectiva, el frente queda más ancho que el fondo.
+    hx, hy, lift = rx * 0.68, ry * 0.68, size * 0.32 * 0.0474
     c.saveState()
-    c.setLineWidth(size * 0.05)
-    c.setStrokeColor(INK)
+    c.translate(x + size / 2, y + size / 2)
+    c.setLineWidth(size * 0.045)
+    c.setStrokeColor(LOGO_OUTLINE)
+
+    c.saveState()
+    c.rotate(36)
+    c.setFillColor(LOGO_RING)
+    ring = c.beginPath()
+    ring.ellipse(-rx, -ry, 2 * rx, 2 * ry)
+    ring.ellipse(-hx, lift - hy, 2 * hx, 2 * hy)
+    c.drawPath(ring, stroke=0, fill=1, fillMode=FILL_EVEN_ODD)
+    c.restoreState()
+
     c.setFillColor(SOLAR)
-    c.circle(cx, cy, size * 0.22, stroke=1, fill=1)
-    c.translate(cx, cy)
-    c.rotate(24)
-    rx, ry = size * 0.5, size * 0.16
-    c.ellipse(-rx, -ry, rx, ry, stroke=1, fill=0)
-    angle = math.radians(40)
-    c.setFillColor(INK)
-    c.circle(rx * math.cos(angle), ry * math.sin(angle), size * 0.075, stroke=0, fill=1)
+    c.circle(0, 0, size * 0.3, stroke=1, fill=1)
+
+    c.rotate(36)
+    c.setFillColor(LOGO_RING)
+    front = c.beginPath()
+    front.arc(-rx, -ry, rx, ry, 180, 180)
+    front.arcTo(-hx, lift - hy, hx, lift + hy, 360, -180)
+    front.close()
+    c.drawPath(front, stroke=0, fill=1)
     c.restoreState()
     c.setFillColor(INK)
     c.setFont(FONT_BOLD, size * 0.72)
