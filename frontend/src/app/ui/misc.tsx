@@ -348,26 +348,15 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 /* ── Marca ── */
 
-/** Planeta Solar con anillo y satélite (geometría del logotipo, rotación −24°). */
+/** El logo: planeta Solar con anillo (clase `.brand-mark`). `onSpace={false}` sobre fondo claro. */
 export function OrbitGlyph({ className = 'size-8', onSpace = true }: { className?: string; onSpace?: boolean }) {
-  const line = onSpace ? '#F5F5F7' : '#0D0D12';
-  return (
-    <svg className={className} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <circle cx="16" cy="16" r="7" fill="#FF5A1F" stroke={line} strokeWidth="1.5" />
-      <path
-        d="M28.79 10.306c1.168 2.623-3.611 7.3-10.675 10.444-7.064 3.145-13.737 3.568-14.905.944-1.168-2.623 3.611-7.3 10.675-10.445 7.064-3.145 13.737-3.567 14.905-.943Z"
-        stroke={line}
-        strokeWidth="1.6"
-      />
-      <circle cx="28.2" cy="10.6" r="2.4" fill={line} />
-    </svg>
-  );
+  return <span className={`brand-mark ${className}`} data-on={onSpace ? undefined : 'paper'} aria-hidden="true" />;
 }
 
-export function Logo({ className = '', onSpace = true }: { className?: string; onSpace?: boolean }) {
+export function Logo({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <OrbitGlyph className="size-8" onSpace={onSpace} />
+      <OrbitGlyph />
       <span className="display text-[1.75rem] leading-[0.9] font-extrabold tracking-[0.04em]">Horbit</span>
     </span>
   );

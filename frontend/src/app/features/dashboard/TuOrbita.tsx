@@ -105,8 +105,13 @@ export function TuOrbita({
               />
             ))}
             <circle cx={CX} cy={CY} r="44" fill="#FF5A1F" fillOpacity="0.14" />
-            <circle cx={CX} cy={CY} r="23.25" fill="#FF5A1F" stroke="#F5F5F7" strokeWidth="1.5" />
           </svg>
+          {/* Sol: el logo, de radio 23,25 en el lienzo (caja = radio ÷ 0,3). */}
+          <span
+            className="brand-mark absolute -translate-1/2"
+            style={{ left: `${(CX / W) * 100}%`, top: `${((CY - 30) / (H - 60)) * 100}%`, width: cq(23.25 / 0.3) }}
+            aria-hidden="true"
+          />
 
           {ordered.map((row, i) => {
             const ringIndex = Math.min(RINGS.length - 1, Math.floor(i / perRing));

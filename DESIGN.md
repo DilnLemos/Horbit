@@ -208,7 +208,7 @@ Horbit se lee como una tabla astronómica del trabajo: cada hora de cada día ti
 
 Hay dos superficies con densidades distintas. **Operate** (la app en `/app`) es densa y tranquila: texto base de 15 px, cifras tabulares en todas partes, una barra lateral fija y paneles con borde fino; su único elemento animado con intención es el cronómetro en marcha. **Persuade** (la portada y el acceso) usa la misma paleta y la misma familia tipográfica pero sube la escala: titulares condensados de hasta 112 px, secciones de pantalla completa alternando `ground` y `rail`, y un momento de autor (el dial del día) en el héroe.
 
-La geometría de órbita (planeta blanco, anillo de latón inclinado −24°, satélite de latón) es la firma: aparece en el logotipo, en los estados vacíos, en el panel decorativo del acceso y, como dial de 24 horas, en el héroe de la portada.
+La geometría de órbita es la firma. El logotipo, y el sol de los sistemas de órbitas (portada, acceso y «Tu órbita»), son un planeta Solar con un anillo inclinado, sin luna (ADR-022).
 
 **Key Characteristics:**
 - Un solo tema oscuro en tinta azul; profundidad por tono, no por sombra.

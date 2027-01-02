@@ -139,7 +139,7 @@ function Preview({
       >
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1 text-[7px] font-bold">
-            <OrbitGlyph className="size-3" /> Horbit
+            <OrbitGlyph className="size-3" onSpace={false} /> Horbit
           </span>
           <span className="flex items-center gap-1.5">
             <span className="text-[5px] text-[#636574]">Cada hora cuenta.</span>

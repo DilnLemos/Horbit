@@ -73,8 +73,13 @@ const glowId = `sun-glow-${Math.round(cx)}-${Math.round(cy)}-${rings.length}`;
       ))
     }
     <circle cx={cx} cy={cy} r={sun * 2} fill={`url(#${glowId})`}></circle>
-    <circle cx={cx} cy={cy} r={sun} fill="#FF5A1F" stroke="#F5F5F7" stroke-width="1.5"></circle>
   </svg>
+  {/* El planeta mide 0,6 de la caja del logo: caja = radio ÷ 0,3. Va antes que los planetas. */}
+  <span
+    class="brand-mark absolute -translate-1/2"
+    style={`left:${(cx / W) * 100}%;top:${(cy / H) * 100}%;width:${cq(sun / 0.3)}`}
+    aria-hidden="true"
+  ></span>
   {
     bodies.map((body) => {
       const ring = rings[body.ring];

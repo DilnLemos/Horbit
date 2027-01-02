@@ -575,19 +575,39 @@ html {
   .planet[data-flat]::after {
     background-image: none;
   }
-  .sun {
+  /* Logo y sol (AC-VIS-07…09): el detalle lo elige el ancho de la propia marca; cada uso lo fija.
+   * `data-on="paper"` es la versión para fondo claro: solo existe el dibujo simple. */
+  .brand-mark {
+    container: brand-mark / inline-size;
     position: relative;
-    border-radius: 50%;
-    background: var(--color-solar);
-    border: 1.5px solid var(--color-star-100);
-    box-shadow: 0 0 0 0.6em rgb(255 90 31 / 0.14);
+    display: block;
+    flex-shrink: 0;
+    aspect-ratio: 1;
   }
-  .sun-glow {
+  .brand-mark::before {
+    content: '';
     position: absolute;
-    inset: -90%;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgb(255 90 31 / 0.32), rgb(255 90 31 / 0) 62%);
-    pointer-events: none;
+    inset: 0;
+    background: url('./brand/mark-0.svg') center / 100% 100% no-repeat;
+    print-color-adjust: exact;
+  }
+  .brand-mark[data-on='paper']::before {
+    background-image: url('./brand/mark-0-paper.svg');
+  }
+  @container brand-mark (min-width: 24px) {
+    .brand-mark::before {
+      background-image: url('./brand/mark-1.svg');
+    }
+  }
+  @container brand-mark (min-width: 28px) {
+    .brand-mark::before {
+      background-image: url('./brand/mark-2.svg');
+    }
+  }
+  @container brand-mark (min-width: 56px) {
+    .brand-mark::before {
+      background-image: url('./brand/mark-3.svg');
+    }
   }
 
   /* ── Sistema orbital animado (acceso, landing, «Tu órbita») ──
