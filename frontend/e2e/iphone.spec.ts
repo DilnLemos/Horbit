@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { bogota, createCompany, createEntry, createTask, registerUser } from './support';
 
 /**
@@ -6,6 +6,20 @@ import { bogota, createCompany, createEntry, createTask, registerUser } from './
  * los campos nativos de iOS ni hace su zoom: aquí se comprueban los estilos que los evitan.
  */
 let reportUrl: string;
+
+/**
+ * Espera a que termine de subir la hoja. Mientras se mueve, WebKit puede dar la posición de dos
+ * elementos en instantes distintos, aunque se midan seguidos. Las del fondo (estrellas) no terminan nunca.
+ */
+const settled = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
 
 test.beforeEach(async ({ page }) => {
   await registerUser(page.request, 'Iris iPhone');
@@ -69,16 +83,7 @@ test('cada control abierto cabe a 375 px y sus objetivos miden 44 px', async ({ 
 
   async function check(targets: Locator, name: string) {
     await expect(targets.first(), name).toBeVisible();
-    // Se espera a que termine de subir la hoja.
-    // Las del fondo (estrellas) no terminan nunca.
-    await page.evaluate(() =>
-      Promise.all(
-        document
-          .getAnimations()
-          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-          .map((a) => a.finished.catch(() => undefined)),
-      ),
-    );
+    await settled(page);
     const boxes = await targets.evaluateAll((all) =>
       all.map((el) => {
         const { left, right, width, height } = el.getBoundingClientRect();
@@ -136,6 +141,7 @@ test('la opción activa de los controles segmentados queda dentro del borde', as
     if (path === reportUrl) await page.getByRole('button', { name: 'Enviar a aprobación' }).click();
     const active = page.locator('[role="group"] > button[aria-pressed="true"]:visible').first();
     await expect(active).toBeVisible();
+    await settled(page);
     const { above, below, height } = await active.evaluate((el) => {
       const inner = el.getBoundingClientRect();
       const bar = el.parentElement!.getBoundingClientRect();
